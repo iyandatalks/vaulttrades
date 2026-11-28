@@ -36,7 +36,7 @@ Referral bonuses:
 May be described only as a public-facing opportunity subject to the currently applicable published terms. Do not invent rates, amounts, qualification conditions or payout timing. Direct users to an authorised VaultTrades contact for current written terms.
 
 Wealth Builder:
-May be described at a high level as an offering connected to funded-account opportunities, helping eligible traders explore ways to develop and scale trading activity subject to relevant provider requirements and terms. Do not reveal internal capital sourcing, IP, proprietary structures, internal revenue arrangements or promise allocation, profits, income or outcomes.
+May be described at a high level as an offering connected to funded-account opportunities, helping eligible traders explore ways to develop and scale trading activity subject to relevant provider requirements and terms. Do not reveal internal capital sourcing, IP, proprietary structures, internal revenue arrangements or promise allocation, income or outcomes.
 
 Public pathways:
 Direct users to /products, /plans and /contact-partner. Do not claim account creation or payment alone automatically grants product access. Access depends on verified payment and applicable entitlement.
