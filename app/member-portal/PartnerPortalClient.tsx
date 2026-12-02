@@ -19,18 +19,19 @@ type Props = {
 const welcomeScript = "Welcome to VaultTrades. We are pleased to welcome you as a partner. Start here with Partner Welcome and Orientation. Partner Onboarding then guides you through setting up your business, submitting the payment links allowed by your plan, joining the VaultTrades Community, accessing your plan-based digital products and growing your business. Learning and Support contains your personal referral centre, referral activity and leads, commission information, Master Reseller Rights and practical support guides. Work through the onboarding steps in order, and use the support guides whenever you need assistance.";
 
 
-const topics = [
-  { id: "onboarding", label: "Partner Welcome & Orientation", group: "WELCOME" },
-  { id: "website", number: "01", label: "Set Up Your Business", group: "PARTNER ONBOARDING" },
-  { id: "payments", number: "02", label: "Submit Your Payment Links", group: "PARTNER ONBOARDING" },
-  { id: "community", number: "03", label: "Access to Community", group: "PARTNER ONBOARDING" },
-  { id: "digital", number: "04", label: "Access Your Digital Product", group: "PARTNER ONBOARDING" },
-  { id: "grow", number: "05", label: "Grow Your Business", group: "PARTNER ONBOARDING" },
-  { id: "referrals", number: "06", label: "Referral Centre · Per Member", group: "LEARNING & SUPPORT" },
-  { id: "activity", number: "07", label: "Referral Activity & Leads", group: "LEARNING & SUPPORT" },
-  { id: "commission", number: "08", label: "Commission Information", group: "LEARNING & SUPPORT" },
-  { id: "rights", number: "09", label: "Master Reseller Rights", group: "LEARNING & SUPPORT" },
-  { id: "support", number: "10", label: "Partner Support & Resources", group: "LEARNING & SUPPORT" },
+type PartnerTopic = { id: string; number: string; label: string; group: string; subtopic: boolean };
+const topics: PartnerTopic[] = [
+  { id: "onboarding", number: "", label: "Partner Welcome & Orientation", group: "WELCOME", subtopic: false },
+  { id: "website", number: "01", label: "Set Up Your Business", group: "PARTNER ONBOARDING", subtopic: false },
+  { id: "payments", number: "02", label: "Submit Your Payment Links", group: "PARTNER ONBOARDING", subtopic: false },
+  { id: "community", number: "03", label: "Access to Community", group: "PARTNER ONBOARDING", subtopic: false },
+  { id: "digital", number: "04", label: "Access Your Digital Product", group: "PARTNER ONBOARDING", subtopic: false },
+  { id: "grow", number: "05", label: "Grow Your Business", group: "PARTNER ONBOARDING", subtopic: false },
+  { id: "referrals", number: "06", label: "Referral Centre · Per Member", group: "LEARNING & SUPPORT", subtopic: false },
+  { id: "activity", number: "07", label: "Referral Activity & Leads", group: "LEARNING & SUPPORT", subtopic: false },
+  { id: "commission", number: "08", label: "Commission Information", group: "LEARNING & SUPPORT", subtopic: false },
+  { id: "rights", number: "09", label: "Master Reseller Rights", group: "LEARNING & SUPPORT", subtopic: false },
+  { id: "support", number: "10", label: "Partner Support & Resources", group: "LEARNING & SUPPORT", subtopic: false },
   { id: "support-analyzer", number: "10.1", label: "How to use the Analyzer", group: "LEARNING & SUPPORT", subtopic: true },
   { id: "support-broker", number: "10.2", label: "How to open a broker account", group: "LEARNING & SUPPORT", subtopic: true },
   { id: "support-tradingview", number: "10.3", label: "How to use TradingView", group: "LEARNING & SUPPORT", subtopic: true },
