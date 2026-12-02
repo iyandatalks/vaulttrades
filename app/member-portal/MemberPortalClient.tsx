@@ -17,9 +17,12 @@ type Props = {
   plan: Plan;
   isAdmin: boolean;
   memberEmail: string;
+  memberName: string;
   referralUrl: string | null;
   hasJournalToolsAccess: boolean;
+  hasJournalAccess: boolean;
   hasAnalyzerAccess: boolean;
+  hasRiskManagerAccess: boolean;
   licensingRequests: LicensingRequest[];
   websiteRequests: WebsiteRequest[];
   memberNotifications: MemberNotification[];
@@ -105,7 +108,7 @@ const planNames: Record<Plan, string> = {
 };
 
 export default function MemberPortalClient({
-  plan, isAdmin, memberEmail, referralUrl, hasJournalToolsAccess, hasAnalyzerAccess, licensingRequests, websiteRequests, memberNotifications, xmRegistrationUrl, vpsRegistrationUrl, requestActionsAvailable, licensingActionsAvailable, partnerAccessOnly = false, accessLabel,
+  plan, isAdmin, memberEmail, memberName, referralUrl, hasJournalToolsAccess, hasJournalAccess, hasAnalyzerAccess, hasRiskManagerAccess, licensingRequests, websiteRequests, memberNotifications, xmRegistrationUrl, vpsRegistrationUrl, requestActionsAvailable, licensingActionsAvailable, partnerAccessOnly = false, accessLabel,
 }: Props) {
   const [active, setActive] = useState<string>("welcome");
   const [topicSearch, setTopicSearch] = useState("");
@@ -664,25 +667,22 @@ export default function MemberPortalClient({
         </>;
       case "tools":
         return <>
-          <Eyebrow>PLAN-BASED TOOLS</Eyebrow><h1>Your additional tools.</h1>
-          <p className="vt-member-lead">Partners can subscribe to these tools for their own account. Access is granted only after PayPal confirms an active monthly subscription; having a link in this portal does not unlock a tool.</p>
+          <Eyebrow>PLAN-BASED DIGITAL PRODUCTS</Eyebrow><h1>Your VaultTrades tools.</h1>
+          <p className="vt-member-lead">Your active membership controls the Analyzer strategies and included digital products. There is one Analyzer for all members; the strategies available inside it depend on your plan. Plan 2 includes the Trading Journal. Plan 3 includes Risk Management and Calculate Lot Size. Additional services remain separate where stated.</p>
           <div className="vt-member-pending">
             <strong>Partner referral link</strong>
             <span>Share your personal link to introduce new members. Your own tool subscription is separate from referral activity.</span>
             {referralUrl ? <div className="vt-member-referral"><code>{referralUrl}</code><button type="button" className="vt-member-outline" onClick={copyReferral}>{copied ? "Copied" : "Copy link"}</button></div> : <span>Your referral link is not available yet. Contact VaultTrades support to check your partner profile.</span>}
           </div>
           <div className="vt-member-tool-list">
-            <Tool title="Trading Journal" description="Included in the required $10/month Journal and Core Tools subscription." href="/journal" unlocked={hasJournalToolsAccess} lockedLabel="Locked · subscribe for $10/month" />
-            <Tool title="Analyzer" description="Optional separate subscription." href="/analyzer" unlocked={hasAnalyzerAccess} lockedLabel="Locked · optional $20/month subscription" />
-            <Tool title="AI Coaching" description="Included in the required $10/month Journal and Core Tools subscription." href="/ai-coach" unlocked={hasJournalToolsAccess} lockedLabel="Locked · subscribe for $10/month" />
-            <Tool title="Risk Manager" description="Included in the required $10/month Journal and Core Tools subscription." href="/risk-manager" unlocked={hasJournalToolsAccess} lockedLabel="Locked · subscribe for $10/month" />
-            <Tool title="Funded Account Wealth Builder" description="Included in the required $10/month Journal and Core Tools subscription." href="/funded-account-wealth-builder" unlocked={hasJournalToolsAccess} lockedLabel="Locked · subscribe for $10/month" />
+            <Tool title="Analyzer" description={plan === "nexus" ? "Plan 1 · Nexus strategy only." : plan === "nexus_plus" ? "Plan 2 · Nexus and Nexus Plus strategies." : "Plan 3 · All available Analyzer strategies."} href="/analyzer" unlocked={hasAnalyzerAccess} lockedLabel="Locked · active membership required" />
+            <Tool title="Trading Journal" description="Included from Plan 2 onwards." href="/journal" unlocked={hasJournalAccess} lockedLabel="Locked · included with Plan 2 and Plan 3" />
+            <Tool title="Risk Management · Calculate Lot Size" description="Included with Plan 3. Calculate position size from account risk and stop-loss distance." href="/risk-manager" unlocked={hasRiskManagerAccess} lockedLabel="Locked · included with Plan 3" />
+            <Tool title="AI Coaching" description="Separate Journal + Core Tools subscription." href="/ai-coach" unlocked={hasJournalToolsAccess} lockedLabel="Locked · separate subscription" />
+            <Tool title="Funded Account Wealth Builder" description="Separate Journal + Core Tools subscription." href="/funded-account-wealth-builder" unlocked={hasJournalToolsAccess} lockedLabel="Locked · separate subscription" />
           </div>
-          <div className="vt-member-tool-list">
-            <div className="vt-member-tool"><div><strong>Journal + Core Tools</strong><p>{hasJournalToolsAccess ? "Active · $10/month subscription." : "Required subscription · $10/month. Unlocks Trading Journal, AI Coaching, Risk Manager and Funded Account Wealth Builder."}</p></div>{hasJournalToolsAccess ? <span className="vt-member-plan">Active</span> : <a className="vt-member-tool-link" href="/subscription?product=journal_tools_monthly">Subscribe with PayPal ↗</a>}</div>
-            <div className="vt-member-tool"><div><strong>Analyzer Access</strong><p>{hasAnalyzerAccess ? "Active · $20/month subscription." : "Optional separate subscription · $20/month."}</p></div>{hasAnalyzerAccess ? <span className="vt-member-plan">Active</span> : <a className="vt-member-tool-link" href="/subscription?product=analyzer_reseller_monthly">Subscribe with PayPal ↗</a>}</div>
-          </div>
-          <p className="vt-member-note">Subscriptions are billed monthly through PayPal. Access starts after the verified activation event and is restricted when PayPal reports cancellation, expiry, suspension or failed payment. Analyzer is separate and is not included in the $10 Journal + Core Tools plan.</p>
+          <div className="vt-member-highlight"><strong>Your current plan: {plan === "nexus" ? "Plan 1 · Nexus" : plan === "nexus_plus" ? "Plan 2 · Nexus Plus" : "Plan 3 · Vortex"}</strong><span>Analyzer strategy access, Journal access and Risk Management access are controlled by the active membership entitlement. AI Coaching and Funded Account Wealth Builder remain separate subscription services.</span></div>
+          <p className="vt-member-note">A locked item remains visible so you can see the available product range, but it cannot be opened until the relevant entitlement is active.</p>
         </>;
       case "risk":
         return <>
@@ -710,7 +710,7 @@ export default function MemberPortalClient({
   return (
     <main className="vt-member-shell">
       <header className="vt-member-header">
-        <div><span className="vt-member-kicker">VAULTTRADES MEMBER WORKSPACE</span><h1>Knowledge Base</h1><p>One place for onboarding, access, licensing, learning and business resources.</p></div>
+        <div><span className="vt-member-kicker">VAULTTRADES MEMBER WORKSPACE</span><h1>Welcome, {memberName || "Member"}.</h1><p>Your VaultTrades Knowledge Base · onboarding, access, licensing, learning and business resources.</p></div>
         <div className="vt-member-header-actions">{isAdmin && <Link href="/member-portal?section=admin" className="vt-member-outline">Manage Knowledge Base</Link>}<span className="vt-member-plan">{accessLabel || planNames[plan]}</span><Link href="/member-portal/reseller-onboarding" className="vt-member-outline">Reseller onboarding</Link><Link href="/member-portal/reseller-payments" className="vt-member-outline">Payment verification</Link><Link href="/profile" className="vt-member-outline">My profile</Link></div>
       </header>
       <div className="vt-member-layout">
