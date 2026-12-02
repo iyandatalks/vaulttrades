@@ -703,13 +703,13 @@ export default function MemberPortalClient({
           {groups.length ? groups.map(group => <div className="vt-member-nav-group" key={group.group}>
             <div className="vt-member-nav-heading"><span>{group.group}</span><small>{group.items.length}</small></div>
             {group.items.map(item => <button type="button" key={item.id} className={activeSection?.id === item.id ? "vt-member-nav-item active" : "vt-member-nav-item"} onClick={() => setActive(item.id)} aria-current={activeSection?.id === item.id ? "page" : undefined}>
-              <span className="vt-member-nav-dot" aria-hidden="true" /> <span className="vt-member-sequence">{item.id === "analyzer-guide" ? "10.1" : item.id === "broker-account" ? "10.2" : item.id === "tradingview-guide" ? "10.3" : item.id === "metatrader-guide" ? "10.4" : String(item.sortOrder).padStart(2,"0")}</span> {item.label}
+              <span className="vt-member-nav-dot" aria-hidden="true" /> <span className="vt-member-sequence">{item.id === "partner-welcome" ? "WELCOME" : item.id === "analyzer-guide" ? "10.1" : item.id === "broker-account" ? "10.2" : item.id === "tradingview-guide" ? "10.3" : item.id === "metatrader-guide" ? "10.4" : String(item.sortOrder).padStart(2,"0")}</span> {item.label}
             </button>)}
           </div>) : <p className="vt-member-no-results">No topics match that search.</p>}
         </aside>
         <article className="vt-member-content" aria-live="polite">
           <div className="vt-member-content-toolbar">
-            <div><span>{activeSection.group}</span><strong>{activeSection.id === "analyzer-guide" ? "10.1" : activeSection.id === "broker-account" ? "10.2" : activeSection.id === "tradingview-guide" ? "10.3" : activeSection.id === "metatrader-guide" ? "10.4" : String(activeSection.sortOrder).padStart(2,"0")} · {activeSection.label}</strong></div>
+            <div><span>{activeSection.group}</span><strong>{activeSection.id === "partner-welcome" ? "WELCOME" : activeSection.id === "analyzer-guide" ? "10.1" : activeSection.id === "broker-account" ? "10.2" : activeSection.id === "tradingview-guide" ? "10.3" : activeSection.id === "metatrader-guide" ? "10.4" : String(activeSection.sortOrder).padStart(2,"0")} · {activeSection.label}</strong></div>
             <small>GUIDE {String(activeIndex).padStart(2, "0")} / {visibleSections.length}</small>
           </div>
           {renderContent()}
@@ -834,7 +834,7 @@ function ResourceShelf({ active, resources, isAdmin, onResourcesChange }: { acti
         <label>Resource description<textarea value={description} onChange={e=>setDescription(e.target.value)} maxLength={600} rows={2} placeholder="Brief explanation of what the link contains"/></label>
         <label>Cloud file / destination URL<input required type="url" value={resourceUrl} onChange={e=>setResourceUrl(e.target.value)} placeholder="https://drive.google.com/..."/></label>
         <label>Member access<select value={planCode} onChange={e=>setPlanCode(e.target.value)}><option value="all">All active memberships</option><option value="nexus">Nexus and above</option><option value="nexus_plus">Nexus Plus and above</option><option value="vortex">Vortex only</option></select></label>
-        <div className="vt-calendar-form-actions"><button className="vt-member-button" type="submit" disabled={saving}>{saving?"Saving…":editing?"Update link":"Add link"}</button>{editing&&<button type="button" className="vt-member-outline" onClick={()=>beginEdit()}>Cancel edit</button>}</div>
+        <div className="vt-calendar-form-actions"><button className="vt-member-button" type="submit" disabled={saving}>{saving?"Publishing…":editing?"Publish link changes":"Publish link"}</button>{editing&&<button type="button" className="vt-member-outline" onClick={()=>beginEdit()}>Cancel edit</button>}</div>
       </form>
       {message&&<p className="vt-member-submit-message" role="status">{message}</p>}
     </div>}
