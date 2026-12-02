@@ -210,7 +210,7 @@ export async function GET() {
     : plan === "vortex" ? ["vaulttradesNexus", "ema20", "vortex"]
     : plan === "nexus_plus" ? ["vaulttradesNexus", "ema20"]
     : plan === "nexus" ? ["vaulttradesNexus"] : [];
-  return Response.json({ plan, allowedStrategyIds, journalAccess: Boolean(access?.tools), riskManagerAccess: Boolean(access?.riskManager) }, { headers: { "Cache-Control": "no-store" } });
+  return Response.json({ plan, allowedStrategyIds, journalAccess: Boolean(access?.tools), riskManagerAccess: isAdmin || Boolean(access?.riskManager) }, { headers: { "Cache-Control": "no-store" } });
 }
 
 export async function POST(request: Request) {
