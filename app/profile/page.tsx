@@ -79,7 +79,7 @@ export default function ProfilePage() {
     {!loading && email && membershipSetup?.active && !membershipSetup.partnerConfirmationPending && <section className="vt-info-card" style={{ marginTop: 24, textAlign: "left", border: "1px solid rgba(212,166,55,.45)" }}>
       <div className="vt-label">MEMBERSHIP & SETUP</div>
       <h2 style={{ margin: "10px 0 8px", fontSize: 27 }}>Your {membershipSetup.plan.replaceAll("_", " ")} membership is active</h2>
-      <p className="muted">Your membership payment was verified automatically by PayPal. No partner payment confirmation is required. Setup services are separate from your membership purchase.</p>
+      <p className="muted">Your membership payment was verified automatically by PayPal. No partner payment confirmation is required. Setup services are separate from your membership purchase. When paying for either setup service, use the same PayPal email address as your VaultTrades profile so the webhook can match the payment automatically.</p>
       <div style={{ display: "grid", gap: 12, marginTop: 16 }}>
         <article className="vt-info-card" style={{ padding: 16 }}>
           <strong>Domain Setup · $30 USD once-off</strong>
