@@ -123,18 +123,13 @@ export default async function MemberPortalPage() {
     return <main className="vt-member-shell"><section className="vt-member-empty">
       <span className="vt-member-kicker">MEMBERSHIP REQUIRED</span>
       <h1>Your VaultTrades Knowledge Base</h1>
-      <p>Create your profile and choose a membership plan to unlock the member learning area, EA licensing process, installation guides and eligible tools.</p>
+      <p>Create your profile and choose a membership plan to access the member Knowledge Base, VaultTrades Analyzer and the digital products included with your plan.</p>
       <div className="vt-member-empty-actions">
         <Link href="/plans" className="vt-member-button">View membership plans</Link>
         <Link href="/profile" className="vt-member-outline">My profile</Link>
       </div>
     </section></main>;
   }
-
-  const { data: licensingRequests } = await db.from("member_ea_licensing_requests")
-    .select("id,broker_name,broker_server,mt5_login,product_code,status,admin_notes,submitted_at,license_generated_at,license_resource_name,license_resource_url")
-    .eq("user_id", profile.id)
-    .order("submitted_at", { ascending: false });
 
   const { data: websiteRequests } = await db.from("member_website_requests")
     .select("id,domain_preference,preferred_name_1,preferred_name_2,preferred_name_3,custom_domain,custom_domain_verification_token,custom_domain_verification_status,custom_domain_verified_at,status,admin_notes,assigned_domain,general_contact_whatsapp,story_title,story_body,story_image_url,submitted_at")
@@ -184,7 +179,7 @@ export default async function MemberPortalPage() {
       hasJournalAccess={isAdmin || hasJournalToolsAccess || plan === "nexus_plus" || plan === "vortex"}
       hasAnalyzerAccess={isAdmin || Boolean(plan)}
       hasRiskManagerAccess={isAdmin || plan === "vortex" || hasRiskManagerLicense}
-      licensingRequests={licensingRequests ?? []}
+      licensingRequests={[]}
       websiteRequests={websiteRequests ?? []}
       memberNotifications={memberNotifications ?? []}
       xmRegistrationUrl={xmPartner?.referral_url ?? process.env.NEXT_PUBLIC_XM_AFFILIATE_URL ?? ""}
