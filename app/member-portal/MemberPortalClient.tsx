@@ -34,23 +34,25 @@ type Props = {
 };
 
 const defaultSections: KnowledgeSection[] = [
-  { id: "welcome", label: "Welcome & Orientation", group: "WELCOME", sortOrder: 0, isPublished: true, content: "" },
-  { id: "community", label: "Community Access", group: "MEMBER ONBOARDING", sortOrder: 1, isPublished: true, content: "" },
-  { id: "tools", label: "Access Your Digital Products", group: "MEMBER ONBOARDING", sortOrder: 2, isPublished: true, content: "" },
-  { id: "analyzer", label: "How to Use the Analyzer", group: "LEARNING & SUPPORT", sortOrder: 3, isPublished: true, content: "", isCustom: true },
-  { id: "broker", label: "How to Open a Broker Account", group: "LEARNING & SUPPORT", sortOrder: 4, isPublished: true, content: "" },
-  { id: "tradingview", label: "How to Use TradingView", group: "LEARNING & SUPPORT", sortOrder: 5, isPublished: true, content: "" },
-  { id: "metatrader", label: "Download & Use MetaTrader", group: "LEARNING & SUPPORT", sortOrder: 6, isPublished: true, content: "" },
-  { id: "risk", label: "Risk & Important Information", group: "LEARNING & SUPPORT", sortOrder: 7, isPublished: true, content: "" },
-  { id: "faq", label: "Frequently Asked Questions", group: "LEARNING & SUPPORT", sortOrder: 8, isPublished: true, content: "" },
-  { id: "business", label: "Master Reseller Programme", group: "GROW YOUR BUSINESS", sortOrder: 9, isPublished: true, content: "" },
-  { id: "referrals", label: "Referral Centre", group: "GROW YOUR BUSINESS", sortOrder: 10, isPublished: true, content: "" },
-  { id: "business-leads", label: "Referral Activity & Leads", group: "GROW YOUR BUSINESS", sortOrder: 11, isPublished: true, content: "" },
-  { id: "notifications", label: "Member Notifications", group: "ACCOUNT & SUPPORT", sortOrder: 12, isPublished: true, content: "" },
-  { id: "admin", label: "Manage Member Knowledge Base", group: "ADMINISTRATION", sortOrder: 13, isPublished: true, content: "" },
+  { id: "partner-welcome", label: "Partner Welcome & Orientation", group: "WELCOME", sortOrder: 0, isPublished: true, content: "" },
+  { id: "setup-business", label: "Set Up Your Business", group: "PARTNER ONBOARDING", sortOrder: 1, isPublished: true, content: "" },
+  { id: "payment-links", label: "Submit Your Payment Links · PER PLAN", group: "PARTNER ONBOARDING", sortOrder: 2, isPublished: true, content: "" },
+  { id: "community-access", label: "Community Access", group: "PARTNER ONBOARDING", sortOrder: 3, isPublished: true, content: "" },
+  { id: "grow-business", label: "Grow Your Business", group: "PARTNER ONBOARDING", sortOrder: 4, isPublished: true, content: "" },
+  { id: "digital-products", label: "Access Your Digital Product · PER PLAN", group: "PARTNER ONBOARDING", sortOrder: 5, isPublished: true, content: "" },
+  { id: "referral-centre", label: "Referral Centre · Per Member", group: "LEARNING & SUPPORT", sortOrder: 6, isPublished: true, content: "" },
+  { id: "referral-activity", label: "Referral Activity & Leads", group: "LEARNING & SUPPORT", sortOrder: 7, isPublished: true, content: "" },
+  { id: "commission-info", label: "Commission Information", group: "LEARNING & SUPPORT", sortOrder: 8, isPublished: true, content: "" },
+  { id: "master-reseller-rights", label: "Master Reseller Rights", group: "LEARNING & SUPPORT", sortOrder: 9, isPublished: true, content: "" },
+  { id: "partner-support", label: "Partner Support & Resources", group: "LEARNING & SUPPORT", sortOrder: 10, isPublished: true, content: "" },
+  { id: "analyzer-guide", label: "How to use the Analyzer", group: "LEARNING & SUPPORT", sortOrder: 11, isPublished: true, content: "" },
+  { id: "broker-account", label: "How to open a broker account", group: "LEARNING & SUPPORT", sortOrder: 12, isPublished: true, content: "" },
+  { id: "tradingview-guide", label: "How to use TradingView", group: "LEARNING & SUPPORT", sortOrder: 13, isPublished: true, content: "" },
+  { id: "metatrader-guide", label: "Download and use MetaTrader", group: "LEARNING & SUPPORT", sortOrder: 14, isPublished: true, content: "" },
+  { id: "admin", label: "Manage Partner Knowledge Base", group: "ADMINISTRATION", sortOrder: 9999, isPublished: true, content: "" },
 ] as const;
 
-const MEMBER_KB_SCHEMA_VERSION = 2;
+const MEMBER_KB_SCHEMA_VERSION = 3;
 
 function normalizeAutomationSections(input: readonly KnowledgeSection[], schemaVersion = MEMBER_KB_SCHEMA_VERSION): KnowledgeSection[] {
   const defaults = defaultSections as readonly KnowledgeSection[];
@@ -61,13 +63,10 @@ function normalizeAutomationSections(input: readonly KnowledgeSection[], schemaV
     const saved = savedById.get(item.id);
     if (!saved) return { ...item };
     if (migratingLegacyStructure) {
-      // Legacy rows contain obsolete EA-era labels and ordering. Keep admin-authored
-      // guide text and visibility, but take the current navigation from code defaults.
-      return {
-        ...item,
-        isPublished: saved.isPublished !== false,
-        ...(typeof saved.content === "string" ? { content: saved.content } : {}),
-      };
+      // The previous member-portal structure was not the approved partner sequence.
+      // Preserve matching content and visibility only; use the approved navigation.
+      return { ...item, isPublished: saved.isPublished !== false,
+        ...(typeof saved.content === "string" ? { content: saved.content } : {}) };
     }
     return { ...item, ...saved, isPublished: saved.isPublished !== false };
   });
@@ -86,7 +85,7 @@ const planNames: Record<Plan, string> = {
 export default function MemberPortalClient({
   plan, isAdmin, memberEmail, memberName, referralUrl, hasJournalToolsAccess, hasJournalAccess, hasAnalyzerAccess, hasRiskManagerAccess, licensingRequests, websiteRequests, memberNotifications, xmRegistrationUrl, vpsRegistrationUrl, requestActionsAvailable, licensingActionsAvailable, partnerAccessOnly = false, accessLabel,
 }: Props) {
-  const [active, setActive] = useState<string>("welcome");
+  const [active, setActive] = useState<string>("partner-welcome");
   const [topicSearch, setTopicSearch] = useState("");
   const [knowledgeResources, setKnowledgeResources] = useState<KnowledgeResource[]>([]);
   const [knowledgeSections, setKnowledgeSections] = useState<KnowledgeSection[]>(defaultSections);
@@ -118,7 +117,7 @@ export default function MemberPortalClient({
     return true;
   };
   const currentSectionIds = new Set((defaultSections as readonly KnowledgeSection[]).map(item => item.id));
-  const partnerLearningSections = new Set(["welcome", "community", "tools", "analyzer", "broker", "tradingview", "metatrader", "risk", "faq", "business", "referrals", "business-leads", "notifications"]);
+  const partnerLearningSections = new Set(["partner-welcome", "setup-business", "payment-links", "community-access", "grow-business", "digital-products", "referral-centre", "referral-activity", "commission-info", "master-reseller-rights", "partner-support", "analyzer-guide", "broker-account", "tradingview-guide", "metatrader-guide"]);
   const visibleSections = [...knowledgeSections].filter(item =>
     (isAdmin || item.id !== "admin") && (currentSectionIds.has(item.id) || item.isCustom === true) && (isAdmin || item.isPublished !== false) &&
     (!partnerAccessOnly || partnerLearningSections.has(item.id) || item.isCustom === true) &&
@@ -235,7 +234,7 @@ export default function MemberPortalClient({
     switch (activeSection?.id ?? active) {
       case "welcome":
         return <>
-          <Eyebrow>YOUR MEMBER WORKSPACE</Eyebrow>
+          <Eyebrow>YOUR PARTNER WORKSPACE</Eyebrow>
           <h1>Welcome to VaultTrades.</h1>
           <p className="vt-member-lead">Your VaultTrades workspace brings your digital products, learning resources, Community access and member support together. There is one Analyzer for all members; the strategies available inside it depend on your active plan. The Trading Journal and Risk Management tools are also controlled by your plan.</p>
           <div className="vt-member-highlight">
@@ -253,7 +252,7 @@ export default function MemberPortalClient({
           <p className="vt-member-note">VaultTrades provides analysis and planning tools. You remain responsible for your own trading decisions, order placement and risk.</p>
         </>;
       case "admin":
-        return isAdmin ? <><div className="vt-member-highlight"><strong>Administrative access controls</strong><span>Manage the member Knowledge Base, publish and reorder topics, add or update learning resources, and review member access controls.</span><a className="vt-member-button" href="/admin/access-management">Open Access & Partner Management ↗</a></div><KnowledgeBaseStructureAdmin sections={knowledgeSections} onSaved={setKnowledgeSections} /><div className="vt-member-admin-info"><strong>Resource management</strong><p>Use the resource manager at the bottom of each topic to publish, edit or remove PDFs, videos, walkthroughs and external links. You can also restrict resources by membership plan and manage the topic order, visibility and written guide above.</p></div></> : <><h1>Not available.</h1></>;
+        return isAdmin ? <><div className="vt-member-highlight"><strong>Administrative access controls</strong><span>Manage the Partner Knowledge Base, publish and reorder topics, add links to individual topics, and review member access controls.</span><a className="vt-member-button" href="/admin/access-management">Open Access & Partner Management ↗</a></div><KnowledgeBaseStructureAdmin sections={knowledgeSections} onSaved={setKnowledgeSections} /><div className="vt-member-admin-info"><strong>Resource management</strong><p>Use the resource manager at the bottom of each topic to publish, edit or remove PDFs, videos, walkthroughs and external links. You can also restrict resources by membership plan and manage the topic order, visibility and written guide above.</p></div></> : <><h1>Not available.</h1></>;
       case "notifications":
         return <>
           <Eyebrow>MEMBER UPDATES</Eyebrow><h1>Your notifications.</h1>
@@ -687,7 +686,7 @@ export default function MemberPortalClient({
   return (
     <main className="vt-member-shell">
       <header className="vt-member-header">
-        <div><span className="vt-member-kicker">VAULTTRADES MEMBER WORKSPACE</span><h1>Welcome, {memberName || "Member"}.</h1><p>Your VaultTrades Knowledge Base · digital products, learning and business resources.</p></div>
+        <div><span className="vt-member-kicker">VAULTTRADES MEMBER WORKSPACE</span><h1>Welcome, {memberName || "Member"}.</h1><p>Your Partner Knowledge Base · onboarding, learning and business resources.</p></div>
         <div className="vt-member-header-actions">{isAdmin && <Link href="/member-portal?section=admin" className="vt-member-outline">Manage Knowledge Base</Link>}<span className="vt-member-plan">{accessLabel || planNames[plan]}</span><Link href="/profile" className="vt-member-outline">My profile</Link></div>
       </header>
       <div className="vt-member-layout">
@@ -704,19 +703,19 @@ export default function MemberPortalClient({
           {groups.length ? groups.map(group => <div className="vt-member-nav-group" key={group.group}>
             <div className="vt-member-nav-heading"><span>{group.group}</span><small>{group.items.length}</small></div>
             {group.items.map(item => <button type="button" key={item.id} className={activeSection?.id === item.id ? "vt-member-nav-item active" : "vt-member-nav-item"} onClick={() => setActive(item.id)} aria-current={activeSection?.id === item.id ? "page" : undefined}>
-              <span className="vt-member-nav-dot" aria-hidden="true" /> <span className="vt-member-sequence">{String(item.sortOrder).padStart(2,"0")}</span> {item.label}
+              <span className="vt-member-nav-dot" aria-hidden="true" /> <span className="vt-member-sequence">{item.id === "analyzer-guide" ? "10.1" : item.id === "broker-account" ? "10.2" : item.id === "tradingview-guide" ? "10.3" : item.id === "metatrader-guide" ? "10.4" : String(item.sortOrder).padStart(2,"0")}</span> {item.label}
             </button>)}
           </div>) : <p className="vt-member-no-results">No topics match that search.</p>}
         </aside>
         <article className="vt-member-content" aria-live="polite">
           <div className="vt-member-content-toolbar">
-            <div><span>{activeSection.group}</span><strong>{String(activeSection.sortOrder).padStart(2,"0")} · {activeSection.label}</strong></div>
+            <div><span>{activeSection.group}</span><strong>{activeSection.id === "analyzer-guide" ? "10.1" : activeSection.id === "broker-account" ? "10.2" : activeSection.id === "tradingview-guide" ? "10.3" : activeSection.id === "metatrader-guide" ? "10.4" : String(activeSection.sortOrder).padStart(2,"0")} · {activeSection.label}</strong></div>
             <small>GUIDE {String(activeIndex).padStart(2, "0")} / {visibleSections.length}</small>
           </div>
           {renderContent()}
           <ResourceShelf key={activeSection.id} active={activeSection.id} resources={knowledgeResources.filter(resource => resource.section_id === activeSection.id)} isAdmin={isAdmin} onResourcesChange={(items) => setKnowledgeResources(current => [...current.filter(resource => resource.section_id !== activeSection.id), ...items])} />
           <div className="vt-member-content-footer">
-            <span>VaultTrades Member Knowledge Base</span>
+            <span>VaultTrades Partner Knowledge Base</span>
             <button type="button" onClick={() => { const next = visibleSections[Math.min(activeIndex, visibleSections.length - 1)]; setActive(next.id); window.scrollTo({ top: 0, behavior: "smooth" }); }} disabled={activeIndex >= visibleSections.length}>Next topic →</button>
           </div>
         </article>
@@ -877,13 +876,13 @@ function KnowledgeBaseStructureAdmin({ sections, onSaved }: { sections: Knowledg
       const response = await fetch("/api/member-portal/admin", { method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({ action:"knowledge_sections_save", sections:drafts }) });
       const data = await response.json(); if (!response.ok) throw new Error(data.error || "Unable to save Knowledge Base structure.");
       const saved = (data.sections ?? drafts).sort((a:KnowledgeSection,b:KnowledgeSection) => a.sortOrder-b.sortOrder || a.id.localeCompare(b.id));
-      onSaved(saved); setDrafts(saved); setMessage("Knowledge Base structure saved. Member navigation now follows these sequence numbers.");
+      onSaved(saved); setDrafts(saved); setMessage("Knowledge Base published. Partners can now see the published topics and resources.");
     } catch (error) { setMessage(error instanceof Error ? error.message : "Unable to save Knowledge Base structure."); }
     finally { setSaving(false); }
   }
   return <section className="vt-member-admin-card">
     <h2>Knowledge Base structure & learning order</h2>
-    <p>Change a sequence number to move a topic. Lower numbers appear first. Rename topics, change their group, replace or add learning text, hide topics without deleting them, and add new topics. Leave an existing topic's content box blank to keep its current guide.</p>
+    <p>Prepare your changes here, then click Publish Knowledge Base. Published topics and links become visible to partners. Change order, rename topics, change groups, hide topics without deleting them, and add new topics.</p>
     <div className="vt-member-kb-admin-list">
       {drafts.slice().sort((a,b)=>a.sortOrder-b.sortOrder || a.id.localeCompare(b.id)).map(item=><div className="vt-member-kb-admin-row" key={item.id}>
         <div className="vt-member-kb-admin-fields">
@@ -903,7 +902,7 @@ function KnowledgeBaseStructureAdmin({ sections, onSaved }: { sections: Knowledg
       <label>Learning content<textarea rows={4} value={newContent} onChange={e=>setNewContent(e.target.value)} placeholder="Write the new topic's learning material."/></label>
       <button type="button" className="vt-member-button" onClick={addTopic} disabled={!newTitle.trim()}>Add topic to list</button>
     </div>
-    <div className="vt-calendar-form-actions"><button type="button" className="vt-member-button" onClick={()=>void save()} disabled={saving}>{saving?"Saving…":"Save Knowledge Base changes"}</button><button type="button" className="vt-member-outline" onClick={()=>setDrafts(sections.map(item=>({...item})))} disabled={saving}>Discard unsaved changes</button></div>
+    <div className="vt-calendar-form-actions"><button type="button" className="vt-member-button" onClick={()=>void save()} disabled={saving}>{saving?"Saving…":"Publish Knowledge Base"}</button><button type="button" className="vt-member-outline" onClick={()=>setDrafts(sections.map(item=>({...item})))} disabled={saving}>Discard unsaved changes</button></div>
     {message && <p className="vt-member-submit-message" role="status">{message}</p>}
   </section>;
 }
