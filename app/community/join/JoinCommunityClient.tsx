@@ -19,6 +19,10 @@ export default function JoinCommunityClient() {
       if (!displayName.trim() || !/^[a-zA-Z0-9_]{3,24}$/.test(username.trim())) {
         throw new Error("Enter your preferred display name and a username (3–24 letters, numbers or underscores).");
       }
+      const referralCode = new URLSearchParams(window.location.search).get("ref") || "";
+      const returnPath = window.location.pathname + window.location.search;
+      setLoginHref(`/auth/login?next=${encodeURIComponent(returnPath)}`);
+      setRegisterHref(`/auth/register?ref=${encodeURIComponent(referralCode)}&next=${encodeURIComponent(returnPath)}`);
       let avatarUrl = "";
       if (avatarFile) {
         const photoForm = new FormData();
@@ -28,10 +32,6 @@ export default function JoinCommunityClient() {
         if (!photoResponse.ok) throw new Error(photoResult.error || "Your profile photo could not be uploaded.");
         avatarUrl = photoResult.avatarUrl || "";
       }
-      const referralCode = new URLSearchParams(window.location.search).get("ref") || "";
-      const returnPath = window.location.pathname + window.location.search;
-      setLoginHref(`/auth/login?next=${encodeURIComponent(returnPath)}`);
-      setRegisterHref(`/auth/register?ref=${encodeURIComponent(referralCode)}&next=${encodeURIComponent(returnPath)}`);
       const response = await fetch("/api/community/join-intent", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
