@@ -113,9 +113,7 @@ export async function GET() {
     const { data: portalOverride } = isPartnerRole
       ? await admin.from("partner_portal_access_overrides").select("decision,reason,updated_at").eq("auth_user_id", user.id).maybeSingle()
       : { data: null };
-    // Partner Portal approval is independent of commercial Nexus/Nexus Plus/Vortex licences.
-    // Until the partnership-plan/monthly-operating-cost source is wired to a verified entitlement,
-    // only an explicit admin override can approve this partner portal.
+    // Partner Portal access requires both annual website and domain services.
     const { data: partnerServiceRows, error: partnerServiceError } = isPartnerRole
       ? await admin.from("partner_service_entitlements")
           .select("service_code,status,start_at,end_at,grandfathered")
