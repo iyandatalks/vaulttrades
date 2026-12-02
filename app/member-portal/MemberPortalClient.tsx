@@ -93,7 +93,7 @@ function normalizeAutomationSections(input: readonly KnowledgeSection[]): Knowle
   };
   const sections = input.map(item => ({ ...item, ...(updates[item.id] ?? {}) }));
   if (!sections.some(item => item.id === "analyzer")) {
-    sections.push({ id: "analyzer", label: "Analyzer", group: automationGroup, sortOrder: 7, isPublished: true, content: "Choose the VaultTrades automation product included with your membership. Open the product topic below for its purpose, installation guidance and supporting video links. Use the recommended timeframe reference when setting up your charts.", isCustom: true });
+    sections.push({ id: "analyzer", label: "Analyzer", group: automationGroup, sortOrder: 7, isPublished: true, content: "Use the Analyzer to review market conditions and select only the strategies included with your active membership. You make and manage your own trading decisions. The Trading Journal and Risk Management tools are available according to your plan.", isCustom: true });
   } else {
     const analyzer = sections.find(item => item.id === "analyzer")!;
     Object.assign(analyzer, { label: "VaultTrades Analyzer", group: automationGroup, sortOrder: 7, isPublished: true });
@@ -156,7 +156,7 @@ export default function MemberPortalClient({
   const partnerLearningSections = new Set(["welcome", "community", "trading-room", "mentorship", "scaling", "business", "referrals", "business-leads", "website", "paypal-setup", "resources", "tools", "risk", "faq", "notifications"]);
   const retiredAutomationSectionIds = new Set(["broker", "mt5", "licensing", "generation", "download", "before-install", "installation", "understanding", "ea-settings", "broker-detection", "signals", "execution", "timeframes", "nexus-plus", "vortex-manual", "vortex-install", "troubleshooting", "vps", "daily"]);
   const visibleSections = [...knowledgeSections].filter(item =>
-    (isAdmin || item.id !== "admin") && !retiredAutomationSectionIds.has(item.id) && !/ea|automation/i.test(item.group) && (isAdmin || item.isPublished !== false) &&
+    (isAdmin || item.id !== "admin") && !retiredAutomationSectionIds.has(item.id) && !/(^|[^a-z])ea([^a-z]|$)|automation/i.test(item.group) && (isAdmin || item.isPublished !== false) &&
     (!partnerAccessOnly || partnerLearningSections.has(item.id) || item.isCustom === true) &&
     (partnerAccessOnly || planEligibleSection(item.id))
   ).sort((a,b) => a.sortOrder - b.sortOrder || a.id.localeCompare(b.id));
