@@ -16,6 +16,35 @@ const SUBSCRIPTION_EVENTS: Record<string, string> = {
   "BILLING.SUBSCRIPTION.PAYMENT.FAILED": "past_due",
 };
 
+async function alignInitialPartnerServicePeriod(admin: any, authUserId: string) {
+  const { data: rows, error } = await admin.from("partner_service_entitlements")
+    .select("service_code,status,start_at,end_at")
+    .eq("auth_user_id", authUserId);
+  if (error) throw new Error("Unable to verify both annual partner services.");
+  const domain = (rows ?? []).find((row: any) => row.service_code === "domain_setup");
+  const website = (rows ?? []).find((row: any) => row.service_code === "website_setup");
+  const now = Date.now();
+  const isActive = (row: any) => {
+    const start = row?.start_at ? new Date(row.start_at).getTime() : 0;
+    const end = row?.end_at ? new Date(row.end_at).getTime() : 0;
+    return row?.status === "active" && start <= now && end > now;
+  };
+  if (!isActive(domain) || !isActive(website)) return;
+  const domainStart = new Date(domain.start_at).getTime();
+  const websiteStart = new Date(website.start_at).getTime();
+  // On first activation (or after an expired period), both annual terms begin
+  // when the second service is paid. For early renewals, the existing shared
+  // start date is retained and each service must still be renewed separately.
+  if (domainStart === websiteStart) return;
+  const commonStart = new Date(Math.max(domainStart, websiteStart)).toISOString();
+  const commonEnd = new Date(Math.max(new Date(domain.end_at).getTime(), new Date(website.end_at).getTime())).toISOString();
+  const { error: alignmentError } = await admin.from("partner_service_entitlements")
+    .update({ start_at: commonStart, end_at: commonEnd, updated_at: new Date().toISOString() })
+    .eq("auth_user_id", authUserId)
+    .in("service_code", ["domain_setup", "website_setup"]);
+  if (alignmentError) throw new Error("Unable to align the annual partner service period.");
+}
+
 async function grantFeature(admin: any, userId: string, feature: string, start: string, end: string | null, status: string) {
   const { data: existing } = await admin.from("user_feature_access").select("id").eq("user_id", userId).eq("feature_code", feature).eq("status", "active").order("created_at", { ascending: false }).limit(1).maybeSingle();
   if (status === "active") {
@@ -88,6 +117,12 @@ export async function POST(request: Request) {
                 console.error("Unable to recover annual partner service activation on webhook retry", retryEntitlementError);
                 return NextResponse.json({ error: "Unable to complete partner service activation." }, { status: 500 });
               }
+            }
+            try {
+              await alignInitialPartnerServicePeriod(admin, duplicateCapture.auth_user_id);
+            } catch (alignmentError) {
+              console.error("Unable to align partner service periods on webhook retry", alignmentError);
+              return NextResponse.json({ error: "Unable to complete partner service activation." }, { status: 500 });
             }
           }
         }
@@ -357,6 +392,12 @@ export async function POST(request: Request) {
         if (entitlementError) {
           console.error("Unable to activate annual partner service", entitlementError);
           return NextResponse.json({ error: "Payment was recorded, but the annual service could not be activated." }, { status: 500 });
+        }
+        try {
+          await alignInitialPartnerServicePeriod(admin, customer.auth_user_id);
+        } catch (alignmentError) {
+          console.error("Unable to align annual partner service periods", alignmentError);
+          return NextResponse.json({ error: "Payments were recorded, but partner access could not be finalized." }, { status: 500 });
         }
 
         return NextResponse.json({
