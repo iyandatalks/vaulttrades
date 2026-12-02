@@ -8,10 +8,12 @@ type Chapter = { eyebrow: string; title: string; body: string; points: string[];
 type WebsiteRequest = {
   id: string; domain_preference: string; preferred_name_1: string | null; preferred_name_2: string | null;
   preferred_name_3: string | null; custom_domain: string | null; status: string; admin_notes: string | null;
-  assigned_domain: string | null; submitted_at: string;
+  assigned_domain: string | null; general_contact_whatsapp?: string | null; story_title?: string | null;
+  story_body?: string | null; story_image_url?: string | null; submitted_at: string;
 };
 type Props = {
   memberName: string; memberEmail: string; referralCode: string;
+  activePlan: "nexus" | "nexus_plus" | "vortex" | null;
   websiteRequests: WebsiteRequest[]; requestActionsAvailable: boolean;
 };
 
@@ -93,11 +95,20 @@ export default function PartnerPortalClient({ memberName, memberEmail, referralC
   const [answer, setAnswer] = useState("");
   const [domainPreference, setDomainPreference] = useState<"vaulttrades_subdomain" | "custom_domain">("vaulttrades_subdomain");
   const [preferredNames, setPreferredNames] = useState(["", "", ""]);
-  const [customDomain, setCustomDomain] = useState("");\n  const [generalWhatsApp, setGeneralWhatsApp] = useState("");\n  const [storyTitle, setStoryTitle] = useState("");\n  const [storyBody, setStoryBody] = useState("");\n  const [profilePhoto, setProfilePhoto] = useState<File | null>(null);\n  const [paymentLinks, setPaymentLinks] = useState<Record<string, string>>({ nexus: "", nexus_plus: "", vortex: "" });\n  const [paymentMessage, setPaymentMessage] = useState("");\n  const [paymentBusy, setPaymentBusy] = useState(false);
+  const [customDomain, setCustomDomain] = useState("");
+  const [generalWhatsApp, setGeneralWhatsApp] = useState("");
+  const [storyTitle, setStoryTitle] = useState("");
+  const [storyBody, setStoryBody] = useState("");
+  const [profilePhoto, setProfilePhoto] = useState<File | null>(null);
+  const [paymentLinks, setPaymentLinks] = useState<Record<string, string>>({ nexus: "", nexus_plus: "", vortex: "" });
+  const [paymentMessage, setPaymentMessage] = useState("");
+  const [paymentBusy, setPaymentBusy] = useState(false);
   const [websiteRows, setWebsiteRows] = useState(websiteRequests);
   const [submitting, setSubmitting] = useState(false);
   const [websiteMessage, setWebsiteMessage] = useState("");
-  const chapter = chapters[chapterIndex];\n  const allowedPaymentProducts = activePlan === "vortex" ? ["nexus", "nexus_plus", "vortex"] : activePlan === "nexus_plus" ? ["nexus", "nexus_plus"] : activePlan === "nexus" ? ["nexus"] : [];\n  const planLabel = activePlan === "vortex" ? "Plan 3 · Vortex" : activePlan === "nexus_plus" ? "Plan 2 · Nexus Plus" : activePlan === "nexus" ? "Plan 1 · Nexus" : "No active membership plan detected";
+  const chapter = chapters[chapterIndex];
+  const allowedPaymentProducts = activePlan === "vortex" ? ["nexus", "nexus_plus", "vortex"] : activePlan === "nexus_plus" ? ["nexus", "nexus_plus"] : activePlan === "nexus" ? ["nexus"] : [];
+  const planLabel = activePlan === "vortex" ? "Plan 3 · Vortex" : activePlan === "nexus_plus" ? "Plan 2 · Nexus Plus" : activePlan === "nexus" ? "Plan 1 · Nexus" : "No active membership plan detected";
 
   useEffect(() => {
     if (!("speechSynthesis" in window)) {
@@ -185,7 +196,11 @@ export default function PartnerPortalClient({ memberName, memberEmail, referralC
       setWebsiteRows(current => [data.request, ...current]);
       setWebsiteMessage(data.message || "Your website preferences have been submitted.");
       setPreferredNames(["", "", ""]);
-      setCustomDomain("");\n      setGeneralWhatsApp("");\n      setStoryTitle("");\n      setStoryBody("");\n      setProfilePhoto(null);
+      setCustomDomain("");
+      setGeneralWhatsApp("");
+      setStoryTitle("");
+      setStoryBody("");
+      setProfilePhoto(null);
     } catch (error) {
       setWebsiteMessage(error instanceof Error ? error.message : "Unable to submit your website request.");
     } finally {
@@ -274,7 +289,7 @@ export default function PartnerPortalClient({ memberName, memberEmail, referralC
         </div>;
       case "payments":
         return <div className="pt-card"><span className="pt-kicker">STEP 2 · REQUIRED SETUP</span><h1>Submit Your Payment Links</h1><p className="pt-lead">Your active membership determines which PayPal payment buttons you may submit. You can refer customers to every plan, but only collect payments directly for plans at or below your own membership level.</p><div className="pt-plan-status"><strong>{planLabel}</strong><span>Allowed direct PayPal buttons: {allowedPaymentProducts.length ? allowedPaymentProducts.map(x => x.replace("_", " ").toUpperCase()).join(" · ") : "None until your membership is active"}</span></div><form className="pt-form" onSubmit={savePaymentLinks}>{([{code:"nexus",label:"VaultTrades Nexus · $120 USD"},{code:"nexus_plus",label:"VaultTrades Nexus Plus · $220 USD"},{code:"vortex",label:"VaultTrades Vortex · $520 USD"}] as const).map(item => <label key={item.code} className={allowedPaymentProducts.includes(item.code) ? "" : "pt-locked-field"}>{item.label}{allowedPaymentProducts.includes(item.code) ? <input type="url" required value={paymentLinks[item.code] || ""} onChange={event => setPaymentLinks(current => ({...current,[item.code]:event.target.value}))} placeholder="https://www.paypal.com/ncp/payment/…" /> : <input type="url" disabled value="" placeholder="Locked · upgrade your membership to unlock" />}</label>)}<button className="pt-primary" type="submit" disabled={paymentBusy || !allowedPaymentProducts.length}>{paymentBusy ? "Saving…" : "Save eligible PayPal links"}</button>{paymentMessage && <p className="pt-status" role="status">{paymentMessage}</p>}</form><p className="pt-note">For a product above your active plan, direct customers to the official VaultTrades referral checkout. VaultTrades receives and processes that payment and records the referral. You do not collect the higher-plan payment or owe VaultTrades a price difference.</p></div>;
-      case "digital":
+      case "digital": {
         const digitalItems = activePlan === "vortex"
           ? [{title:"All VaultTrades Strategies",detail:"Full strategy library and Analyzer access",href:"/strategies",open:"Open Strategies"},{title:"Trading Journal",detail:"Record and review your trades",href:"/journal",open:"Open Journal"},{title:"Risk Management",detail:"Position sizing and risk planning",href:"/risk-manager",open:"Open Risk Management"}]
           : activePlan === "nexus_plus"
@@ -282,6 +297,7 @@ export default function PartnerPortalClient({ memberName, memberEmail, referralC
             : [{title:"VaultTrades Nexus Strategy",detail:"Your Plan 1 strategy access",href:"/analyzer",open:"Open Nexus Strategy"}];
         const lockedItems = activePlan === "nexus" ? ["VaultTrades Nexus Plus","Trading Journal","All Strategies","Risk Management"] : activePlan === "nexus_plus" ? ["All Strategies","Risk Management"] : [];
         return <div className="pt-card"><span className="pt-kicker">STEP 3 · PLAN-BASED PRODUCT ACCESS</span><h1>Access Your Digital Product</h1><p className="pt-lead">Your active membership controls which Analyzer strategies and tools are available. Higher-plan items are shown as locked previews and cannot be opened from this portal.</p><div className="pt-digital-grid">{digitalItems.map(item => <article key={item.title}><strong>{item.title}</strong><span>{item.detail}</span><a className="pt-primary pt-anchor" href={item.href}>{item.open} ↗</a></article>)}{lockedItems.map(item => <article className="pt-locked-card" key={item}><strong>{item}</strong><span>Locked · included in a higher membership plan</span><span className="pt-lock-label">UPGRADE REQUIRED</span></article>)}</div></div>;
+      }
       case "grow":
         return <div className="pt-card"><span className="pt-kicker">STEP 4 · GROW YOUR BUSINESS</span><h1>Grow Your Business</h1><p className="pt-lead">Your setup requirements come first. Once your website and eligible PayPal links have been submitted, use these tools to introduce VaultTrades, track enquiries and build your partner business.</p><div className="pt-support-links"><button type="button" onClick={() => setActiveTopic("referrals")}>Referral Centre</button><button type="button" onClick={() => setActiveTopic("activity")}>Referral Activity & Leads</button><button type="button" onClick={() => setActiveTopic("commission")}>Commission Information</button></div></div>;
       case "referrals":
