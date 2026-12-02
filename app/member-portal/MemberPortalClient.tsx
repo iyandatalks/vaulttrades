@@ -52,9 +52,9 @@ const defaultSections: KnowledgeSection[] = [
 
 function normalizeAutomationSections(input: readonly KnowledgeSection[]): KnowledgeSection[] {
   const defaults = defaultSections as readonly KnowledgeSection[];
-  const defaultById = new Map(defaults.map(item => [item.id, item]));
-  const savedById = new Map(input.map(item => [item.id, item]));
-  const sections = defaults.map(item => {
+  const defaultById = new Map<string, KnowledgeSection>(defaults.map(item => [item.id, item] as const));
+  const savedById = new Map<string, KnowledgeSection>(input.map(item => [item.id, item] as const));
+  const sections: KnowledgeSection[] = defaults.map(item => {
     const saved = savedById.get(item.id);
     return saved ? { ...item, ...saved, isPublished: saved.isPublished !== false } : { ...item };
   });
@@ -729,7 +729,7 @@ const resourceSlots: Record<string, { title: string; kind: string; note: string 
     { title: "Nexus installation manual", kind: "PDF attachment", note: "Reserved for the approved Nexus installation manual and annotated MT5 screenshots." },
     { title: "Nexus installation video", kind: "Video tutorial", note: "Reserved for a screen-recorded installation walkthrough." },
   ],
-  analyzer: [{ title: "VaultTrades automation overview", kind: "Video tutorial", note: "Add a short video showing members where to find their product guide and how to navigate the automation resources." }],
+  analyzer: [{ title: "VaultTrades Analyzer walkthrough", kind: "Screen-recorded video guide", note: "A practical walkthrough showing how to select a market, timeframe and eligible strategy, run an analysis and interpret its result." }],
   "nexus-plus": [{ title: "Nexus Plus installation manual", kind: "PDF attachment", note: "Reserved for the separate Nexus Plus guide and its core-file dependency instructions." }, { title: "Nexus Plus installation and operation video", kind: "Video tutorial", note: "Add the member-facing walkthrough for installing and using Nexus Plus." }],
   "vortex-manual": [{ title: "Vortex user manual", kind: "PDF attachment", note: "Reserved for the approved Vortex manual and chart-panel reference images." }, { title: "Vortex installation and operation video", kind: "Video tutorial", note: "Add the member-facing walkthrough for installing and using Vortex." }],
   "vortex-install": [{ title: "Vortex installation screenshots", kind: "Image attachments", note: "Reserved for the MT5 Data Folder, Advisors folder, Navigator and chart-attachment screenshots." }],
