@@ -54,13 +54,21 @@ export async function POST(request: Request) {
   if (action === "knowledge_sections_save") {
     const submitted = Array.isArray(body.sections) ? body.sections : [];
     if (!submitted.length || submitted.length > 150) return NextResponse.json({ error: "The Knowledge Base must contain between 1 and 150 topics." }, { status: 400 });
-    const { data: currentSetting } = await db.from("member_portal_settings").select("setting_value").eq("setting_key", "knowledge_base_sections").maybeSingle();
+    const [{ data: currentSetting }, { data: currentVersionSetting }] = await Promise.all([
+      db.from("member_portal_settings").select("setting_value").eq("setting_key", "knowledge_base_sections").maybeSingle(),
+      db.from("member_portal_settings").select("setting_value").eq("setting_key", "knowledge_base_schema_version").maybeSingle(),
+    ]);
     let currentSections: any[] = [];
     try { currentSections = currentSetting?.setting_value ? JSON.parse(currentSetting.setting_value) : []; } catch { currentSections = []; }
     if (!Array.isArray(currentSections)) currentSections = [];
+    const currentSchemaVersion = Number.parseInt(String(currentVersionSetting?.setting_value ?? "1"), 10) || 1;
     const submittedIds = new Set(submitted.map((item: any) => String(item?.id ?? "")));
-    // Never remove an existing topic from the structure. Admins can hide it instead.
-    const raw = [...submitted, ...currentSections.filter(item => !submittedIds.has(String(item?.id ?? "")))];
+    // During the one-time migration, discard obsolete built-in member topics while
+    // retaining administrator-created custom topics. Thereafter, never delete topics.
+    const preserved = currentSchemaVersion < 3
+      ? currentSections.filter(item => item?.isCustom === true)
+      : currentSections.filter(item => !submittedIds.has(String(item?.id ?? "")));
+    const raw = [...submitted, ...preserved];
     if (raw.length > 150) return NextResponse.json({ error: "The Knowledge Base cannot contain more than 150 topics." }, { status: 400 });
     const seen = new Set<string>();
     const sections = [];
@@ -81,11 +89,11 @@ export async function POST(request: Request) {
         setting_key: "knowledge_base_sections", setting_value: JSON.stringify(sections), updated_by: user.id, updated_at: updatedAt,
       }, { onConflict: "setting_key" }),
       db.from("member_portal_settings").upsert({
-        setting_key: "knowledge_base_schema_version", setting_value: "2", updated_by: user.id, updated_at: updatedAt,
+        setting_key: "knowledge_base_schema_version", setting_value: "3", updated_by: user.id, updated_at: updatedAt,
       }, { onConflict: "setting_key" }),
     ]);
     if (sectionsError || versionError) return NextResponse.json({ error: "Unable to save the Knowledge Base structure and version." }, { status: 500 });
-    return NextResponse.json({ ok: true, sections, sectionSchemaVersion: 2 });
+    return NextResponse.json({ ok: true, sections, sectionSchemaVersion: 3 });
   }
 
   if (action === "resource_upsert") {
