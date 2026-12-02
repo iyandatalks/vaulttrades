@@ -6,7 +6,13 @@ import Link from "next/link";
 import { createBrowserClient } from "@supabase/ssr";
 
 type ReferralState = { enabled: boolean; code: string | null; url: string | null };
-type MembershipSetupState = { active: boolean; plan: string; partnerConfirmationPending: boolean } | null;
+type MembershipSetupState = { active: boolean; plan: string; partnerConfirmationPending: boolean; domainSetupPaid?: boolean; websiteSetupPaid?: boolean } | null;
+const DOMAIN_SETUP_PAYPAL: Record<string, string> = {
+  nexus: "https://www.paypal.com/ncp/payment/KCLJNRHL8ES2A",
+  nexus_plus: "https://www.paypal.com/ncp/payment/XZUE222GL354L",
+  vortex: "https://www.paypal.com/ncp/payment/BKSANDDAJT7M6",
+};
+const WEBSITE_SETUP_PAYPAL = "https://www.paypal.com/ncp/payment/L4Q3HEC5VYKPQ";
 type PriorityContact = { name: string; whatsapp: string } | null;
 type PartnerPortalState = { isPartner: boolean; status: "not_partner" | "pending" | "approved" | "revoked"; access: boolean; accessSource: string; reason: string | null };
 
@@ -68,6 +74,25 @@ export default function ProfilePage() {
       <h2 style={{ margin: "10px 0 8px", fontSize: 25 }}>Your VaultTrades setup is ready.</h2>
       <p className="muted">VaultTrades has verified your EA and website setup payments. You can open your Knowledge Base now. Your partner still needs to confirm receipt of the separate membership payment. You do not need to pay that membership amount again.</p>
       <Link className="vt-primary" href="/member-portal" style={{ display: "inline-block", marginTop: 10 }}>Open Your Knowledge Base →</Link>
+    </section>}
+
+    {!loading && email && membershipSetup?.active && !membershipSetup.partnerConfirmationPending && <section className="vt-info-card" style={{ marginTop: 24, textAlign: "left", border: "1px solid rgba(212,166,55,.45)" }}>
+      <div className="vt-label">MEMBERSHIP & SETUP</div>
+      <h2 style={{ margin: "10px 0 8px", fontSize: 27 }}>Your {membershipSetup.plan.replaceAll("_", " ")} membership is active</h2>
+      <p className="muted">Your membership payment was verified automatically by PayPal. No partner payment confirmation is required. Setup services are separate from your membership purchase.</p>
+      <div style={{ display: "grid", gap: 12, marginTop: 16 }}>
+        <article className="vt-info-card" style={{ padding: 16 }}>
+          <strong>Domain Setup · $30 USD once-off</strong>
+          <p className="muted" style={{ margin: "6px 0 10px" }}>{membershipSetup.domainSetupPaid ? "Payment verified." : "Complete your domain setup payment using the existing PayPal link."}</p>
+          {membershipSetup.domainSetupPaid ? <span style={{ color: "#6fd39a", fontWeight: 800 }}>Verified ✓</span> : DOMAIN_SETUP_PAYPAL[membershipSetup.plan] ? <a className="vt-primary" href={DOMAIN_SETUP_PAYPAL[membershipSetup.plan]} target="_blank" rel="noreferrer">Pay Domain Setup · $30</a> : <span className="muted">Contact VaultTrades support for your setup link.</span>}
+        </article>
+        <article className="vt-info-card" style={{ padding: 16 }}>
+          <strong>Website Setup · $39 USD once-off</strong>
+          <p className="muted" style={{ margin: "6px 0 10px" }}>{membershipSetup.websiteSetupPaid ? "Payment verified." : "Complete your website setup payment using the existing VaultTrades PayPal link."}</p>
+          {membershipSetup.websiteSetupPaid ? <span style={{ color: "#6fd39a", fontWeight: 800 }}>Verified ✓</span> : <a className="vt-primary" href={WEBSITE_SETUP_PAYPAL} target="_blank" rel="noreferrer">Pay Website Setup · $39</a>}
+        </article>
+      </div>
+      <p className="muted" style={{ marginTop: 12, fontSize: 12 }}>Setup payments are tracked separately. Your membership remains active independently of these setup services.</p>
     </section>}
 
     {!loading && email && <>
