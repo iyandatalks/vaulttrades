@@ -57,8 +57,21 @@ const MEMBER_KB_SCHEMA_VERSION = 3;
 function normalizeAutomationSections(input: readonly KnowledgeSection[], schemaVersion = MEMBER_KB_SCHEMA_VERSION): KnowledgeSection[] {
   const defaults = defaultSections as readonly KnowledgeSection[];
   const defaultById = new Map<string, KnowledgeSection>(defaults.map(item => [item.id, item] as const));
-  const savedById = new Map<string, KnowledgeSection>(input.map(item => [item.id, item] as const));
   const migratingLegacyStructure = schemaVersion < MEMBER_KB_SCHEMA_VERSION;
+  const legacyIdMap: Record<string, string> = {
+    welcome: "partner-welcome",
+    community: "community-access",
+    tools: "digital-products",
+    analyzer: "analyzer-guide",
+    broker: "broker-account",
+    tradingview: "tradingview-guide",
+    metatrader: "metatrader-guide",
+    referrals: "referral-centre",
+    "business-leads": "referral-activity",
+    business: "grow-business",
+  };
+  const legacyBuiltInIds = new Set(["welcome", "community", "tools", "analyzer", "broker", "tradingview", "metatrader", "risk", "faq", "business", "referrals", "business-leads", "notifications", "admin"]);
+  const savedById = new Map<string, KnowledgeSection>(input.map(item => [migratingLegacyStructure ? (legacyIdMap[item.id] ?? item.id) : item.id, item] as const));
   const sections: KnowledgeSection[] = defaults.map(item => {
     const saved = savedById.get(item.id);
     if (!saved) return { ...item };
@@ -71,7 +84,7 @@ function normalizeAutomationSections(input: readonly KnowledgeSection[], schemaV
     return { ...item, ...saved, isPublished: saved.isPublished !== false };
   });
   for (const item of input) {
-    if (!defaultById.has(item.id) && item.isCustom === true) sections.push({ ...item });
+    if (!defaultById.has(item.id) && item.isCustom === true && !(migratingLegacyStructure && legacyBuiltInIds.has(item.id))) sections.push({ ...item });
   }
   return sections.sort((a, b) => a.sortOrder - b.sortOrder || a.id.localeCompare(b.id));
 }
