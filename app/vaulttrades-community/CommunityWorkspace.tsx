@@ -5,7 +5,7 @@ import Link from "next/link";
 import CommunityCalendar from "@/app/member-portal/CommunityCalendar";
 import "./community-workspace.css";
 
-type Member = { auth_user_id: string; display_name: string; is_approved: boolean; email?: string | null; paymentStatus?: string; paidAt?: string | null; referralCode?: string | null };
+type Member = { auth_user_id: string; display_name: string; is_approved: boolean; username?: string | null; avatar_url?: string | null; email?: string | null; paymentStatus?: string; paidAt?: string | null; referralCode?: string | null };
 type Announcement = { id: string; title: string; body: string; category: string; published_at: string | null; created_at: string };
 type Post = { id: string; auth_user_id: string; display_name: string; category: string; title: string; body: string; deal_stage: string | null; moderation_status: string; participation_points: number; is_featured: boolean; created_at: string };
 type Comment = { id: string; post_id: string; auth_user_id: string; display_name: string; body: string; created_at: string };
@@ -158,7 +158,7 @@ export default function CommunityWorkspace() {
 
   return <main className="vt-community-workspace">
     <header className="vt-cw-header">
-      <div><span>VAULTTRADES · PRIVATE COMMUNITY</span><h1>Community.</h1><p>Learn together. Share responsibly. Build business through verified progress.</p><small>Signed in as <strong>{data.member?.display_name || "VaultTrades Admin"}</strong> · Your real account identity remains private to other members.</small></div>
+      <div><span>VAULTTRADES · PRIVATE COMMUNITY</span><h1>Community.</h1><p>Learn together. Share responsibly. Build business through verified progress.</p><div style={{display:"flex",alignItems:"center",gap:12,marginTop:14}}>{data.member?.avatar_url ? <img src={data.member.avatar_url} alt="Community profile" style={{width:48,height:48,borderRadius:"50%",objectFit:"cover",border:"2px solid rgba(212,166,55,.65)"}} /> : <span style={{width:48,height:48,borderRadius:"50%",display:"grid",placeItems:"center",background:"#202a3b",color:"#f0cf75",fontWeight:800,fontSize:18}}>{(data.member?.display_name || "V").slice(0,1).toUpperCase()}</span>}<div><small>Signed in as <strong>{data.member?.display_name || "VaultTrades Admin"}</strong></small>{data.member?.username && <div style={{fontSize:12,color:"#aeb8c9"}}>@{data.member.username}</div>}<small style={{display:"block",marginTop:2}}>Your account identity remains private to other members.</small></div></div></div>
       <div className="vt-cw-header-actions">{(isPartner || isAdmin) && <Link href="/member-portal" className="vt-cw-back">Knowledge Base</Link>}{isAdmin && <><Link href="/admin/access-management" className="vt-cw-back">Access & Partner Management</Link><span className="vt-cw-admin-tag">ADMINISTRATOR</span></>}</div>
     </header>
 
@@ -194,7 +194,7 @@ export default function CommunityWorkspace() {
       {!data.leaderboard?.length && <div className="vt-cw-empty">The leaderboard will populate when the first New Business Deal stage has been verified by an administrator.</div>}
     </section>}
 
-    {tab === "members" && <section className="vt-cw-column"><div className="vt-cw-section-heading"><div><span>APPROVED PARTICIPANTS</span><h2>Community members</h2><p>Only approved participants can view this area. Member display names are shown; real account identities remain private.</p></div></div><div className="vt-cw-member-grid">{(data.members || []).map((item: Member) => <div key={item.auth_user_id}><span>{item.display_name.slice(0,1).toUpperCase()}</span><strong>{item.display_name}</strong></div>)}</div>
+    {tab === "members" && <section className="vt-cw-column"><div className="vt-cw-section-heading"><div><span>APPROVED PARTICIPANTS</span><h2>Community members</h2><p>Only approved participants can view this area. Member display names are shown; real account identities remain private.</p></div></div><div className="vt-cw-member-grid">{(data.members || []).map((item: Member) => <div key={item.auth_user_id}><span>{item.avatar_url ? <img src={item.avatar_url} alt="" style={{width:44,height:44,borderRadius:"50%",objectFit:"cover"}} /> : item.display_name.slice(0,1).toUpperCase()}</span><strong>{item.display_name}</strong>{item.username && <small>@{item.username}</small>}</div>)}</div>
       <div className="vt-cw-section-heading"><div><span>REAL EXPERIENCES & SUPPORTING RECORDS</span><h2>Testimonials and certificates</h2><p>Approved Community participants can review shared experiences and supporting records. Historical examples are not a promise of future results.</p></div></div>
       <div className="vt-cw-testimonials">{(data.testimonials || []).map((item: any) => <article key={item.id}><span>{item.product_code || "COMMUNITY EXPERIENCE"}</span><p>{item.testimonial}</p><strong>{item.display_name}</strong></article>)}</div>
       {!(data.testimonials || []).length && <div className="vt-cw-empty">Approved testimonials will appear here when available. Original trade and challenge certificates are reserved for this approved-participants area and will be added to the secure evidence library.</div>}
