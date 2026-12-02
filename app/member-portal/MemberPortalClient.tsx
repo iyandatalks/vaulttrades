@@ -96,7 +96,7 @@ function normalizeAutomationSections(input: readonly KnowledgeSection[]): Knowle
     sections.push({ id: "analyzer", label: "Analyzer", group: automationGroup, sortOrder: 7, isPublished: true, content: "Use the Analyzer to review market conditions and select only the strategies included with your active membership. You make and manage your own trading decisions. The Trading Journal and Risk Management tools are available according to your plan.", isCustom: true });
   } else {
     const analyzer = sections.find(item => item.id === "analyzer")!;
-    Object.assign(analyzer, { label: "VaultTrades Analyzer", group: automationGroup, sortOrder: 7, isPublished: true });
+    Object.assign(analyzer, { label: "VaultTrades Analyzer", group: automationGroup, sortOrder: 7, isPublished: true, content: "Use the Analyzer to review market conditions and select only the strategies included with your active membership. You make and manage your own trading decisions. The Trading Journal and Risk Management tools are available according to your plan." });
   }
   return sections.sort((a, b) => a.sortOrder - b.sortOrder || a.id.localeCompare(b.id));
 }
@@ -164,7 +164,7 @@ export default function MemberPortalClient({
     const result: { group: string; items: KnowledgeSection[] }[] = [];
     const query = topicSearch.trim().toLowerCase();
     for (const item of [...knowledgeSections].filter(item =>
-      (isAdmin || item.id !== "admin") && !retiredAutomationSectionIds.has(item.id) && !/ea|automation/i.test(item.group) && (isAdmin || item.isPublished !== false) &&
+      (isAdmin || item.id !== "admin") && !retiredAutomationSectionIds.has(item.id) && !/(^|[^a-z])ea([^a-z]|$)|automation/i.test(item.group) && (isAdmin || item.isPublished !== false) &&
       (!partnerAccessOnly || partnerLearningSections.has(item.id) || item.isCustom === true) &&
       (partnerAccessOnly || planEligibleSection(item.id))
     ).sort((a,b) => a.sortOrder - b.sortOrder || a.id.localeCompare(b.id))) {
