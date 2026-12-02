@@ -293,8 +293,19 @@ export async function POST(request: Request) {
           return NextResponse.json({ error: "Unable to record the verified partner service payment." }, { status: 500 });
         }
 
-        const startAt = new Date(verifiedAt);
-        const endAt = new Date(startAt);
+        const { data: currentService } = await admin.from("partner_service_entitlements")
+          .select("status,start_at,end_at")
+          .eq("auth_user_id", customer.auth_user_id)
+          .eq("service_code", serviceCode)
+          .maybeSingle();
+        const currentEnd = currentService?.end_at ? new Date(currentService.end_at) : null;
+        const renewalBase = currentService?.status === "active" && currentEnd && currentEnd.getTime() > Date.now()
+          ? currentEnd
+          : new Date(verifiedAt);
+        const startAt = currentService?.status === "active" && currentService.start_at && currentEnd && currentEnd.getTime() > Date.now()
+          ? new Date(currentService.start_at)
+          : new Date(verifiedAt);
+        const endAt = new Date(renewalBase);
         endAt.setUTCFullYear(endAt.getUTCFullYear() + 1);
         const { error: entitlementError } = await admin.from("partner_service_entitlements").upsert({
           auth_user_id: customer.auth_user_id,
