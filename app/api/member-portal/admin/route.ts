@@ -75,11 +75,17 @@ export async function POST(request: Request) {
       seen.add(id);
       sections.push({ id, label, group, sortOrder, isPublished: item?.isPublished !== false, ...(typeof item?.content === "string" ? { content: item.content.slice(0, 20000) } : {}), ...(item?.isCustom === true ? { isCustom: true } : {}) });
     }
-    const { error } = await db.from("member_portal_settings").upsert({
-      setting_key: "knowledge_base_sections", setting_value: JSON.stringify(sections), updated_by: user.id, updated_at: new Date().toISOString(),
-    }, { onConflict: "setting_key" });
-    if (error) return NextResponse.json({ error: "Unable to save the Knowledge Base structure." }, { status: 500 });
-    return NextResponse.json({ ok: true, sections });
+    const updatedAt = new Date().toISOString();
+    const [{ error: sectionsError }, { error: versionError }] = await Promise.all([
+      db.from("member_portal_settings").upsert({
+        setting_key: "knowledge_base_sections", setting_value: JSON.stringify(sections), updated_by: user.id, updated_at: updatedAt,
+      }, { onConflict: "setting_key" }),
+      db.from("member_portal_settings").upsert({
+        setting_key: "knowledge_base_schema_version", setting_value: "2", updated_by: user.id, updated_at: updatedAt,
+      }, { onConflict: "setting_key" }),
+    ]);
+    if (sectionsError || versionError) return NextResponse.json({ error: "Unable to save the Knowledge Base structure and version." }, { status: 500 });
+    return NextResponse.json({ ok: true, sections, sectionSchemaVersion: 2 });
   }
 
   if (action === "resource_upsert") {
