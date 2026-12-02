@@ -287,6 +287,7 @@ export default function AnalyzerPage() {
   const router = useRouter();
   const [requestedStrategy, setRequestedStrategy] = useState<string | null>(null);
   const [allowedStrategyIds, setAllowedStrategyIds] = useState<string[]>(["vaulttradesNexus"]);
+  const [riskManagerAccess, setRiskManagerAccess] = useState(false);
   const [marketType, setMarketType] = useState<MarketType>("FOREX");
   const [symbol, setSymbol] = useState("XAU/USD");
   const [timeframe, setTimeframe] = useState<Timeframe>("15m");
@@ -297,6 +298,7 @@ export default function AnalyzerPage() {
       .then(response => response.ok ? response.json() : null)
       .then(data => {
         if (!cancelled && Array.isArray(data?.allowedStrategyIds)) setAllowedStrategyIds(data.allowedStrategyIds);
+        if (!cancelled) setRiskManagerAccess(data?.riskManagerAccess === true);
       })
       .catch(() => undefined);
     return () => { cancelled = true; };
@@ -585,7 +587,7 @@ export default function AnalyzerPage() {
                   <div className="condition-box"><strong>DISTANCE TO TP</strong><div style={{ marginTop: 5 }}>{distanceToTarget == null ? "—" : fmt(distanceToTarget, symbol)}</div></div>
                   <div className="condition-box"><strong>DISTANCE TO SL</strong><div style={{ marginTop: 5 }}>{distanceToStop == null ? "—" : fmt(distanceToStop, symbol)}</div></div>
                 </div>
-                <button className="primary" type="button" style={{ marginTop: 12 }} onClick={() => openRiskManager(trade)}>Calculate Lot Size</button>
+                <button className="primary" type="button" style={{ marginTop: 12, opacity: riskManagerAccess ? 1 : 0.42, cursor: riskManagerAccess ? "pointer" : "not-allowed" }} disabled={!riskManagerAccess} title={riskManagerAccess ? "Open Risk Management" : "Risk Management is included with Plan 3"} onClick={() => openRiskManager(trade)}>Calculate Lot Size{!riskManagerAccess ? " · Plan 3" : ""}</button>
               </div>;
             })}
           </div>
@@ -648,7 +650,7 @@ export default function AnalyzerPage() {
                 <div className="condition-box"><strong>DISTANCE TO TP</strong><div style={{ marginTop: 5 }}>{toTarget == null ? "—" : fmt(toTarget, symbol)}</div></div>
                 <div className="condition-box"><strong>DISTANCE TO SL</strong><div style={{ marginTop: 5 }}>{toStop == null ? "—" : fmt(toStop, symbol)}</div></div>
               </div>}
-              {active && <button className="primary" type="button" style={{ marginTop: 12 }} onClick={() => openRiskManager({ direction, entry, stopLoss: stop, takeProfit: target })}>Calculate Lot Size</button>}
+              {active && <button className="primary" type="button" style={{ marginTop: 12, opacity: riskManagerAccess ? 1 : 0.42, cursor: riskManagerAccess ? "pointer" : "not-allowed" }} disabled={!riskManagerAccess} title={riskManagerAccess ? "Open Risk Management" : "Risk Management is included with Plan 3"} onClick={() => openRiskManager({ direction, entry, stopLoss: stop, takeProfit: target })}>Calculate Lot Size{!riskManagerAccess ? " · Plan 3" : ""}</button>}
             </div> : !active && !completed ? <p className="muted" style={{ marginBottom: 0 }}>No active position. Waiting for the next qualifying Pine signal.</p> : null}
           </>;
         })()}
@@ -709,7 +711,7 @@ export default function AnalyzerPage() {
                 <div className="condition-box"><strong>DISTANCE TO TP</strong><div style={{ marginTop: 5 }}>{toTarget == null ? "—" : fmt(toTarget, symbol)}</div></div>
                 <div className="condition-box"><strong>DISTANCE TO SL</strong><div style={{ marginTop: 5 }}>{toStop == null ? "—" : fmt(toStop, symbol)}</div></div>
               </div>}
-              {active && <button className="primary" type="button" style={{ marginTop: 12 }} onClick={() => openRiskManager({ direction: direction as "BUY" | "SELL", entry: entry!, stopLoss: stop!, takeProfit: target! })}>Calculate Lot Size</button>}
+              {active && <button className="primary" type="button" style={{ marginTop: 12, opacity: riskManagerAccess ? 1 : 0.42, cursor: riskManagerAccess ? "pointer" : "not-allowed" }} disabled={!riskManagerAccess} title={riskManagerAccess ? "Open Risk Management" : "Risk Management is included with Plan 3"} onClick={() => openRiskManager({ direction: direction as "BUY" | "SELL", entry: entry!, stopLoss: stop!, takeProfit: target! })}>Calculate Lot Size{!riskManagerAccess ? " · Plan 3" : ""}</button>}
             </>}
             {!active && !(strategy === "vortex" && closed) && strategy !== "vortex" && <p className="muted" style={{ marginBottom: 0 }}>No active position. {scannerReason[0]}</p>}
           </>;

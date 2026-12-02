@@ -206,10 +206,11 @@ export async function GET() {
   }
 
   const plan = access?.membershipPlan ?? null;
-  const allowedStrategyIds = isAdmin || !plan || plan === "vortex"
-    ? ["vaulttradesNexus", "ema20", "vortex"]
-    : plan === "nexus_plus" ? ["vaulttradesNexus", "ema20"] : ["vaulttradesNexus"];
-  return Response.json({ plan, allowedStrategyIds }, { headers: { "Cache-Control": "no-store" } });
+  const allowedStrategyIds = isAdmin ? ["vaulttradesNexus", "ema20", "vortex"]
+    : plan === "vortex" ? ["vaulttradesNexus", "ema20", "vortex"]
+    : plan === "nexus_plus" ? ["vaulttradesNexus", "ema20"]
+    : plan === "nexus" ? ["vaulttradesNexus"] : [];
+  return Response.json({ plan, allowedStrategyIds, journalAccess: Boolean(access?.tools), riskManagerAccess: isAdmin || Boolean(access?.riskManager) }, { headers: { "Cache-Control": "no-store" } });
 }
 
 export async function POST(request: Request) {
@@ -240,10 +241,10 @@ export async function POST(request: Request) {
     const profileStrategy = ANALYZER_STRATEGY_MAP[strategyId];
     if (!profileStrategy) return Response.json({ error: "Invalid strategy selected." }, { status: 400 });
     const memberPlan = productAccess?.membershipPlan ?? null;
-    const planAllowedStrategies = memberPlan === "vortex" ? null
+    const planAllowedStrategies = memberPlan === "vortex" ? ["vaulttradesNexus", "ema20", "vortex"]
       : memberPlan === "nexus_plus" ? ["vaulttradesNexus", "ema20"]
-      : memberPlan === "nexus" ? ["vaulttradesNexus"] : null;
-    if (!isAdmin && planAllowedStrategies && !planAllowedStrategies.includes(strategyId)) {
+      : memberPlan === "nexus" ? ["vaulttradesNexus"] : [];
+    if (!isAdmin && !planAllowedStrategies.includes(strategyId)) {
       return Response.json({ error: "This Analyzer strategy is locked on your current membership plan. Upgrade your VaultTrades membership to unlock it." }, { status: 403 });
     }
     if (!symbol) return Response.json({ error: "Select or enter a market symbol." }, { status: 400 });
