@@ -19,7 +19,7 @@ type Props = {
 const welcomeScript = "Welcome to VaultTrades. We are pleased to welcome you as a partner. Start here with Partner Welcome and Orientation. Partner Onboarding guides you through setting up your business, submitting the payment links allowed by your plan, joining the VaultTrades Community, growing your business and accessing your plan-based digital products. Learning and Support contains your personal referral centre, referral activity and leads, commission information, Master Reseller Rights and practical support guides. Work through the onboarding steps in order, and use the support guides whenever you need assistance.";
 
 
-type PartnerTopic = { id: string; sectionId: string; number: string; label: string; group: string; subtopic: boolean; content?: string; isCustom?: boolean };
+type PartnerTopic = { id: string; sectionId: string; number: string; label: string; group: string; subtopic: boolean; content?: string; isCustom?: boolean; isPublished?: boolean };
 type PartnerKnowledgeResource = { id: string; section_id: string; title: string; description: string | null; resource_kind: string; resource_url: string; plan_codes: string[]; created_at: string };
 const defaultTopics: PartnerTopic[] = [
   { id: "onboarding", sectionId: "partner-welcome", number: "", label: "Partner Welcome & Orientation", group: "WELCOME", subtopic: false },
@@ -113,6 +113,7 @@ export default function AdminPartnerPortalClient({ memberName, memberEmail, refe
           subtopic: ["analyzer-guide", "broker-account", "tradingview-guide", "metatrader-guide"].includes(section.id),
           content: typeof section.content === "string" ? section.content : "",
           isCustom: section.isCustom === true,
+          isPublished: section.isPublished !== false,
         }));
         setTopics(mapped);
         setKnowledgeResources(Array.isArray(data.resources) ? data.resources : []);
@@ -293,7 +294,7 @@ export default function AdminPartnerPortalClient({ memberName, memberEmail, refe
     if (!isAdmin) return;
     setAdminBusy(true); setAdminMessage("");
     try {
-      const sections = topics.map((topic, index) => ({ id: topic.sectionId, label: topic.label, group: topic.group, sortOrder: index, isPublished: (topic as any).isPublished !== false, content: topic.content || "", isCustom: topic.isCustom === true }));
+      const sections = topics.map((topic, index) => ({ id: topic.sectionId, label: topic.label, group: topic.group, sortOrder: index, isPublished: topic.isPublished !== false, content: topic.content || "", isCustom: topic.isCustom === true }));
       const response = await fetch("/api/member-portal/admin", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "knowledge_sections_save", sections }) });
       const data = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(data.error || "Unable to save topics.");
@@ -579,7 +580,7 @@ export default function AdminPartnerPortalClient({ memberName, memberEmail, refe
       .pt-admin-topic-list{display:grid;gap:10px}
       .pt-admin-topic{display:grid;grid-template-columns:100px minmax(180px,1fr) minmax(150px,.7fr);gap:9px;padding:12px;border:1px solid #303b4a;border-radius:8px}
       .pt-admin-topic label,.pt-admin-panel .pt-form label{display:grid;gap:6px;color:#dbe1e9;font-size:11px}
-      .pt-admin-topic label:last-child{grid-column:1/-1}
+      .pt-admin-topic label:last-child{grid-column:1/-1}.pt-admin-topic .pt-admin-publish-toggle{display:flex;align-items:center;gap:8px}.pt-admin-topic .pt-admin-publish-toggle input{width:auto}
       .pt-admin-topic input,.pt-admin-topic textarea,.pt-admin-topic select,.pt-admin-panel input,.pt-admin-panel select{width:100%;min-width:0;border:1px solid #394456;border-radius:7px;background:#070c14;color:#f4f6fb;padding:10px;font:inherit}
       .pt-admin-topic textarea{resize:vertical}
       .pt-admin-panel .pt-form{margin:12px 0 20px}
@@ -603,7 +604,7 @@ export default function AdminPartnerPortalClient({ memberName, memberEmail, refe
             <label>Move topic<select value={index} onChange={event=>setTopics(current=>{const next=[...current];const [item]=next.splice(index,1);next.splice(Number(event.target.value),0,item);return next;})}>{topics.map((entry,i)=><option key={entry.sectionId} value={i}>{i+1}</option>)}</select></label>
             <label>Topic title<input value={topic.label} onChange={event=>setTopics(current=>current.map(item=>item.sectionId===topic.sectionId?{...item,label:event.target.value}:item))}/></label>
             <label>Section / group<input value={topic.group} onChange={event=>setTopics(current=>current.map(item=>item.sectionId===topic.sectionId?{...item,group:event.target.value.toUpperCase()}:item))}/></label>
-            <label>Learning content<textarea rows={3} value={topic.content||""} onChange={event=>setTopics(current=>current.map(item=>item.sectionId===topic.sectionId?{...item,content:event.target.value}:item))}/></label>
+            <label>Learning content<textarea rows={3} value={topic.content||""} onChange={event=>setTopics(current=>current.map(item=>item.sectionId===topic.sectionId?{...item,content:event.target.value}:item))}/></label><label className="pt-admin-publish-toggle"><input type="checkbox" checked={topic.isPublished !== false} onChange={event=>setTopics(current=>current.map(item=>item.sectionId===topic.sectionId?{...item,isPublished:event.target.checked}:item))}/> Published to partners</label>
           </div>)}</div>
           <div className="pt-form"><label>New topic title<input value={newTopicTitle} onChange={event=>setNewTopicTitle(event.target.value)} placeholder="Enter a topic title"/></label><label>Topic group<select value={newTopicGroup} onChange={event=>setNewTopicGroup(event.target.value)}><option>PARTNER ONBOARDING</option><option>LEARNING & SUPPORT</option><option>MARKETING AND ADVERTISEMENT</option><option>ADDITIONAL LEARNING</option></select></label><button className="pt-primary" type="button" onClick={addAdminTopic}>Add topic</button><button className="pt-primary" type="button" disabled={adminBusy} onClick={()=>void saveAdminTopics()}>{adminBusy?"Saving…":"Save and publish topics"}</button></div>
           <h3>Publish a resource under the selected topic</h3>
