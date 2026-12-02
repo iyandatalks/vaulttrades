@@ -97,19 +97,7 @@ export default function MemberPortalClient({
     const requestedSection = new URLSearchParams(window.location.search).get("section");
     if ((requestedSection === "community" || requestedSection === "tools" || (requestedSection === "admin" && isAdmin))) setActive(requestedSection);
   }, []);
-  useEffect(() => {
-    const refreshLicensing = async () => {
-      try {
-        const response = await fetch("/api/member-portal/ea-licensing", { cache: "no-store" });
-        if (!response.ok) return;
-        const data = await response.json();
-        setRequests(data.requests ?? []);
-      } catch { /* Keep the last known delivery status if the network is temporarily unavailable. */ }
-    };
-    const interval = window.setInterval(() => { void refreshLicensing(); }, 30000);
-    window.addEventListener("focus", refreshLicensing);
-    return () => { window.clearInterval(interval); window.removeEventListener("focus", refreshLicensing); };
-  }, []);
+
   const planRank = plan === "vortex" ? 3 : plan === "nexus_plus" ? 2 : 1;
   const planEligibleSection = (sectionId: string) => {
     if (sectionId === "journal") return planRank >= 2;
