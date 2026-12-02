@@ -13,9 +13,16 @@ async function getContext() {
   const { data: profile } = await db.from("users").select("id,role").eq("auth_user_id", user.id).maybeSingle();
   if (!profile) return { response: NextResponse.json({ error: "Your VaultTrades profile could not be found." }, { status: 404 }) };
   const isAdmin = profile.role === "admin";
-  const { data: resellerLink } = await db.from("reseller_payment_links")
-    .select("id").eq("auth_user_id", user.id).eq("is_active", true).limit(1).maybeSingle();
-  const isPartner = ["partner", "reseller"].includes(String(profile.role || "").toLowerCase()) || Boolean(resellerLink);
+  const { data: partnerLicences } = await db.from("product_licenses")
+    .select("entitlement_code,status,start_at,end_at")
+    .eq("user_id", profile.id).eq("status", "active")
+    .in("entitlement_code", ["nexus", "vaulttrades_nexus", "nexus_plus", "vaulttrades_nexus_plus", "vortex", "vaulttrades_vortex"]);
+  const now = Date.now();
+  const isPartner = (partnerLicences ?? []).some(row => {
+    const start = row.start_at ? new Date(row.start_at).getTime() : 0;
+    const end = row.end_at ? new Date(row.end_at).getTime() : Number.POSITIVE_INFINITY;
+    return Number.isFinite(start) && start <= now && end > now;
+  });
   if (!isAdmin && !isPartner) {
     const { data: featureAccess } = await db.rpc("has_feature_access", {
       p_auth_user_id: user.id, p_feature_code: "community",
@@ -26,39 +33,37 @@ async function getContext() {
         .select("entitlement_code,status,start_at,end_at")
         .eq("user_id", profile.id).eq("status", "active")
         .in("entitlement_code", ["community", "vaulttrades_community", "founders_mentorship"]);
-      const now = Date.now();
+      const communityNow = Date.now();
       allowed = (licences ?? []).some(row => {
         const start = row.start_at ? new Date(row.start_at).getTime() : 0;
         const end = row.end_at ? new Date(row.end_at).getTime() : Number.POSITIVE_INFINITY;
-        return Number.isFinite(start) && start <= now && end > now;
+        return Number.isFinite(start) && start <= communityNow && end > communityNow;
       });
     }
     if (!allowed) return { response: NextResponse.json({ error: "Community access is not included in your current entitlement." }, { status: 403 }) };
   }
   const { data: member } = await db.from("community_member_names")
-    .select("auth_user_id,display_name,is_approved").eq("auth_user_id", user.id).maybeSingle();
+    .select("auth_user_id,display_name,is_approved,username,avatar_url").eq("auth_user_id", user.id).maybeSingle();
   return { db, user, profile, member, isAdmin, isPartner };
 }
 
 
 async function getEligiblePartners(db: ReturnType<typeof createAdminClient>) {
-  const [rolePartners, resellerLinks] = await Promise.all([
-    db.from("users").select("auth_user_id,first_name,last_name,email,role").in("role", ["partner", "reseller"]).not("auth_user_id", "is", null),
-    db.from("reseller_payment_links").select("auth_user_id").eq("is_active", true).not("auth_user_id", "is", null),
+  const [users, licences, approved] = await Promise.all([
+    db.from("users").select("id,auth_user_id,first_name,last_name,email,role").not("auth_user_id", "is", null),
+    db.from("product_licenses").select("user_id,entitlement_code,status,start_at,end_at").eq("status", "active")
+      .in("entitlement_code", ["nexus", "vaulttrades_nexus", "nexus_plus", "vaulttrades_nexus_plus", "vortex", "vaulttrades_vortex"]),
+    db.from("community_member_names").select("auth_user_id,display_name").eq("is_approved", true),
   ]);
-  if (rolePartners.error || resellerLinks.error) throw new Error("Partner eligibility could not be checked.");
-  const ids = [...new Set([
-    ...(rolePartners.data ?? []).map(row => row.auth_user_id),
-    ...(resellerLinks.data ?? []).map(row => row.auth_user_id),
-  ].filter(Boolean))];
-  if (!ids.length) return [];
-  const [approved, profiles] = await Promise.all([
-    db.from("community_member_names").select("auth_user_id,display_name").eq("is_approved", true).in("auth_user_id", ids),
-    db.from("users").select("auth_user_id,first_name,last_name,email,role").in("auth_user_id", ids),
-  ]);
-  if (approved.error || profiles.error) throw new Error("Partner eligibility could not be checked.");
+  if (users.error || licences.error || approved.error) throw new Error("Partner eligibility could not be checked.");
+  const now = Date.now();
+  const validUserIds = new Set((licences.data ?? []).filter(row => {
+    const start = row.start_at ? new Date(row.start_at).getTime() : 0;
+    const end = row.end_at ? new Date(row.end_at).getTime() : Number.POSITIVE_INFINITY;
+    return Number.isFinite(start) && start <= now && end > now;
+  }).map(row => row.user_id));
   const names = new Map((approved.data ?? []).map(row => [row.auth_user_id, row.display_name]));
-  return (profiles.data ?? []).filter(row => names.has(row.auth_user_id)).map(row => ({
+  return (users.data ?? []).filter(row => validUserIds.has(row.id) && names.has(row.auth_user_id)).map(row => ({
     auth_user_id: row.auth_user_id,
     display_name: names.get(row.auth_user_id) || [row.first_name, row.last_name].filter(Boolean).join(" ") || row.email,
     email: row.email,
@@ -88,7 +93,7 @@ export async function GET() {
     db.from("community_comments")
       .select("id,post_id,auth_user_id,display_name,body,moderation_status,created_at")
       .eq("moderation_status", "approved").order("created_at", { ascending: true }).limit(400),
-    db.from("community_member_names").select("auth_user_id,display_name,is_approved,created_at")
+    db.from("community_member_names").select("auth_user_id,display_name,is_approved,username,avatar_url,created_at")
       .eq("is_approved", true).order("display_name", { ascending: true }).limit(250),
     db.from("community_discussion_posts").select("auth_user_id,display_name,deal_stage")
       .eq("category", "new_business_deal").eq("moderation_status", "approved"),
@@ -201,6 +206,7 @@ export async function GET() {
   }) : [];
   const visibleClassroomTopics = (classroomResult.data ?? []).filter(topic => {
     if (isAdmin) return true;
+    if (!isPartner) return false;
     if (!topic.is_published) return false;
     if (topic.audience_type === "all_approved") return true;
     if (topic.audience_type === "all_partners") return isPartner;
