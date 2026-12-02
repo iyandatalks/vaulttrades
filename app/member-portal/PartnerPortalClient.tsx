@@ -63,14 +63,14 @@ const chapters: Chapter[] = [
 ];
 
 const topics = [
-  { id: "website", label: "1 · Set Up Your Business", group: "PARTNER ONBOARDING" },
-  { id: "payments", label: "2 · Submit Your Payment Links", group: "PARTNER ONBOARDING" },
-  { id: "digital", label: "3 · Access Your Digital Product", group: "PARTNER ONBOARDING" },
-  { id: "grow", label: "4 · Grow Your Business", group: "PARTNER ONBOARDING" },
+  { id: "website", label: "Set Up Your Business", group: "PARTNER ONBOARDING" },
+  { id: "payments", label: "Submit Your Payment Links · Per Plan", group: "PARTNER ONBOARDING" },
+  { id: "digital", label: "Access Your Digital Product · Per Plan", group: "PARTNER ONBOARDING" },
+  { id: "grow", label: "Grow Your Business", group: "PARTNER ONBOARDING" },
   { id: "onboarding", label: "Partner Welcome & Orientation", group: "LEARNING & SUPPORT" },
-  { id: "referrals", label: "Referral Centre", group: "LEARNING & SUPPORT" },
+  { id: "referrals", label: "Referral Centre · Member-specific", group: "LEARNING & SUPPORT" },
   { id: "activity", label: "Referral Activity & Leads", group: "LEARNING & SUPPORT" },
-  { id: "commission", label: "Commission Information", group: "LEARNING & SUPPORT" },
+  { id: "commission", label: "Commission Information · Including MRR", group: "LEARNING & SUPPORT" },
   { id: "support", label: "Partner Support & Resources", group: "LEARNING & SUPPORT" }
 ];
 
@@ -329,11 +329,30 @@ export default function PartnerPortalClient({ memberName, memberEmail, referralC
         if (!canGrow) return <div className="pt-card"><span className="pt-kicker">STEP 4 · LOCKED</span><h1>Complete Your Setup First</h1><p className="pt-lead">Submit your business website request and save all PayPal payment links permitted by your active membership plan before opening Grow Your Business.</p></div>;
         return <div className="pt-card"><span className="pt-kicker">STEP 4 · GROW YOUR BUSINESS</span><h1>Grow Your Business</h1><p className="pt-lead">Your setup requirements come first. Once your website and eligible PayPal links have been submitted, use these tools to introduce VaultTrades, track enquiries and build your partner business.</p><div className="pt-support-links"><button type="button" onClick={() => setActiveTopic("referrals")}>Referral Centre</button><button type="button" onClick={() => setActiveTopic("activity")}>Referral Activity & Leads</button><button type="button" onClick={() => setActiveTopic("commission")}>Commission Information</button></div></div>;
       case "referrals":
-        return <div className="pt-card"><span className="pt-kicker">GROW YOUR BUSINESS</span><h1>Referral Centre</h1><p className="pt-lead">Choose the link that matches the programme you are promoting.</p><div className="pt-link-list">{referralLinks.map(link => <div key={link.label}><div><strong>{link.label}</strong><small>{link.detail}</small><code>{link.url}</code></div><button type="button" onClick={() => void navigator.clipboard.writeText(link.url)}>Copy link</button><a href={link.url} target="_blank" rel="noreferrer">Open ↗</a></div>)}</div></div>;
+        return <div className="pt-card"><span className="pt-kicker">GROW YOUR BUSINESS</span><h1>Referral Centre</h1><p className="pt-lead">These links are generated for your partner account using your referral code. Share the relevant link with each prospective member so eligible activity can be attributed to you.</p><div className="pt-link-list">{referralLinks.map(link => <div key={link.label}><div><strong>{link.label}</strong><small>{link.detail}</small><code>{link.url}</code></div><button type="button" onClick={() => void navigator.clipboard.writeText(link.url)}>Copy link</button><a href={link.url} target="_blank" rel="noreferrer">Open ↗</a></div>)}</div></div>;
       case "activity":
         return <div className="pt-card"><span className="pt-kicker">GROW YOUR BUSINESS</span><h1>Referral Activity & Leads</h1><p className="pt-lead">Review enquiries attributed to your partner account and keep your follow-up organised.</p><a className="pt-primary pt-anchor" href="/member-portal/business-leads">Open Business Leads ↗</a></div>;
       case "commission":
-        return <div className="pt-card"><span className="pt-kicker">GROW YOUR BUSINESS</span><h1>Commission Information</h1><p className="pt-lead">Commission depends on the specific referral programme and its qualifying payment rules. Review the terms attached to each programme before promoting it.</p><div className="pt-commission-grid"><article><strong>Women’s Provincial Founding Partners</strong><b>20%</b><span>Qualifying $105 individual or $950 group contributions.</span></article><article><strong>VaultTrades Community</strong><b>$2</b><span>After a qualifying $10 once-off joining payment.</span></article><article><strong>VaultTrades product referrals</strong><b>20%</b><span>Eligible product subscriptions, subject to the programme terms and $50 minimum payout balance.</span></article></div><p className="pt-note">Commission is recorded only after the qualifying payment is verified and the referral is attributed. No commission or income is guaranteed.</p></div>;
+        return <div className="pt-card">
+          <span className="pt-kicker">LEARNING & SUPPORT · COMMISSION GUIDE</span>
+          <h1>Commission Information</h1>
+          <p className="pt-lead">VaultTrades has separate partner earning programmes. The Master Resell Rights (MRR) recurring commission model below is separate from one-off membership referrals and other referral programmes. Do not combine the different rates or payment bases.</p>
+          <h2>Master Resell Rights · Monthly Recurring Revenue (MRR)</h2>
+          <p>For eligible MRR plan sales made through your designated reseller payment link, the partner receives 100% of the recurring MRR component. The MRR amount is the recurring commission base; the EA setup component is a separate once-off VaultTrades charge.</p>
+          <div className="pt-commission-grid">
+            <article><strong>Nexus MRR package</strong><b>$120</b><span>Recurring MRR component · 100% partner commission. Package total $150, including $30 once-off EA setup.</span></article>
+            <article><strong>Nexus Plus MRR package</strong><b>$200</b><span>Recurring MRR component · 100% partner commission. Package total $250, including $50 once-off EA setup.</span></article>
+            <article><strong>Vortex MRR package</strong><b>$440</b><span>Recurring MRR component · 100% partner commission. Package total $550, including $110 once-off EA setup.</span></article>
+          </div>
+          <p className="pt-note">The $30 / $50 / $110 EA setup components are once-off and are not part of the partner's recurring MRR commission. The annual EA licence renewal, compulsory VPS, required core tools ($10/month), optional Analyzer subscription ($20/month), paid Signals subscription, website setup and other separately priced services are also outside this MRR commission calculation.</p>
+          <h2>Other referral programmes</h2>
+          <div className="pt-commission-grid">
+            <article><strong>Women’s Provincial Founding Partners</strong><b>20%</b><span>Qualifying $105 individual or $950 group contributions.</span></article>
+            <article><strong>VaultTrades Community</strong><b>$2</b><span>After a qualifying $10 once-off joining payment.</span></article>
+            <article><strong>VaultTrades product referrals</strong><b>20%</b><span>Eligible product subscriptions, subject to the programme terms and $50 minimum payout balance.</span></article>
+          </div>
+          <p className="pt-note">Each programme has its own qualifying event and commission basis. A commission is recognised only after the qualifying payment has been verified and attributed to the correct partner. Payout timing and any additional programme conditions are governed by the applicable programme terms. No commission or income is guaranteed.</p>
+        </div>;
       case "support":
         return <div className="pt-card"><span className="pt-kicker">SUPPORT</span><h1>Partner Support & Resources</h1><p className="pt-lead">Your Priority Contact is available on your VaultTrades Profile. Use that contact first for help with your partner account, website request or next step.</p><div className="pt-support-links"><a href="/partners">Partner directory ↗</a><a href="/products">VaultTrades products ↗</a><a href="/plans">Membership plans ↗</a><a href="/profile">My profile ↗</a></div></div>;
       default:
