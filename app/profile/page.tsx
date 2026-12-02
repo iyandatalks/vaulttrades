@@ -70,7 +70,7 @@ export default function ProfilePage() {
     <p className="muted">Account information and the products and tools currently available to your account.</p>
 
     {!loading && email && <div className="card" style={{ margin: "24px 0 0" }}>
-      <strong>Signed in as</strong><p className="muted">{partnerPortal?.isPartner && partnerDisplayName ? partnerDisplayName : email}</p>{partnerPortal?.isPartner && partnerDisplayName && <p className="muted" style={{ marginTop: -8 }}>{email}</p>}
+      <strong>Signed in as</strong>{partnerPortal?.isPartner && partnerDisplayName ? <p style={{ color: "#111827", fontWeight: 900, margin: "8px 0 4px" }}>{partnerDisplayName}</p> : <p className="muted">{email}</p>}{partnerPortal?.isPartner && partnerDisplayName && <p className="muted" style={{ marginTop: -8 }}>{email}</p>}
       <button onClick={handleLogout} className="button" type="button">Log out</button>
     </div>}
     {!loading && !email && <div style={{ marginTop: 24 }}><Link className="button" href="/auth/login">Log in</Link></div>}

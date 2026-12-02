@@ -13,7 +13,7 @@ export default async function RiskManagerPage({ searchParams }: { searchParams: 
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) redirect("/auth/login?next=/risk-manager");
   const access = await getProductAccess(user.id);
-  if (!access.tools) redirect("/subscription");
+  if (!access.riskManager) redirect("/subscription");
   return <main className="vt-info-page"><div className="vt-info-wrap">
     <header className="vt-info-hero"><div className="vt-label">SHARED MEMBER TOOL</div><h1>Risk Manager</h1><p>Available to eligible members with active VaultTrades access. Size positions from defined account risk, stop distance and available margin.</p></header>
     <RiskManager initialEntry={numberParam(params.entry)} initialStop={numberParam(params.sl)} initialTp1={numberParam(params.tp1)} initialTp2={numberParam(params.tp2)} initialTp3={numberParam(params.tp3)} symbol={params.symbol || "XAU/USD"} strategy={params.strategy || ""} timeframe={params.timeframe || ""} direction={params.direction || ""} source={params.source || ""} />

@@ -195,9 +195,9 @@ export async function GET() {
       copy: productAccess.copy,
       founders_mentorship: productAccess.foundersMentorship,
       ai_coach: productAccess.anyPaidProduct,
-      journal: productAccess.anyPaidProduct,
+      journal: productAccess.tools,
       funded_account_wealth_builder: productAccess.anyPaidProduct,
-      risk_manager: productAccess.anyPaidProduct,
+      risk_manager: productAccess.riskManager,
     };
 
     let referral: { enabled: boolean; code: string | null; url: string | null } = {

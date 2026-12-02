@@ -1,6 +1,14 @@
+import { redirect } from "next/navigation";
+import { createClient } from "../../lib/supabase/server";
+import { getProductAccess } from "../../lib/product-access";
 import { ANALYZER_STRATEGIES } from "../../lib/strategies/analyzerProfiles";
 
-export default function StrategiesPage() {
+export default async function StrategiesPage() {
+  const auth = await createClient();
+  const { data: { user } } = await auth.auth.getUser();
+  if (!user) redirect("/auth/login?next=/strategies");
+  const access = await getProductAccess(user.id);
+  if (!access.admin && access.membershipPlan !== "vortex") redirect("/member-portal");
   return (
     <main className="shell">
       <section className="card">

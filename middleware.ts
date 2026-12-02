@@ -38,12 +38,21 @@ export async function middleware(request: NextRequest) {
   const forwardedHost = request.headers.get("x-forwarded-host")?.split(",")[0]?.trim();
   const host = (forwardedHost || request.headers.get("host") || request.nextUrl.hostname).split(":")[0].toLowerCase();
   const isPartnerSubdomain = host.endsWith(".vaulttradesve.com") && host !== "www.vaulttradesve.com";
-  if (isPartnerSubdomain && pathname === "/") {
+  const isMainOrPreviewHost = host === "vaulttradesve.com" || host === "www.vaulttradesve.com" || host.endsWith(".vercel.app") || host === "localhost" || host === "127.0.0.1";
+  let isCustomPartnerDomain = false;
+  if (!isPartnerSubdomain && !isMainOrPreviewHost && process.env.SUPABASE_SERVICE_ROLE_KEY) {
+    const domainDb = createSupabaseClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY, { auth: { persistSession: false, autoRefreshToken: false } });
+    const { data: assignedSite } = await domainDb.from("member_website_requests").select("id")
+      .eq("assigned_domain", host).eq("status", "ready").maybeSingle();
+    isCustomPartnerDomain = Boolean(assignedSite);
+  }
+  const isPartnerDomain = isPartnerSubdomain || isCustomPartnerDomain;
+  if (isPartnerDomain && pathname === "/") {
     const destination = request.nextUrl.clone();
     destination.pathname = "/start";
     return NextResponse.redirect(destination, 308);
   }
-  if (isPartnerSubdomain && (pathname === "/subscription" || pathname === "/products")) {
+  if (isPartnerDomain && (pathname === "/subscription" || pathname === "/products")) {
     const destination = new URL("https://vaulttradesve.com" + (pathname === "/products" ? "/subscription?promo=1" : pathname));
     if (pathname === "/subscription") destination.search = request.nextUrl.search;
     else destination.search = "?promo=1";
@@ -74,9 +83,9 @@ export async function middleware(request: NextRequest) {
       if (subscriber) return response;
     }
     if (!hasPartnerAccess) {
-      if (isPartnerSubdomain && pathname === "/start") {
+      if (isPartnerDomain && pathname === "/start") {
         // Partner landing pages are the only entry point allowed to bootstrap the referral cookie.
-      } else if (isPartnerSubdomain) {
+      } else if (isPartnerDomain) {
         const destination = request.nextUrl.clone();
         destination.pathname = "/start";
         destination.search = "";
@@ -124,7 +133,7 @@ export async function middleware(request: NextRequest) {
   if (!user) {
     if (!hasPartnerAccess) {
       const destination = request.nextUrl.clone();
-      destination.pathname = isPartnerSubdomain ? "/start" : "/contact-partner";
+      destination.pathname = isPartnerDomain ? "/start" : "/contact-partner";
       destination.search = "";
       destination.searchParams.set("next", pathname + request.nextUrl.search);
       return NextResponse.redirect(destination);
