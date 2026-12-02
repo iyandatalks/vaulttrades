@@ -50,13 +50,26 @@ const defaultSections: KnowledgeSection[] = [
   { id: "admin", label: "Manage Member Knowledge Base", group: "ADMINISTRATION", sortOrder: 13, isPublished: true, content: "" },
 ] as const;
 
-function normalizeAutomationSections(input: readonly KnowledgeSection[]): KnowledgeSection[] {
+const MEMBER_KB_SCHEMA_VERSION = 2;
+
+function normalizeAutomationSections(input: readonly KnowledgeSection[], schemaVersion = MEMBER_KB_SCHEMA_VERSION): KnowledgeSection[] {
   const defaults = defaultSections as readonly KnowledgeSection[];
   const defaultById = new Map<string, KnowledgeSection>(defaults.map(item => [item.id, item] as const));
   const savedById = new Map<string, KnowledgeSection>(input.map(item => [item.id, item] as const));
+  const migratingLegacyStructure = schemaVersion < MEMBER_KB_SCHEMA_VERSION;
   const sections: KnowledgeSection[] = defaults.map(item => {
     const saved = savedById.get(item.id);
-    return saved ? { ...item, ...saved, isPublished: saved.isPublished !== false } : { ...item };
+    if (!saved) return { ...item };
+    if (migratingLegacyStructure) {
+      // Legacy rows contain obsolete EA-era labels and ordering. Keep admin-authored
+      // guide text and visibility, but take the current navigation from code defaults.
+      return {
+        ...item,
+        isPublished: saved.isPublished !== false,
+        ...(typeof saved.content === "string" ? { content: saved.content } : {}),
+      };
+    }
+    return { ...item, ...saved, isPublished: saved.isPublished !== false };
   });
   for (const item of input) {
     if (!defaultById.has(item.id) && item.isCustom === true) sections.push({ ...item });
@@ -92,7 +105,7 @@ export default function MemberPortalClient({
   const [customDomain, setCustomDomain] = useState("");
   const [websiteSubmitting, setWebsiteSubmitting] = useState(false);
   const [websiteMessage, setWebsiteMessage] = useState("");
-  useEffect(() => { fetch("/api/member-portal/content", { cache: "no-store" }).then(r => r.ok ? r.json() : Promise.reject(new Error("Resources unavailable"))).then(data => { setKnowledgeResources(data.resources ?? []); if (Array.isArray(data.sections) && data.sections.length) setKnowledgeSections(normalizeAutomationSections(data.sections)); else setKnowledgeSections(normalizeAutomationSections(defaultSections)); }).catch(() => { setKnowledgeResources([]); setKnowledgeSections(normalizeAutomationSections(defaultSections)); }); }, []);
+  useEffect(() => { fetch("/api/member-portal/content", { cache: "no-store" }).then(r => r.ok ? r.json() : Promise.reject(new Error("Resources unavailable"))).then(data => { setKnowledgeResources(data.resources ?? []); if (Array.isArray(data.sections) && data.sections.length) setKnowledgeSections(normalizeAutomationSections(data.sections, Number(data.sectionSchemaVersion ?? 1))); else setKnowledgeSections(normalizeAutomationSections(defaultSections, MEMBER_KB_SCHEMA_VERSION)); }).catch(() => { setKnowledgeResources([]); setKnowledgeSections(normalizeAutomationSections(defaultSections)); }); }, []);
   useEffect(() => {
     const requestedSection = new URLSearchParams(window.location.search).get("section");
     if ((requestedSection === "community" || requestedSection === "tools" || (requestedSection === "admin" && isAdmin))) setActive(requestedSection);
