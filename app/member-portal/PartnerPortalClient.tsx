@@ -47,8 +47,6 @@ export default function PartnerPortalClient({ memberName, memberEmail, referralC
   const [voices, setVoices] = useState<SpeechSynthesisVoice[]>([]);
   const [speaking, setSpeaking] = useState(false);
   const [voiceMessage, setVoiceMessage] = useState("");
-  const [question, setQuestion] = useState("");
-  const [answer, setAnswer] = useState("");
   const [domainPreference, setDomainPreference] = useState<"vaulttrades_subdomain" | "custom_domain">("vaulttrades_subdomain");
   const [preferredNames, setPreferredNames] = useState(["", "", ""]);
   const [customDomain, setCustomDomain] = useState("");
@@ -125,22 +123,6 @@ export default function PartnerPortalClient({ memberName, memberEmail, referralC
     setVoiceMessage("Narrating with " + femaleVoice.name + " · " + femaleVoice.lang);
     setSpeaking(true);
     window.speechSynthesis.speak(utterance);
-  }
-
-  function answerQuestion() {
-    const q = question.trim().toLowerCase();
-    if (!q) return;
-    const answers: [RegExp, string][] = [
-      [/master reseller|my role|expected|responsibilit|what do i do/, "As a Master Reseller, you introduce eligible VaultTrades products, use your assigned referral links, explain the published product information accurately, follow up professionally and keep your business activity organised. Start with Module 1, then complete the Partner Website Setup topic."],
-      [/website|domain|three names|3 names|subdomain/, "Open Partner Website Setup. Submit three website-name choices in order of preference. If you already own a domain, select the custom-domain option and provide its details. The VaultTrades team reviews the request and confirms the approved website address."],
-      [/payment link|paypal|customer pay|checkout|collect money/, "Use the official membership checkout links in the Referral Centre. The customer pays through VaultTrades' official checkout. Do not collect a VaultTrades membership payment into a personal account."],
-      [/referral|link|share/, "Open the Referral Centre for the correct link for each programme. The same links are repeated at the bottom of every portal topic so you can access them without searching."],
-      [/commission|earn|payout/, "Commission depends on the specific referral programme and qualifying payment. Review the Commission Information topic and the current programme terms for the applicable rate and payment conditions. No commission or income is guaranteed."],
-      [/lead|follow.?up|enquir|customer/, "Open Referral Activity & Leads to review enquiries attributed to your partner account and organise your follow-up. Contact people respectfully and only use the information they have agreed to share."],
-      [/help|support|contact|priority/, "Your Priority Contact is shown on your VaultTrades Profile. Contact that person first if you need assistance with your partner account or website request."]
-    ];
-    const match = answers.find(([pattern]) => pattern.test(q));
-    setAnswer(match?.[1] ?? "I can help with the first onboarding module, your website setup, official referral links, commissions and referral follow-up. Try asking about one of those topics, or move to the matching section in your Partner Portal.");
   }
 
   async function submitWebsiteRequest(event: FormEvent<HTMLFormElement>) {
