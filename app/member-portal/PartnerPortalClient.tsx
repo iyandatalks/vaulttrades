@@ -4,7 +4,6 @@ import Image from "next/image";
 import { useEffect, useMemo, useState } from "react";
 import type { FormEvent } from "react";
 
-type Chapter = { eyebrow: string; title: string; body: string; points: string[]; script: string };
 type WebsiteRequest = {
   id: string; domain_preference: string; preferred_name_1: string | null; preferred_name_2: string | null;
   preferred_name_3: string | null; custom_domain: string | null; status: string; admin_notes: string | null;
@@ -17,50 +16,8 @@ type Props = {
   websiteRequests: WebsiteRequest[]; requestActionsAvailable: boolean;
 };
 
-const chapters: Chapter[] = [
-  {
-    eyebrow: "MODULE 1 · WELCOME",
-    title: "Welcome to your VaultTrades Master Reseller journey.",
-    body: "Welcome. I am your VaultTrades ambassador. This first module introduces your role as a Master Reseller and takes you through the first steps of building and operating your partner business. Work through each section in order, and ask a question whenever you need clarification.",
-    points: ["Understand your role", "Prepare your partner website", "Use your official referral links", "Build your business responsibly"],
-    script: "Welcome. I am your VaultTrades ambassador. This first module introduces your role as a Master Reseller and takes you through the first steps of building and operating your partner business. Work through each section in order, and ask a question whenever you need clarification."
-  },
-  {
-    eyebrow: "YOUR ROLE",
-    title: "What is expected of you as a Master Reseller?",
-    body: "Your role is to introduce VaultTrades products and the partner opportunity to people who may be interested, help them understand the available options, and direct them to the official information and checkout. You are building a customer-facing business: communicate clearly, follow up professionally, and use the resources provided in your portal.",
-    points: ["Learn the products and current plan inclusions", "Share your assigned partner links", "Answer questions accurately and respectfully", "Keep customer enquiries and follow-ups organised"],
-    script: "Your role is to introduce VaultTrades products and the partner opportunity to people who may be interested, help them understand the available options, and direct them to the official information and checkout. You are building a customer-facing business: communicate clearly, follow up professionally, and use the resources provided in your portal."
-  },
-  {
-    eyebrow: "YOUR WEBSITE",
-    title: "Prepare your partner website.",
-    body: "Your partner website is your online business presence. In the Website Setup section, submit three preferred website names in order of preference. The VaultTrades team will review availability and confirm the approved address. If you already own a custom domain, provide those details in the same request. Keep your contact and business information accurate.",
-    points: ["Choose three different website names", "Check spelling before submitting", "Provide custom-domain details if you already own one", "Wait for the approved website address"],
-    script: "Your partner website is your online business presence. In the Website Setup section, submit three preferred website names in order of preference. The VaultTrades team will review availability and confirm the approved address. If you already own a custom domain, provide those details in the same request. Keep your contact and business information accurate."
-  },
-  {
-    eyebrow: "CUSTOMER CHECKOUT",
-    title: "How a customer joins through your link.",
-    body: "Share the official membership link that matches the plan the customer wants to review. The referral reference is attached to the checkout. Customers create or sign in to their VaultTrades account and complete the membership payment through the official VaultTrades checkout. Do not collect membership payments into a personal account or promise that a payment or account has been approved before it is confirmed.",
-    points: ["Choose the correct plan link", "Customer reviews the plan and creates an account", "Customer pays through the official VaultTrades checkout", "Referral attribution is recorded with the purchase"],
-    script: "Share the official membership link that matches the plan the customer wants to review. The referral reference is attached to the checkout. Customers create or sign in to their VaultTrades account and complete the membership payment through the official VaultTrades checkout. Do not collect membership payments into a personal account or promise that a payment or account has been approved before it is confirmed."
-  },
-  {
-    eyebrow: "REFERRALS",
-    title: "Use the Referral Centre for every programme.",
-    body: "Your Referral Centre keeps your programme links together. Use the link that matches the offer you are sharing, and avoid copying old links from messages or documents. The referral links are also repeated at the bottom of your portal so they remain easy to find from every topic.",
-    points: ["Membership referral checkout links", "Women’s Provincial Founding Partners promotion", "Community joining referral", "Referral activity and follow-up"],
-    script: "Your Referral Centre keeps your programme links together. Use the link that matches the offer you are sharing, and avoid copying old links from messages or documents. The referral links are also repeated at the bottom of your portal so they remain easy to find from every topic."
-  },
-  {
-    eyebrow: "RUN YOUR BUSINESS",
-    title: "Build trust through consistent, responsible activity.",
-    body: "Learn the products before promoting them. Ask people what they are looking for, share relevant information, and give them time to decide. Keep a record of enquiries and follow up when appropriate. Trading and business outcomes vary. Never guarantee profits, trading results, customer approvals or income.",
-    points: ["Understand before you promote", "Be accurate about prices and inclusions", "Follow up without pressure", "Use your portal and priority contact when you need help"],
-    script: "Learn the products before promoting them. Ask people what they are looking for, share relevant information, and give them time to decide. Keep a record of enquiries and follow up when appropriate. Trading and business outcomes vary. Never guarantee profits, trading results, customer approvals or income."
-  }
-];
+const welcomeScript = "Welcome to VaultTrades. We are pleased to welcome you as a partner. Your portal is organised into two areas. Partner Onboarding guides you through setting up your business, submitting your plan-eligible payment links, accessing your digital products and growing your business. Learning and Support contains your personal referral links, lead activity, commission information and partner support. Start with the onboarding steps in order, and use the support resources whenever you need assistance.";
+
 
 const topics = [
   { id: "website", label: "Set Up Your Business", group: "PARTNER ONBOARDING" },
@@ -87,12 +44,9 @@ function chooseFemaleVoice(voices: SpeechSynthesisVoice[]) {
 
 export default function PartnerPortalClient({ memberName, memberEmail, referralCode, activePlan, websiteRequests, requestActionsAvailable }: Props) {
   const [activeTopic, setActiveTopic] = useState("website");
-  const [chapterIndex, setChapterIndex] = useState(0);
   const [voices, setVoices] = useState<SpeechSynthesisVoice[]>([]);
   const [speaking, setSpeaking] = useState(false);
   const [voiceMessage, setVoiceMessage] = useState("");
-  const [question, setQuestion] = useState("");
-  const [answer, setAnswer] = useState("");
   const [domainPreference, setDomainPreference] = useState<"vaulttrades_subdomain" | "custom_domain">("vaulttrades_subdomain");
   const [preferredNames, setPreferredNames] = useState(["", "", ""]);
   const [customDomain, setCustomDomain] = useState("");
@@ -111,12 +65,22 @@ export default function PartnerPortalClient({ memberName, memberEmail, referralC
   const [websiteRows, setWebsiteRows] = useState(websiteRequests);
   const [submitting, setSubmitting] = useState(false);
   const [websiteMessage, setWebsiteMessage] = useState("");
-  const chapter = chapters[chapterIndex];
   const allowedPaymentProducts = activePlan === "vortex" ? ["nexus", "nexus_plus", "vortex"] : activePlan === "nexus_plus" ? ["nexus", "nexus_plus"] : activePlan === "nexus" ? ["nexus"] : [];
   const planLabel = activePlan === "vortex" ? "Plan 3 · Vortex" : activePlan === "nexus_plus" ? "Plan 2 · Nexus Plus" : activePlan === "nexus" ? "Plan 1 · Nexus" : "No active membership plan detected";
   const hasWebsiteSetup = websiteRows.some(row => ["submitted", "in_progress", "ready"].includes(row.status));
   const hasPaymentSetup = allowedPaymentProducts.length > 0 && allowedPaymentProducts.every(product => Boolean(paymentLinks[product]?.trim()));
   const canGrow = hasWebsiteSetup && hasPaymentSetup;
+
+  useEffect(() => {
+    let cancelled = false;
+    fetch("/api/reseller/payment-links")
+      .then(response => response.ok ? response.json() : null)
+      .then(data => {
+        if (!cancelled && data?.links) setPaymentLinks(current => ({ ...current, ...data.links }));
+      })
+      .catch(() => undefined);
+    return () => { cancelled = true; };
+  }, []);
 
   useEffect(() => {
     if (!("speechSynthesis" in window)) {
@@ -149,7 +113,7 @@ export default function PartnerPortalClient({ memberName, memberEmail, referralC
       return;
     }
     window.speechSynthesis.cancel();
-    const utterance = new SpeechSynthesisUtterance(chapter.script + " " + chapter.points.join(". "));
+    const utterance = new SpeechSynthesisUtterance(welcomeScript);
     utterance.voice = femaleVoice;
     utterance.lang = femaleVoice.lang;
     utterance.rate = 0.94;
@@ -159,28 +123,6 @@ export default function PartnerPortalClient({ memberName, memberEmail, referralC
     setVoiceMessage("Narrating with " + femaleVoice.name + " · " + femaleVoice.lang);
     setSpeaking(true);
     window.speechSynthesis.speak(utterance);
-  }
-
-  function changeChapter(next: number) {
-    stopNarration();
-    setChapterIndex(Math.max(0, Math.min(chapters.length - 1, next)));
-    setVoiceMessage("");
-  }
-
-  function answerQuestion() {
-    const q = question.trim().toLowerCase();
-    if (!q) return;
-    const answers: [RegExp, string][] = [
-      [/master reseller|my role|expected|responsibilit|what do i do/, "As a Master Reseller, you introduce eligible VaultTrades products, use your assigned referral links, explain the published product information accurately, follow up professionally and keep your business activity organised. Start with Module 1, then complete the Partner Website Setup topic."],
-      [/website|domain|three names|3 names|subdomain/, "Open Partner Website Setup. Submit three website-name choices in order of preference. If you already own a domain, select the custom-domain option and provide its details. The VaultTrades team reviews the request and confirms the approved website address."],
-      [/payment link|paypal|customer pay|checkout|collect money/, "Use the official membership checkout links in the Referral Centre. The customer pays through VaultTrades' official checkout. Do not collect a VaultTrades membership payment into a personal account."],
-      [/referral|link|share/, "Open the Referral Centre for the correct link for each programme. The same links are repeated at the bottom of every portal topic so you can access them without searching."],
-      [/commission|earn|payout/, "Commission depends on the specific referral programme and qualifying payment. Review the Commission Information topic and the current programme terms for the applicable rate and payment conditions. No commission or income is guaranteed."],
-      [/lead|follow.?up|enquir|customer/, "Open Referral Activity & Leads to review enquiries attributed to your partner account and organise your follow-up. Contact people respectfully and only use the information they have agreed to share."],
-      [/help|support|contact|priority/, "Your Priority Contact is shown on your VaultTrades Profile. Contact that person first if you need assistance with your partner account or website request."]
-    ];
-    const match = answers.find(([pattern]) => pattern.test(q));
-    setAnswer(match?.[1] ?? "I can help with the first onboarding module, your website setup, official referral links, commissions and referral follow-up. Try asking about one of those topics, or move to the matching section in your Partner Portal.");
   }
 
   async function submitWebsiteRequest(event: FormEvent<HTMLFormElement>) {
@@ -269,29 +211,15 @@ export default function PartnerPortalClient({ memberName, memberEmail, referralC
               <div className="pt-photo-caption"><span>YOUR VAULTTRADES AMBASSADOR</span><strong>Welcome to your partner journey.</strong></div>
             </div>
             <div className="pt-presentation">
-              <span className="pt-kicker">{chapter.eyebrow}</span>
-              <h1>{chapter.title}</h1>
-              <p>{chapter.body}</p>
-              <ul>{chapter.points.map(point => <li key={point}>{point}</li>)}</ul>
-              <div className="pt-controls">
-                <span>SECTION {String(chapterIndex + 1).padStart(2, "0")} / {String(chapters.length).padStart(2, "0")}</span>
-                <div>
-                  <button type="button" onClick={speaking ? stopNarration : playNarration}>{speaking ? "Stop narration" : "Play narration"}</button>
-                  <button type="button" onClick={() => changeChapter(chapterIndex - 1)} disabled={chapterIndex === 0}>Previous</button>
-                  <button type="button" className="pt-primary" onClick={() => changeChapter(chapterIndex + 1)} disabled={chapterIndex === chapters.length - 1}>Next section →</button>
-                </div>
-              </div>
+              <span className="pt-kicker">PARTNER WELCOME & ORIENTATION</span>
+              <h1>Welcome to VaultTrades.</h1>
+              <p>We are pleased to welcome you as a VaultTrades partner. This portal is your workspace for setting up your business, accessing the products included in your membership, sharing your personal referral links and tracking your partner activity.</p>
+              <p>Your portal is organised into two areas. <strong>Partner Onboarding</strong> contains the four steps to establish your business. <strong>Learning & Support</strong> contains your referral centre, leads, commission information and support resources.</p>
+              <p>Begin with <strong>Set Up Your Business</strong> and complete the onboarding steps in order. Your available payment links and digital products are determined by your active membership plan.</p>
+              <div className="pt-controls"><div><button type="button" onClick={speaking ? stopNarration : playNarration}>{speaking ? "Stop welcome" : "Listen to welcome"}</button></div></div>
               {voiceMessage && <p className="pt-voice-message" role="status">{voiceMessage}</p>}
               <div className="pt-voice-note">Female English narration uses the voice installed on your device. No voice-cloning subscription is required.</div>
             </div>
-          </div>
-          <div className="pt-ask">
-            <div><span className="pt-kicker">ASK THE AMBASSADOR</span><h2>Questions about this module?</h2><p>Ask about your role, website setup, referrals or the next step in your onboarding.</p></div>
-            <form onSubmit={event => { event.preventDefault(); answerQuestion(); }}>
-              <input value={question} onChange={event => setQuestion(event.target.value)} maxLength={500} placeholder="Ask a question about your partner onboarding…" aria-label="Ask the VaultTrades ambassador" />
-              <button className="pt-primary" type="submit" disabled={!question.trim()}>Ask</button>
-            </form>
-            {answer && <div className="pt-answer" aria-live="polite">{answer}</div>}
           </div>
         </div>;
       case "website":
@@ -318,12 +246,14 @@ export default function PartnerPortalClient({ memberName, memberEmail, referralC
         return <div className="pt-card"><span className="pt-kicker">STEP 2 · REQUIRED SETUP</span><h1>Submit Your Payment Links</h1><p className="pt-lead">Your active membership determines which PayPal payment buttons you may submit. You can refer customers to every plan, but only collect payments directly for plans at or below your own membership level.</p><div className="pt-plan-status"><strong>{planLabel}</strong><span>Allowed direct PayPal buttons: {allowedPaymentProducts.length ? allowedPaymentProducts.map(x => x.replace("_", " ").toUpperCase()).join(" · ") : "None until your membership is active"}</span></div><form className="pt-form" onSubmit={savePaymentLinks}>{([{code:"nexus",label:"VaultTrades Nexus · $120 USD"},{code:"nexus_plus",label:"VaultTrades Nexus Plus · $220 USD"},{code:"vortex",label:"VaultTrades Vortex · $520 USD"}] as const).map(item => <label key={item.code} className={allowedPaymentProducts.includes(item.code) ? "" : "pt-locked-field"}>{item.label}{allowedPaymentProducts.includes(item.code) ? <input type="url" required value={paymentLinks[item.code] || ""} onChange={event => setPaymentLinks(current => ({...current,[item.code]:event.target.value}))} placeholder="https://www.paypal.com/ncp/payment/…" /> : <input type="url" disabled value="" placeholder="Locked · upgrade your membership to unlock" />}</label>)}<button className="pt-primary" type="submit" disabled={paymentBusy || !allowedPaymentProducts.length}>{paymentBusy ? "Saving…" : "Save eligible PayPal links"}</button>{paymentMessage && <p className="pt-status" role="status">{paymentMessage}</p>}</form><p className="pt-note">For a product above your active plan, direct customers to the official VaultTrades referral checkout. VaultTrades receives and processes that payment and records the referral. You do not collect the higher-plan payment or owe VaultTrades a price difference.</p></div>;
       case "digital": {
         const digitalItems = activePlan === "vortex"
-          ? [{title:"All VaultTrades Strategies",detail:"Full strategy library and Analyzer access",href:"/strategies",open:"Open Strategies"},{title:"Trading Journal",detail:"Record and review your trades",href:"/journal",open:"Open Journal"},{title:"Risk Management",detail:"Position sizing and risk planning",href:"/risk-manager",open:"Open Risk Management"}]
+          ? [{title:"All VaultTrades Strategies",detail:"Full published strategy library and Analyzer access",href:"/strategies",open:"Open All Strategies"},{title:"Trading Journal",detail:"Record and review your trades",href:"/journal",open:"Open Journal"},{title:"Risk Management",detail:"Position sizing and risk planning",href:"/risk-manager",open:"Open Risk Management"}]
           : activePlan === "nexus_plus"
-            ? [{title:"VaultTrades Nexus Strategy",detail:"Nexus strategy access in the Analyzer",href:"/analyzer?strategy=vaulttradesNexus",open:"Open Nexus"},{title:"VaultTrades Nexus Plus",detail:"Nexus Plus strategy access in the Analyzer",href:"/analyzer?strategy=ema20",open:"Open Nexus Plus"},{title:"Trading Journal",detail:"Record and review your trades",href:"/journal",open:"Open Journal"}]
-            : [{title:"VaultTrades Nexus Strategy",detail:"Your Plan 1 strategy access",href:"/analyzer?strategy=vaulttradesNexus",open:"Open Nexus Strategy"}];
-        const lockedItems = activePlan === "nexus" ? ["VaultTrades Nexus Plus","Trading Journal","All Strategies","Risk Management"] : activePlan === "nexus_plus" ? ["All Strategies","Risk Management"] : [];
-        return <div className="pt-card"><span className="pt-kicker">STEP 3 · PLAN-BASED PRODUCT ACCESS</span><h1>Access Your Digital Product</h1><p className="pt-lead">Your active membership controls which Analyzer strategies and tools are available. Higher-plan items are shown as locked previews and cannot be opened from this portal.</p><div className="pt-digital-grid">{digitalItems.map(item => <article key={item.title}><strong>{item.title}</strong><span>{item.detail}</span><a className="pt-primary pt-anchor" href={item.href}>{item.open} ↗</a></article>)}{lockedItems.map(item => <article className="pt-locked-card" key={item}><strong>{item}</strong><span>Locked · included in a higher membership plan</span><span className="pt-lock-label">UPGRADE REQUIRED</span></article>)}</div></div>;
+            ? [{title:"VaultTrades Nexus Strategy",detail:"Plan 2 includes Nexus strategy access",href:"/analyzer?strategy=vaulttradesNexus",open:"Open Nexus"},{title:"VaultTrades Nexus Plus",detail:"Plan 2 includes Nexus Plus strategy access",href:"/analyzer?strategy=ema20",open:"Open Nexus Plus"},{title:"Trading Journal",detail:"Plan 2 includes the Trading Journal",href:"/journal",open:"Open Journal"}]
+            : activePlan === "nexus"
+              ? [{title:"VaultTrades Nexus Strategy",detail:"Plan 1 includes Nexus Strategy only",href:"/analyzer?strategy=vaulttradesNexus",open:"Open Nexus Strategy"}]
+              : [];
+        const lockedItems = activePlan === "nexus" ? ["VaultTrades Nexus Plus","Trading Journal","All Strategies","Risk Management"] : activePlan === "nexus_plus" ? ["All Strategies","Risk Management"] : activePlan === "vortex" ? [] : ["VaultTrades Nexus Strategy","VaultTrades Nexus Plus","All Strategies","Trading Journal","Risk Management"];
+        return <div className="pt-card"><span className="pt-kicker">STEP 3 · PLAN-BASED PRODUCT ACCESS</span><h1>Access Your Digital Product</h1><p className="pt-lead">Your active membership controls which Analyzer strategies and tools are available. Higher-plan items are shown as locked previews and cannot be opened from this portal.</p>{!activePlan && <p className="pt-note">No active membership plan is currently detected for this account. Digital product access remains locked until your membership is confirmed.</p>}<div className="pt-digital-grid">{digitalItems.map(item => <article key={item.title}><strong>{item.title}</strong><span>{item.detail}</span><a className="pt-primary pt-anchor" href={item.href}>{item.open} ↗</a></article>)}{lockedItems.map(item => <article className="pt-locked-card" key={item}><strong>{item}</strong><span>Locked · included in a higher membership plan</span><span className="pt-lock-label">UPGRADE REQUIRED</span></article>)}</div></div>;
       }
       case "grow":
         if (!canGrow) return <div className="pt-card"><span className="pt-kicker">STEP 4 · LOCKED</span><h1>Complete Your Setup First</h1><p className="pt-lead">Submit your business website request and save all PayPal payment links permitted by your active membership plan before opening Grow Your Business.</p></div>;
@@ -337,6 +267,14 @@ export default function PartnerPortalClient({ memberName, memberEmail, referralC
           <span className="pt-kicker">LEARNING & SUPPORT · COMMISSION GUIDE</span>
           <h1>Commission Information</h1>
           <p className="pt-lead">VaultTrades has separate partner earning programmes. The Master Resell Rights (MRR) recurring commission model below is separate from one-off membership referrals and other referral programmes. Do not combine the different rates or payment bases.</p>
+          <h2>Master Reseller · 100% Membership Commission Eligibility</h2>
+          <p>For one-off Master Reseller membership referrals, your active membership plan determines the commission amount you are eligible to earn. You receive 100% of the eligible amount shown below. You may refer customers to all three membership plans, but your direct PayPal payment links are limited to your own plan level.</p>
+          <div className="pt-commission-grid">
+            <article><strong>Plan 1 · Nexus partner</strong><b>$120</b><span>Nexus sale through your eligible PayPal link: $120 commission. Nexus Plus or Vortex sale through the official VaultTrades referral checkout: $120 partner commission.</span></article>
+            <article><strong>Plan 2 · Nexus Plus partner</strong><b>$220</b><span>Nexus sale: $120 commission. Nexus Plus sale through your eligible PayPal link: $220 commission. Vortex sale through the official VaultTrades referral checkout: $220 partner commission.</span></article>
+            <article><strong>Plan 3 · Vortex partner</strong><b>$520</b><span>Nexus sale: $120 commission. Nexus Plus sale: $220 commission. Vortex sale through your eligible PayPal link: $520 commission.</span></article>
+          </div>
+          <p className="pt-note">When a customer chooses a plan above your own membership level, they pay through the official VaultTrades checkout using your referral attribution. VaultTrades processes and fulfils that order and pays your plan-level commission. You do not collect the higher-tier payment, pay a difference to VaultTrades or earn the higher plan's full price when your own plan is lower. These are one-off membership referral commissions, not monthly recurring revenue.</p>
           <h2>Master Resell Rights · Monthly Recurring Revenue (MRR)</h2>
           <p>For eligible MRR plan sales made through your designated reseller payment link, the partner receives 100% of the recurring MRR component. The MRR amount is the recurring commission base; the EA setup component is a separate once-off VaultTrades charge.</p>
           <div className="pt-commission-grid">

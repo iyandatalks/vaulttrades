@@ -187,6 +187,31 @@ function findActiveVisualOrderBlocks(candles: Array<{ open:number; high:number; 
   return [find("BULLISH"), find("BEARISH")].filter((x): x is NonNullable<typeof x> => x !== null);
 }
 
+export async function GET() {
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) return Response.json({ error: "Authentication required." }, { status: 401 });
+
+  const { data: profile, error } = await supabase
+    .from("users")
+    .select("role")
+    .eq("auth_user_id", user.id)
+    .maybeSingle();
+  if (error || !profile) return Response.json({ error: "Unable to verify account access." }, { status: 500 });
+
+  const isAdmin = profile.role === "admin";
+  const access = isAdmin ? null : await getProductAccess(user.id);
+  if (!isAdmin && !access?.analyzer) {
+    return Response.json({ error: "Analyzer access is not active for this account." }, { status: 403 });
+  }
+
+  const plan = access?.membershipPlan ?? null;
+  const allowedStrategyIds = isAdmin || !plan || plan === "vortex"
+    ? ["vaulttradesNexus", "ema20", "vortex"]
+    : plan === "nexus_plus" ? ["vaulttradesNexus", "ema20"] : ["vaulttradesNexus"];
+  return Response.json({ plan, allowedStrategyIds }, { headers: { "Cache-Control": "no-store" } });
+}
+
 export async function POST(request: Request) {
   try {
     const supabase = await createClient();
