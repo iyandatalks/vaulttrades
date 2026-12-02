@@ -8,7 +8,7 @@ type Chapter = { eyebrow: string; title: string; body: string; points: string[];
 type WebsiteRequest = {
   id: string; domain_preference: string; preferred_name_1: string | null; preferred_name_2: string | null;
   preferred_name_3: string | null; custom_domain: string | null; status: string; admin_notes: string | null;
-  assigned_domain: string | null; custom_domain_verification_status?: string | null; custom_domain_verified_at?: string | null; general_contact_whatsapp?: string | null; story_title?: string | null;
+  assigned_domain: string | null; custom_domain_verification_status?: string | null; custom_domain_verification_token?: string | null; custom_domain_verified_at?: string | null; general_contact_whatsapp?: string | null; story_title?: string | null;
   story_body?: string | null; story_image_url?: string | null; submitted_at: string;
 };
 type Props = {
@@ -103,7 +103,10 @@ export default function PartnerPortalClient({ memberName, memberEmail, referralC
   const [paymentLinks, setPaymentLinks] = useState<Record<string, string>>({ nexus: "", nexus_plus: "", vortex: "" });
   const [paymentMessage, setPaymentMessage] = useState("");
   const [paymentBusy, setPaymentBusy] = useState(false);
-  const [domainVerification, setDomainVerification] = useState<{requestId:string;recordHost:string;recordValue:string}|null>(null);
+  const [domainVerification, setDomainVerification] = useState<{requestId:string;recordHost:string;recordValue:string}|null>(() => {
+    const pending = websiteRequests.find(row => row.domain_preference === "custom_domain" && row.custom_domain && row.custom_domain_verification_status === "pending" && row.custom_domain_verification_token);
+    return pending ? { requestId: pending.id, recordHost: "_vaulttrades-verify." + pending.custom_domain, recordValue: pending.custom_domain_verification_token! } : null;
+  });
   const [domainVerifyMessage, setDomainVerifyMessage] = useState("");
   const [websiteRows, setWebsiteRows] = useState(websiteRequests);
   const [submitting, setSubmitting] = useState(false);
