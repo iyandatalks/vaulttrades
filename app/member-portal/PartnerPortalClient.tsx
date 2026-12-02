@@ -25,7 +25,7 @@ const topics = [
   { id: "digital", label: "Access Your Digital Product", group: "PARTNER ONBOARDING" },
   { id: "grow", label: "Grow Your Business", group: "PARTNER ONBOARDING" },
   { id: "onboarding", label: "Partner Welcome & Orientation", group: "LEARNING & SUPPORT" },
-  { id: "referrals", label: "Referral Centre · Member-specific", group: "LEARNING & SUPPORT" },
+  { id: "referrals", label: "Referral Centre · Per Member", group: "LEARNING & SUPPORT" },
   { id: "activity", label: "Referral Activity & Leads", group: "LEARNING & SUPPORT" },
   { id: "commission", label: "Commission Information · Including MRR", group: "LEARNING & SUPPORT" },
   { id: "support", label: "Partner Support & Resources", group: "LEARNING & SUPPORT" }
@@ -305,7 +305,7 @@ export default function PartnerPortalClient({ memberName, memberEmail, referralC
       .pt-brand{font-size:11px;font-weight:900;letter-spacing:.19em;color:#8a6415}
       .pt-header h1{font-size:clamp(26px,4vw,38px);margin:8px 0 4px;color:#171b24!important;font-weight:900}
       .pt-header p{color:#424b59;font-size:13px;margin:0}
-      .pt-header a{color:#e8ce8c;text-decoration:none;font-size:12px;font-weight:800}
+      .pt-header a{color:#424b59;text-decoration:none;font-size:12px;font-weight:800}
       .pt-layout{display:grid;grid-template-columns:270px minmax(0,1fr);gap:18px;align-items:start}
       .pt-nav,.pt-card,.pt-footer-links{background:linear-gradient(145deg,#121a28,#0b1019);border:1px solid rgba(215,180,90,.19);border-radius:13px}
       .pt-nav{padding:16px;position:sticky;top:16px}
