@@ -49,6 +49,8 @@ export async function POST(request: Request) {
     if (nameTaken) return NextResponse.json({ error: "That username is already in use. Please choose another." }, { status: 409 });
     const { data: displayNameTaken } = await admin.from("community_member_names").select("auth_user_id").ilike("display_name", displayName).neq("auth_user_id", user.id).maybeSingle();
     if (displayNameTaken) return NextResponse.json({ error: "That display name is already in use. Please choose another." }, { status: 409 });
+    const { data: pendingDisplayNameTaken } = await admin.from("community_join_intents").select("id").ilike("display_name", displayName).eq("status", "pending").neq("auth_user_id", user.id).limit(1).maybeSingle();
+    if (pendingDisplayNameTaken) return NextResponse.json({ error: "That display name is already reserved by another pending Community application." }, { status: 409 });
     const { data: pendingNameTaken } = await admin.from("community_join_intents").select("id").ilike("username", username).eq("status", "pending").neq("auth_user_id", user.id).limit(1).maybeSingle();
     if (pendingNameTaken) return NextResponse.json({ error: "That username is already reserved by another pending Community application." }, { status: 409 });
 
