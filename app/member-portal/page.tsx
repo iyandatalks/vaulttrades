@@ -93,10 +93,19 @@ export default async function MemberPortalPage() {
   const { data: partnerPortalOverride } = isPartnerRole
     ? await db.from("partner_portal_access_overrides").select("decision").eq("auth_user_id", user.id).maybeSingle()
     : { data: null };
-  const partnerPortalAllowed = isPartnerRole && (
-    partnerPortalOverride?.decision === "grant" ||
-    (partnerPortalOverride?.decision !== "revoke" && Boolean(activePlan))
-  );
+  const { data: partnerServiceRows } = isPartnerRole
+    ? await db.from("partner_service_entitlements").select("service_code,status,start_at,end_at").eq("auth_user_id", user.id)
+    : { data: [] };
+  const nowForPartnerServices = Date.now();
+  const partnerServiceActive = (code: string) => (partnerServiceRows ?? []).some((row: any) => {
+    const start = row.start_at ? new Date(row.start_at).getTime() : 0;
+    const end = row.end_at ? new Date(row.end_at).getTime() : 0;
+    return row.service_code === code && row.status === "active" && start <= nowForPartnerServices && end > nowForPartnerServices;
+  });
+  const partnerPortalAllowed = isPartnerRole &&
+    partnerPortalOverride?.decision !== "revoke" &&
+    partnerServiceActive("domain_setup") &&
+    partnerServiceActive("website_setup");
   const partnerAccessOnly = partnerPortalAllowed && !activePlan;
 
   let referralUrl: string | null = null;
