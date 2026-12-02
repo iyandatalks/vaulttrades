@@ -51,11 +51,48 @@ export async function POST(request: Request) {
       if (!orderId || !captureId) return NextResponse.json({ received: true, ignored: true, reason: "Capture is missing its order reference" }, { status: 200 });
 
       const { data: duplicateCapture } = await admin.from("payment_transactions")
-        .select("id")
+        .select("id,auth_user_id,payment_method,raw_event,verified_at")
         .eq("provider", "paypal")
         .eq("provider_capture_id", captureId)
         .maybeSingle();
-      if (duplicateCapture) return NextResponse.json({ received: true, duplicate: true }, { status: 200 });
+      if (duplicateCapture) {
+        // If a verified partner payment was recorded but the entitlement write failed,
+        // safely complete that write on PayPal's webhook retry without extending twice.
+        if (duplicateCapture.raw_event?.order_type === "partner_annual_service") {
+          const serviceCode = String(duplicateCapture.raw_event?.service_code || "");
+          if ((serviceCode === "domain_setup" || serviceCode === "website_setup") && duplicateCapture.auth_user_id) {
+            const { data: currentService } = await admin.from("partner_service_entitlements")
+              .select("status,start_at,end_at,last_payment_transaction_id")
+              .eq("auth_user_id", duplicateCapture.auth_user_id)
+              .eq("service_code", serviceCode)
+              .maybeSingle();
+            if (currentService?.last_payment_transaction_id !== duplicateCapture.id) {
+              const verifiedAt = duplicateCapture.verified_at || new Date().toISOString();
+              const currentEnd = currentService?.end_at ? new Date(currentService.end_at) : null;
+              const canExtend = currentService?.status === "active" && currentEnd && currentEnd.getTime() > Date.now();
+              const startAt = canExtend && currentService?.start_at ? new Date(currentService.start_at) : new Date(verifiedAt);
+              const renewalBase = canExtend ? currentEnd! : new Date(verifiedAt);
+              const endAt = new Date(renewalBase);
+              endAt.setUTCFullYear(endAt.getUTCFullYear() + 1);
+              const { error: retryEntitlementError } = await admin.from("partner_service_entitlements").upsert({
+                auth_user_id: duplicateCapture.auth_user_id,
+                service_code: serviceCode,
+                status: "active",
+                start_at: startAt.toISOString(),
+                end_at: endAt.toISOString(),
+                grandfathered: false,
+                last_payment_transaction_id: duplicateCapture.id,
+                updated_at: new Date().toISOString(),
+              }, { onConflict: "auth_user_id,service_code" });
+              if (retryEntitlementError) {
+                console.error("Unable to recover annual partner service activation on webhook retry", retryEntitlementError);
+                return NextResponse.json({ error: "Unable to complete partner service activation." }, { status: 500 });
+              }
+            }
+          }
+        }
+        return NextResponse.json({ received: true, duplicate: true }, { status: 200 });
+      }
 
       const captureAmount = Number(resource.amount?.value);
       const captureCurrency = String(resource.amount?.currency_code || "");
