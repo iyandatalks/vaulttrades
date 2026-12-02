@@ -19,7 +19,7 @@ export async function GET() {
   const { data: profile } = await db.from("users").select("id").eq("auth_user_id", user.id).maybeSingle();
   if (!profile) return NextResponse.json({ error: "PROFILE_NOT_FOUND" }, { status: 404 });
   const { data, error } = await db.from("member_website_requests")
-    .select("id,domain_preference,preferred_name_1,preferred_name_2,preferred_name_3,custom_domain,status,admin_notes,assigned_domain,submitted_at")
+    .select("id,domain_preference,preferred_name_1,preferred_name_2,preferred_name_3,custom_domain,custom_domain_verification_status,custom_domain_verified_at,status,admin_notes,assigned_domain,submitted_at")
     .eq("user_id", profile.id)
     .order("submitted_at", { ascending: false });
   if (error) return NextResponse.json({ error: "REQUESTS_UNAVAILABLE" }, { status: 500 });
@@ -84,6 +84,7 @@ export async function POST(request: Request) {
   }
   const { data: photoUrl } = db.storage.from(bucket).getPublicUrl(storagePath);
 
+  const verificationToken = domainPreference === "custom_domain" ? "vaulttrades-verification=" + crypto.randomUUID() : null;
   const payload = {
     user_id: profile.id,
     auth_user_id: user.id,
@@ -93,6 +94,9 @@ export async function POST(request: Request) {
     preferred_name_2: domainPreference === "vaulttrades_subdomain" ? names[1] : null,
     preferred_name_3: domainPreference === "vaulttrades_subdomain" ? names[2] : null,
     custom_domain: domainPreference === "custom_domain" ? customDomain : null,
+    custom_domain_verification_token: verificationToken,
+    custom_domain_verification_status: domainPreference === "custom_domain" ? "pending" : "not_required",
+    custom_domain_verified_at: null,
     general_contact_whatsapp: whatsapp,
     story_title: storyTitle || "My VaultTrades journey",
     story_body: storyBody,
@@ -101,7 +105,7 @@ export async function POST(request: Request) {
   };
 
   const { data: created, error } = await db.from("member_website_requests").insert(payload)
-    .select("id,domain_preference,preferred_name_1,preferred_name_2,preferred_name_3,custom_domain,general_contact_whatsapp,story_title,story_body,story_image_url,status,submitted_at").single();
+    .select("id,domain_preference,preferred_name_1,preferred_name_2,preferred_name_3,custom_domain,custom_domain_verification_status,custom_domain_verified_at,general_contact_whatsapp,story_title,story_body,story_image_url,status,submitted_at").single();
   if (error) {
     await db.storage.from(bucket).remove([storagePath]);
     if (error.code === "23505") return NextResponse.json({ error: "You already have an open website setup request. Contact VaultTrades if you need to change it." }, { status: 409 });
@@ -122,7 +126,17 @@ export async function POST(request: Request) {
   });
 
   const domainMessage = domainPreference === "custom_domain"
-    ? " VaultTrades will send the DNS ownership-verification instructions. After verification, VaultTrades will connect the domain to its centrally managed hosting."
+    ? " Add the DNS TXT record shown below, then select Verify Domain. After ownership is confirmed, VaultTrades will connect the domain to its centrally managed hosting."
     : " VaultTrades will review the three name choices and confirm the approved address.";
-  return NextResponse.json({ ok: true, request: created, message: "Your business website setup request has been submitted." + domainMessage }, { status: 201 });
+  return NextResponse.json({
+    ok: true,
+    request: created,
+    message: "Your business website setup request has been submitted." + domainMessage,
+    verification: domainPreference === "custom_domain" ? {
+      recordType: "TXT",
+      recordName: "_vaulttrades-verify",
+      recordHost: "_vaulttrades-verify." + customDomain,
+      recordValue: verificationToken,
+    } : null,
+  }, { status: 201 });
 }
