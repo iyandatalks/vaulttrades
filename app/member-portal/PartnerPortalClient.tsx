@@ -21,8 +21,8 @@ const welcomeScript = "Welcome to VaultTrades. We are pleased to welcome you as 
 
 const topics = [
   { id: "website", label: "Set Up Your Business", group: "PARTNER ONBOARDING" },
-  { id: "payments", label: "Submit Your Payment Links · Per Plan", group: "PARTNER ONBOARDING" },
-  { id: "digital", label: "Access Your Digital Product · Per Plan", group: "PARTNER ONBOARDING" },
+  { id: "payments", label: "Submit Your Payment Links", group: "PARTNER ONBOARDING" },
+  { id: "digital", label: "Access Your Digital Product", group: "PARTNER ONBOARDING" },
   { id: "grow", label: "Grow Your Business", group: "PARTNER ONBOARDING" },
   { id: "onboarding", label: "Partner Welcome & Orientation", group: "LEARNING & SUPPORT" },
   { id: "referrals", label: "Referral Centre · Member-specific", group: "LEARNING & SUPPORT" },
