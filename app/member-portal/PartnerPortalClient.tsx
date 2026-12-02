@@ -109,6 +109,9 @@ export default function PartnerPortalClient({ memberName, memberEmail, referralC
   const chapter = chapters[chapterIndex];
   const allowedPaymentProducts = activePlan === "vortex" ? ["nexus", "nexus_plus", "vortex"] : activePlan === "nexus_plus" ? ["nexus", "nexus_plus"] : activePlan === "nexus" ? ["nexus"] : [];
   const planLabel = activePlan === "vortex" ? "Plan 3 · Vortex" : activePlan === "nexus_plus" ? "Plan 2 · Nexus Plus" : activePlan === "nexus" ? "Plan 1 · Nexus" : "No active membership plan detected";
+  const hasWebsiteSetup = websiteRows.some(row => ["submitted", "in_progress", "ready"].includes(row.status));
+  const hasPaymentSetup = allowedPaymentProducts.length > 0 && allowedPaymentProducts.every(product => Boolean(paymentLinks[product]?.trim()));
+  const canGrow = hasWebsiteSetup && hasPaymentSetup;
 
   useEffect(() => {
     if (!("speechSynthesis" in window)) {
@@ -317,6 +320,7 @@ export default function PartnerPortalClient({ memberName, memberEmail, referralC
         return <div className="pt-card"><span className="pt-kicker">STEP 3 · PLAN-BASED PRODUCT ACCESS</span><h1>Access Your Digital Product</h1><p className="pt-lead">Your active membership controls which Analyzer strategies and tools are available. Higher-plan items are shown as locked previews and cannot be opened from this portal.</p><div className="pt-digital-grid">{digitalItems.map(item => <article key={item.title}><strong>{item.title}</strong><span>{item.detail}</span><a className="pt-primary pt-anchor" href={item.href}>{item.open} ↗</a></article>)}{lockedItems.map(item => <article className="pt-locked-card" key={item}><strong>{item}</strong><span>Locked · included in a higher membership plan</span><span className="pt-lock-label">UPGRADE REQUIRED</span></article>)}</div></div>;
       }
       case "grow":
+        if (!canGrow) return <div className="pt-card"><span className="pt-kicker">STEP 4 · LOCKED</span><h1>Complete Your Setup First</h1><p className="pt-lead">Submit your business website request and save all PayPal payment links permitted by your active membership plan before opening Grow Your Business.</p></div>;
         return <div className="pt-card"><span className="pt-kicker">STEP 4 · GROW YOUR BUSINESS</span><h1>Grow Your Business</h1><p className="pt-lead">Your setup requirements come first. Once your website and eligible PayPal links have been submitted, use these tools to introduce VaultTrades, track enquiries and build your partner business.</p><div className="pt-support-links"><button type="button" onClick={() => setActiveTopic("referrals")}>Referral Centre</button><button type="button" onClick={() => setActiveTopic("activity")}>Referral Activity & Leads</button><button type="button" onClick={() => setActiveTopic("commission")}>Commission Information</button></div></div>;
       case "referrals":
         return <div className="pt-card"><span className="pt-kicker">GROW YOUR BUSINESS</span><h1>Referral Centre</h1><p className="pt-lead">Choose the link that matches the programme you are promoting.</p><div className="pt-link-list">{referralLinks.map(link => <div key={link.label}><div><strong>{link.label}</strong><small>{link.detail}</small><code>{link.url}</code></div><button type="button" onClick={() => void navigator.clipboard.writeText(link.url)}>Copy link</button><a href={link.url} target="_blank" rel="noreferrer">Open ↗</a></div>)}</div></div>;
@@ -346,7 +350,7 @@ export default function PartnerPortalClient({ memberName, memberEmail, referralC
       .pt-nav{padding:16px;position:sticky;top:16px}
       .pt-nav h2{font-size:10px;letter-spacing:.15em;color:#d9b65c;margin:12px 0 9px}
       .pt-nav button{display:block;width:100%;text-align:left;border:0;border-radius:7px;background:transparent;color:#b8c2d0;padding:11px 10px;font-size:12px;cursor:pointer}
-      .pt-nav button.active{background:#1b2636;color:#f4dfaa;box-shadow:inset 2px 0 #d9b65c}
+      .pt-nav button:disabled{opacity:.42;cursor:not-allowed}.pt-nav button.active{background:#1b2636;color:#f4dfaa;box-shadow:inset 2px 0 #d9b65c}
       .pt-nav button span{display:inline-block;color:#7f8da0;font-size:10px;width:26px}
       .pt-card{padding:clamp(18px,3vw,30px);min-width:0}
       .pt-kicker{font-size:10px;letter-spacing:.15em;font-weight:900;color:#d9b65c}
@@ -406,7 +410,7 @@ export default function PartnerPortalClient({ memberName, memberEmail, referralC
     <div className="pt-wrap">
       <header className="pt-header"><div><div className="pt-brand">VAULTTRADES · PARTNER PORTAL</div><h1>Welcome, {memberName || "Partner"}.</h1><p>{memberEmail} · Your partner learning and business workspace</p></div><a href="/profile">Back to My Profile →</a></header>
       <div className="pt-layout">
-        <nav className="pt-nav" aria-label="Partner portal topics">{topics.map((topic, index) => <div key={topic.id}>{(index === 0 || topics[index - 1].group !== topic.group) && <h2>{topic.group}</h2>}<button type="button" className={activeTopic === topic.id ? "active" : ""} onClick={() => setActiveTopic(topic.id)}><span>{String(index + 1).padStart(2, "0")}</span>{topic.label}</button></div>)}</nav>
+        <nav className="pt-nav" aria-label="Partner portal topics">{topics.map((topic, index) => <div key={topic.id}>{(index === 0 || topics[index - 1].group !== topic.group) && <h2>{topic.group}</h2>}<button type="button" className={activeTopic === topic.id ? "active" : ""} disabled={topic.id === "grow" && !canGrow} onClick={() => { if (topic.id === "grow" && !canGrow) return; setActiveTopic(topic.id); }}><span>{String(index + 1).padStart(2, "0")}</span>{topic.label}{topic.id === "grow" && !canGrow ? " · LOCKED" : ""}</button></div>)}</nav>
         <section>{renderTopic()}</section>
       </div>
       <footer className="pt-footer-links"><h2>Your partner referral links</h2><div>{referralLinks.map(link => <a key={link.label} href={link.url} target="_blank" rel="noreferrer">{link.label}<small>{link.detail}</small></a>)}</div></footer>
