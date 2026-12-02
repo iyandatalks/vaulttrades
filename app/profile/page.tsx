@@ -77,22 +77,19 @@ export default function ProfilePage() {
     </section>}
 
     {!loading && email && membershipSetup?.active && !membershipSetup.partnerConfirmationPending && <section className="vt-info-card" style={{ marginTop: 24, textAlign: "left", border: "1px solid rgba(212,166,55,.45)" }}>
-      <div className="vt-label">MEMBERSHIP & SETUP</div>
-      <h2 style={{ margin: "10px 0 8px", fontSize: 27 }}>Your {membershipSetup.plan.replaceAll("_", " ")} membership is active</h2>
-      <p className="muted">Your membership payment was verified automatically by PayPal. No partner payment confirmation is required. Setup services are separate from your membership purchase. When paying for either setup service, use the same PayPal email address as your VaultTrades profile so the webhook can match the payment automatically.</p>
+      <div className="vt-label">ADDITIONAL SERVICES</div>
       <div style={{ display: "grid", gap: 12, marginTop: 16 }}>
         <article className="vt-info-card" style={{ padding: 16 }}>
-          <strong>Domain Setup · $30 USD once-off</strong>
-          <p className="muted" style={{ margin: "6px 0 10px" }}>{membershipSetup.domainSetupPaid ? "Payment verified." : "Complete your domain setup payment using the existing PayPal link."}</p>
-          {membershipSetup.domainSetupPaid ? <span style={{ color: "#6fd39a", fontWeight: 800 }}>Verified ✓</span> : DOMAIN_SETUP_PAYPAL[membershipSetup.plan] ? <a className="vt-primary" href={DOMAIN_SETUP_PAYPAL[membershipSetup.plan]} target="_blank" rel="noreferrer">Pay Domain Setup · $30</a> : <span className="muted">Contact VaultTrades support for your setup link.</span>}
+          <strong>Domain Setup</strong>
+          <p className="muted" style={{ margin: "6px 0 10px" }}>$30 USD · Once-off</p>
+          {membershipSetup.domainSetupPaid ? <span style={{ color: "#6fd39a", fontWeight: 800 }}>Paid ✓</span> : DOMAIN_SETUP_PAYPAL[membershipSetup.plan] ? <a className="vt-primary" href={DOMAIN_SETUP_PAYPAL[membershipSetup.plan]} target="_blank" rel="noreferrer">Pay Now · $30</a> : <span className="muted">Contact support</span>}
         </article>
         <article className="vt-info-card" style={{ padding: 16 }}>
-          <strong>Website Setup · $39 USD once-off</strong>
-          <p className="muted" style={{ margin: "6px 0 10px" }}>{membershipSetup.websiteSetupPaid ? "Payment verified." : "Complete your website setup payment using the existing VaultTrades PayPal link."}</p>
-          {membershipSetup.websiteSetupPaid ? <span style={{ color: "#6fd39a", fontWeight: 800 }}>Verified ✓</span> : <a className="vt-primary" href={WEBSITE_SETUP_PAYPAL} target="_blank" rel="noreferrer">Pay Website Setup · $39</a>}
+          <strong>Website Setup</strong>
+          <p className="muted" style={{ margin: "6px 0 10px" }}>$39 USD · Once-off</p>
+          {membershipSetup.websiteSetupPaid ? <span style={{ color: "#6fd39a", fontWeight: 800 }}>Paid ✓</span> : <a className="vt-primary" href={WEBSITE_SETUP_PAYPAL} target="_blank" rel="noreferrer">Pay Now · $39</a>}
         </article>
       </div>
-      <p className="muted" style={{ marginTop: 12, fontSize: 12 }}>Setup payments are tracked separately. Your membership remains active independently of these setup services.</p>
     </section>}
 
     {!loading && email && <>
