@@ -40,8 +40,8 @@ const plans = [
     intro: "The complete VaultTrades membership package with advanced business and development resources.",
     features: [
       "VaultTrades Vortex package",
-      "Vortex environment",
-      "Full AI-powered analytics and market intelligence",
+      "Nexus and Nexus Plus automation products",
+      "Vortex automation access when that product is fully operational",
       "Advanced coaching and business strategy sessions",
       "Direct affiliate and business-building resources",
     ],
