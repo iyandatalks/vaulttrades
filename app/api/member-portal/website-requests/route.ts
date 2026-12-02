@@ -56,7 +56,7 @@ export async function POST(request: Request) {
   if (whatsapp.replace(/\\D/g, "").length < 7 || whatsapp.replace(/\\D/g, "").length > 18) {
     return NextResponse.json({ error: "Enter a valid WhatsApp business number including country code." }, { status: 400 });
   }
-  if (!storyBody || storyBody.length > 500) return NextResponse.json({ error: "Your partner story must contain between 1 and 500 characters." }, { status: 400 });
+  if (storyBody.length < 40 || storyBody.length > 500) return NextResponse.json({ error: "Your partner story must contain between 1 and 500 characters." }, { status: 400 });
   if (!(photo instanceof File) || !["image/jpeg", "image/png", "image/webp"].includes(photo.type) || photo.size > 5 * 1024 * 1024) {
     return NextResponse.json({ error: "Upload a JPG, PNG or WebP profile photograph up to 5 MB." }, { status: 400 });
   }
