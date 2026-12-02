@@ -37,10 +37,19 @@ export async function GET(request: Request) {
   // receive the shared partner learning topics even without a product licence.
   let partnerPortalGranted = false;
   if (isPartnerRole) {
-    const { data: override } = await db.from("partner_portal_access_overrides")
-      .select("decision").eq("auth_user_id", user.id).maybeSingle();
-    partnerPortalGranted = override?.decision === "grant";
-    if (override?.decision === "revoke") partnerPortalGranted = false;
+    const [{ data: override }, { data: services }] = await Promise.all([
+      db.from("partner_portal_access_overrides").select("decision").eq("auth_user_id", user.id).maybeSingle(),
+      db.from("partner_service_entitlements").select("service_code,status,start_at,end_at").eq("auth_user_id", user.id),
+    ]);
+    const now = Date.now();
+    const activeService = (code: string) => (services ?? []).some((row: any) => {
+      const start = row.start_at ? new Date(row.start_at).getTime() : 0;
+      const end = row.end_at ? new Date(row.end_at).getTime() : 0;
+      return row.service_code === code && row.status === "active" && start <= now && end > now;
+    });
+    // Match the partner portal page guard: website and domain setup must both
+    // be active, and an explicit admin revoke always takes precedence.
+    partnerPortalGranted = override?.decision !== "revoke" && activeService("domain_setup") && activeService("website_setup");
   }
   const partnerAccessOnly = isPartnerRole && !plan && partnerPortalGranted;
   if (!isAdmin && !plan && !partnerAccessOnly) {
