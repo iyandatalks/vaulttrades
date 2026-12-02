@@ -46,16 +46,17 @@ export async function POST(request: Request) {
     const expires = new Date();
     expires.setMonth(expires.getMonth() + Number(transaction.membership_months || 1));
     const verifiedAt = new Date().toISOString();
-    const verifiedRawEvent = transaction.raw_event?.order_type === "membership_purchase"
-      ? { ...transaction.raw_event, paypal_capture: capture }
-      : capture;
-    const { error: transactionUpdateError } = await admin.from("payment_transactions")
-      .update({ status: "verified", provider_capture_id: captureRecord.id, raw_event: verifiedRawEvent, verified_at: verifiedAt })
-      .eq("id", transaction.id);
-    if (transactionUpdateError) return NextResponse.json({ error: "PayPal captured the payment, but VaultTrades could not record its verification." }, { status: 500 });
-
     if (transaction.raw_event?.order_type === "membership_purchase") {
       const membership = await activateVerifiedMembership(admin, transaction, String(captureRecord.id), verifiedAt);
+      const { error: membershipTransactionError } = await admin.from("payment_transactions")
+        .update({
+          status: "verified",
+          provider_capture_id: captureRecord.id,
+          raw_event: { ...transaction.raw_event, paypal_capture: capture },
+          verified_at: verifiedAt,
+        })
+        .eq("id", transaction.id);
+      if (membershipTransactionError) return NextResponse.json({ error: "Membership was activated, but VaultTrades could not finalize the payment record." }, { status: 500 });
       return NextResponse.json({
         success: true,
         membershipActive: true,
@@ -65,6 +66,11 @@ export async function POST(request: Request) {
         verifiedAt,
       });
     }
+
+    const { error: transactionUpdateError } = await admin.from("payment_transactions")
+      .update({ status: "verified", provider_capture_id: captureRecord.id, raw_event: capture, verified_at: verifiedAt })
+      .eq("id", transaction.id);
+    if (transactionUpdateError) return NextResponse.json({ error: "PayPal captured the payment, but VaultTrades could not record its verification." }, { status: 500 });
 
     if (transaction.payment_method === "paypal_reseller_setup" || transaction.raw_event?.order_type === "reseller_setup") {
       const declarationId = String(transaction.raw_event?.declaration_id || "");
