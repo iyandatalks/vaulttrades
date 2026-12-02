@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { ANALYZER_STRATEGIES, ANALYZER_STRATEGY_MAP } from "../../lib/strategies/analyzerProfiles";
 import { LiveMarketChart } from "./LiveMarketChart";
 
@@ -285,10 +285,23 @@ function PriceLevel({ label, value, kind, symbol = "" }: { label: string; value:
 
 export default function AnalyzerPage() {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const requestedStrategy = searchParams.get("strategy");
   const [marketType, setMarketType] = useState<MarketType>("FOREX");
   const [symbol, setSymbol] = useState("XAU/USD");
   const [timeframe, setTimeframe] = useState<Timeframe>("15m");
-  const [strategy, setStrategy] = useState<string>(PUBLIC_STRATEGY_IDS[0]);
+  const [strategy, setStrategy] = useState<string>(() =>
+    requestedStrategy && PUBLIC_STRATEGY_IDS.some(id => id === requestedStrategy)
+      ? requestedStrategy
+      : PUBLIC_STRATEGY_IDS[0]
+  );
+  useEffect(() => {
+    if (requestedStrategy && PUBLIC_STRATEGY_IDS.some(id => id === requestedStrategy)) {
+      setStrategy(requestedStrategy);
+      setResult(null);
+      setLockedTrade(null);
+    }
+  }, [requestedStrategy]);
   const [vortexLotSize, setVortexLotSize] = useState(0.05);
   const [result, setResult] = useState<Result | null>(null);
   const [loading, setLoading] = useState(false);
