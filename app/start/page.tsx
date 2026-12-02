@@ -147,7 +147,6 @@ export default function StartPage() {
           <div className="vts-memberships-heading">
             <div className="vts-kicker">CHOOSE YOUR VAULTTRADES MEMBERSHIP</div>
             <h2 id="vts-memberships-title">Explore the three <em>membership pathways.</em></h2>
-            <p>Select a plan to continue through the VaultTrades checkout. Your partner reference is carried into checkout. Create or sign in to your VaultTrades profile, then complete one secure membership payment through VaultTrades.</p>
           </div>
           <div className="vts-membership-grid">
             <article className="vts-membership-card">
@@ -190,12 +189,10 @@ export default function StartPage() {
             </article>
           </div>
           <div className="vts-price-clarity">
-            <h3>Membership and setup payments are separate</h3>
-            <p className="vts-price-lead">The amount displayed on each plan is the full one-time membership price. You pay that amount once through the central VaultTrades PayPal checkout. Partner referrals are recorded automatically; partners do not collect a separate membership payment or confirm receipt manually.</p>
             <div className="vts-price-parts">
               <div><span>MEMBERSHIP · ONCE-OFF</span><strong>Nexus $120 · Nexus Plus $220 · Vortex $520</strong></div>
               <div><span>DOMAIN SETUP · SEPARATE SERVICE</span><strong>$30 USD once-off</strong></div>
-              <div><span>WEBSITE SETUP · SEPARATE SERVICE</span><strong>$39 USD once-off</strong><small>Shown in your member profile after your membership is active. Existing PayPal setup link retained.</small></div>
+              <div><span>WEBSITE SETUP · SEPARATE SERVICE</span><strong>$39 USD once-off</strong></div>
             </div>
             <div className="vts-separate-tools"><strong>Separate monthly tools:</strong> Analyzer ($20/month) and the Journal/core-tools package ($10/month) are optional separate subscriptions and are not included in the one-time membership prices.</div>
           </div>
