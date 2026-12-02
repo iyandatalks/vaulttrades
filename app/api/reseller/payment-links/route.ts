@@ -49,7 +49,24 @@ async function getMember() {
     if (!hasMembership) return { error: NextResponse.json({ error: "ACTIVE_RESELLER_MEMBERSHIP_REQUIRED" }, { status: 403 }) };
   }
 
-  return { admin, profile, authUserId: user.id };
+  let activePlan: ProductCode | null = null;
+  if (profile.role === "admin") activePlan = "vortex";
+  else {
+    const { data: licenses } = await admin.from("product_licenses")
+      .select("entitlement_code,status,start_at,end_at")
+      .eq("user_id", profile.id).in("entitlement_code", MEMBERSHIP_CODES).eq("status", "active");
+    const now = Date.now();
+    const codes = new Set((licenses ?? []).filter(row => {
+      const start = row.start_at ? new Date(row.start_at).getTime() : 0;
+      const end = row.end_at ? new Date(row.end_at).getTime() : Number.POSITIVE_INFINITY;
+      return Number.isFinite(start) && start <= now && end > now;
+    }).map(row => String(row.entitlement_code).toLowerCase()));
+    activePlan = codes.has("vortex") || codes.has("vaulttrades_vortex") ? "vortex"
+      : codes.has("nexus_plus") || codes.has("vaulttrades_nexus_plus") ? "nexus_plus"
+      : codes.has("nexus") || codes.has("vaulttrades_nexus") ? "nexus" : null;
+  }
+  if (!activePlan) return { error: NextResponse.json({ error: "ACTIVE_RESELLER_MEMBERSHIP_REQUIRED" }, { status: 403 }) };
+  return { admin, profile, authUserId: user.id, activePlan };
 }
 
 export async function GET() {
@@ -69,7 +86,10 @@ export async function GET() {
       links[row.product_code as ProductCode] = row.payment_url;
     }
   }
-  return NextResponse.json({ links });
+  const allowedProducts: ProductCode[] = member.activePlan === "vortex"
+    ? ["nexus", "nexus_plus", "vortex"]
+    : member.activePlan === "nexus_plus" ? ["nexus", "nexus_plus"] : ["nexus"];
+  return NextResponse.json({ links, plan: member.activePlan, allowedProducts });
 }
 
 export async function POST(request: Request) {
@@ -81,6 +101,13 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Provide the PayPal links for the selected membership products." }, { status: 400 });
   }
 
+  const allowedProducts: ProductCode[] = member.activePlan === "vortex"
+    ? ["nexus", "nexus_plus", "vortex"]
+    : member.activePlan === "nexus_plus" ? ["nexus", "nexus_plus"] : ["nexus"];
+  const submittedCodes = Object.keys(supplied);
+  if (submittedCodes.some(code => !PRODUCT_CODES.includes(code as ProductCode) || !allowedProducts.includes(code as ProductCode))) {
+    return NextResponse.json({ error: "Your active membership plan does not permit submitting a payment link for one or more selected products." }, { status: 403 });
+  }
   const changes: { product_code: ProductCode; payment_url: string }[] = [];
   for (const code of PRODUCT_CODES) {
     if (!(code in supplied)) continue;
