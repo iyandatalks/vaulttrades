@@ -177,7 +177,7 @@ export default function StartPage() {
             </article>
             <article className="vts-membership-card">
               <span>PLAN 3 · COMPLETE PACKAGE</span><h3>VaultTrades Vortex</h3><strong>$520 <small>USD · once-off</small></strong>
-              <p className="vts-plan-summary">The most complete package, combining all three automation products with advanced trading and development support.</p>
+              <p className="vts-plan-summary">The most complete package, with current Nexus and Nexus Plus automation access and Vortex access when that product is fully operational.</p>
               <ul>
                 <li>Everything included in Nexus and Nexus Plus</li>
                 <li>Nexus and Nexus Plus automation; Vortex automation access when that product is fully operational</li>
