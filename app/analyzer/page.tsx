@@ -285,10 +285,22 @@ function PriceLevel({ label, value, kind, symbol = "" }: { label: string; value:
 
 export default function AnalyzerPage() {
   const router = useRouter();
+  const [requestedStrategy, setRequestedStrategy] = useState<string | null>(null);
   const [marketType, setMarketType] = useState<MarketType>("FOREX");
   const [symbol, setSymbol] = useState("XAU/USD");
   const [timeframe, setTimeframe] = useState<Timeframe>("15m");
   const [strategy, setStrategy] = useState<string>(PUBLIC_STRATEGY_IDS[0]);
+  useEffect(() => {
+    const requested = new URLSearchParams(window.location.search).get("strategy");
+    setRequestedStrategy(requested);
+  }, []);
+  useEffect(() => {
+    if (requestedStrategy && PUBLIC_STRATEGY_IDS.some(id => id === requestedStrategy)) {
+      setStrategy(requestedStrategy);
+      setResult(null);
+      setLockedTrade(null);
+    }
+  }, [requestedStrategy]);
   const [vortexLotSize, setVortexLotSize] = useState(0.05);
   const [result, setResult] = useState<Result | null>(null);
   const [loading, setLoading] = useState(false);
