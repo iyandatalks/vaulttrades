@@ -15,6 +15,8 @@ const DOMAIN_SETUP_PAYPAL: Record<string, string> = {
 const WEBSITE_SETUP_PAYPAL = "https://www.paypal.com/ncp/payment/L4Q3HEC5VYKPQ";
 type PriorityContact = { name: string; whatsapp: string } | null;
 type PartnerPortalState = { isPartner: boolean; status: "not_partner" | "pending" | "approved" | "revoked"; access: boolean; accessSource: string; reason: string | null };
+type PartnerServiceState = { active: boolean; startAt: string | null; renewalAt: string | null; grandfathered: boolean };
+type PartnerServicesState = { domain_setup: PartnerServiceState; website_setup: PartnerServiceState } | null;
 
 export default function ProfilePage() {
   const router = useRouter();
@@ -27,6 +29,7 @@ export default function ProfilePage() {
   const [partnerOpportunityUrl, setPartnerOpportunityUrl] = useState<string | null>(null);
   const [membershipSetup, setMembershipSetup] = useState<MembershipSetupState>(null);
   const [partnerPortal, setPartnerPortal] = useState<PartnerPortalState | null>(null);
+  const [partnerServices, setPartnerServices] = useState<PartnerServicesState>(null);
   const [priorityContact, setPriorityContact] = useState<PriorityContact>(null);
 
   useEffect(() => {
@@ -44,6 +47,7 @@ export default function ProfilePage() {
           setResellerPlan(result?.reseller?.plan ?? null);
           setMembershipSetup(result?.membershipSetup ?? null);
           setPartnerPortal(result?.partnerPortal ?? null);
+          setPartnerServices(result?.partnerServices ?? null);
           setPriorityContact(result?.priorityContact ?? null);
         }
       }
@@ -69,14 +73,41 @@ export default function ProfilePage() {
     </div>}
     {!loading && !email && <div style={{ marginTop: 24 }}><Link className="button" href="/auth/login">Log in</Link></div>}
 
-    {!loading && membershipSetup?.active && membershipSetup.partnerConfirmationPending && <section className="vt-info-card" style={{ marginTop: 24, textAlign: "left", border: "1px solid rgba(212,166,55,.45)" }}>
+    {!loading && email && partnerPortal?.isPartner && partnerServices && <section className="vt-info-card" style={{ marginTop: 24, textAlign: "left", border: "1px solid rgba(212,166,55,.45)" }}>
+      <div className="vt-label">PARTNER WEBSITE & DOMAIN</div>
+      <div style={{ display: "grid", gap: 12, marginTop: 16 }}>
+        {([
+          ["domain_setup", "DOMAIN SETUP", 30],
+          ["website_setup", "WEBSITE SETUP", 39],
+        ] as const).map(([serviceCode, label, price]) => {
+          const service = partnerServices[serviceCode];
+          const planCode = resellerPlan || membershipSetup?.plan || "nexus";
+          const paymentUrl = serviceCode === "domain_setup" ? DOMAIN_SETUP_PAYPAL[planCode] : WEBSITE_SETUP_PAYPAL;
+          const renewalDate = service.renewalAt ? new Date(service.renewalAt).toLocaleDateString("en-ZA", { day: "2-digit", month: "short", year: "numeric" }) : null;
+          return <article key={serviceCode} className="vt-info-card" style={{ padding: 16 }}>
+            <strong>{label}</strong>
+            <p className="muted" style={{ margin: "6px 0 10px" }}>${price} USD · Annual</p>
+            {service.active ? <>
+              <span style={{ color: "#6fd39a", fontWeight: 800 }}>ACTIVE ✓</span>
+              <p className="muted" style={{ margin: "6px 0 0" }}>Next renewal: {renewalDate}</p>
+            </> : <>
+              <span style={{ color: "#e7c879", fontWeight: 800 }}>{service.renewalAt ? "RENEWAL DUE" : "PAYMENT REQUIRED"}</span>
+              {paymentUrl && <p style={{ margin: "10px 0 0" }}><a className="vt-primary" href={paymentUrl} target="_blank" rel="noreferrer">Pay Now · ${price}</a></p>}
+            </>}
+          </article>;
+        })}
+      </div>
+      {!partnerPortal.access && <p className="muted" style={{ marginTop: 12 }}>Complete both services to activate your partner access.</p>}
+    </section>}
+
+    {!loading && !partnerPortal?.isPartner && membershipSetup?.active && membershipSetup.partnerConfirmationPending && <section className="vt-info-card" style={{ marginTop: 24, textAlign: "left", border: "1px solid rgba(212,166,55,.45)" }}>
       <div className="vt-label">SETUP ACTIVE · PARTNER CONFIRMATION PENDING</div>
       <h2 style={{ margin: "10px 0 8px", fontSize: 25 }}>Your VaultTrades setup is ready.</h2>
       <p className="muted">VaultTrades has verified your EA and website setup payments. You can open your Knowledge Base now. Your partner still needs to confirm receipt of the separate membership payment. You do not need to pay that membership amount again.</p>
       <Link className="vt-primary" href="/member-portal" style={{ display: "inline-block", marginTop: 10 }}>Open Your Knowledge Base →</Link>
     </section>}
 
-    {!loading && email && membershipSetup?.active && !membershipSetup.partnerConfirmationPending && <section className="vt-info-card" style={{ marginTop: 24, textAlign: "left", border: "1px solid rgba(212,166,55,.45)" }}>
+    {!loading && !partnerPortal?.isPartner && email && membershipSetup?.active && !membershipSetup.partnerConfirmationPending && <section className="vt-info-card" style={{ marginTop: 24, textAlign: "left", border: "1px solid rgba(212,166,55,.45)" }}>
       <div className="vt-label">ADDITIONAL SERVICES</div>
       <div style={{ display: "grid", gap: 12, marginTop: 16 }}>
         <article className="vt-info-card" style={{ padding: 16 }}>
