@@ -57,7 +57,6 @@ export async function GET(request: Request) {
   let sections: any[] = [];
   try { sections = sectionSetting?.setting_value ? JSON.parse(sectionSetting.setting_value) : []; } catch { sections = []; }
   if (!Array.isArray(sections)) sections = [];
-  if (!isAdmin) sections = sections.filter(section => section.isPublished !== false);
 
   const [{ data: resources, error: resourceError }, { data: events, error: eventError }] = await Promise.all([
     db.from("member_knowledge_resources").select("id,section_id,title,description,resource_kind,resource_url,plan_codes,sort_order,created_at")
