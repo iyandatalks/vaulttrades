@@ -61,12 +61,15 @@ const chapters: Chapter[] = [
 ];
 
 const topics = [
-  { id: "onboarding", label: "Module 1 · Master Reseller Onboarding", group: "START HERE" },
-  { id: "website", label: "Partner Website Setup", group: "SET UP YOUR BUSINESS" },
-  { id: "referrals", label: "Referral Centre", group: "GROW YOUR BUSINESS" },
-  { id: "activity", label: "Referral Activity & Leads", group: "GROW YOUR BUSINESS" },
-  { id: "commission", label: "Commission Information", group: "GROW YOUR BUSINESS" },
-  { id: "support", label: "Partner Support & Resources", group: "SUPPORT" }
+  { id: "website", label: "1 · Set Up Your Business", group: "PARTNER ONBOARDING" },
+  { id: "payments", label: "2 · Submit Your Payment Links", group: "PARTNER ONBOARDING" },
+  { id: "digital", label: "3 · Access Your Digital Product", group: "PARTNER ONBOARDING" },
+  { id: "grow", label: "4 · Grow Your Business", group: "PARTNER ONBOARDING" },
+  { id: "onboarding", label: "Partner Welcome & Orientation", group: "LEARNING & SUPPORT" },
+  { id: "referrals", label: "Referral Centre", group: "LEARNING & SUPPORT" },
+  { id: "activity", label: "Referral Activity & Leads", group: "LEARNING & SUPPORT" },
+  { id: "commission", label: "Commission Information", group: "LEARNING & SUPPORT" },
+  { id: "support", label: "Partner Support & Resources", group: "LEARNING & SUPPORT" }
 ];
 
 const femaleVoiceHint = /female|woman|samantha|victoria|zira|aria|jenny|sonia|hazel|serena|kendra|joanna|ivy|tessa|moira|fiona|kate|susan|sara|google.*female|microsoft.*(zira|aria|jenny)/i;
@@ -80,8 +83,8 @@ function chooseFemaleVoice(voices: SpeechSynthesisVoice[]) {
   return candidates.sort((a, b) => score(b) - score(a))[0] ?? null;
 }
 
-export default function PartnerPortalClient({ memberName, memberEmail, referralCode, websiteRequests, requestActionsAvailable }: Props) {
-  const [activeTopic, setActiveTopic] = useState("onboarding");
+export default function PartnerPortalClient({ memberName, memberEmail, referralCode, activePlan, websiteRequests, requestActionsAvailable }: Props) {
+  const [activeTopic, setActiveTopic] = useState("website");
   const [chapterIndex, setChapterIndex] = useState(0);
   const [voices, setVoices] = useState<SpeechSynthesisVoice[]>([]);
   const [speaking, setSpeaking] = useState(false);
@@ -90,11 +93,11 @@ export default function PartnerPortalClient({ memberName, memberEmail, referralC
   const [answer, setAnswer] = useState("");
   const [domainPreference, setDomainPreference] = useState<"vaulttrades_subdomain" | "custom_domain">("vaulttrades_subdomain");
   const [preferredNames, setPreferredNames] = useState(["", "", ""]);
-  const [customDomain, setCustomDomain] = useState("");
+  const [customDomain, setCustomDomain] = useState("");\n  const [generalWhatsApp, setGeneralWhatsApp] = useState("");\n  const [storyTitle, setStoryTitle] = useState("");\n  const [storyBody, setStoryBody] = useState("");\n  const [profilePhoto, setProfilePhoto] = useState<File | null>(null);\n  const [paymentLinks, setPaymentLinks] = useState<Record<string, string>>({ nexus: "", nexus_plus: "", vortex: "" });\n  const [paymentMessage, setPaymentMessage] = useState("");\n  const [paymentBusy, setPaymentBusy] = useState(false);
   const [websiteRows, setWebsiteRows] = useState(websiteRequests);
   const [submitting, setSubmitting] = useState(false);
   const [websiteMessage, setWebsiteMessage] = useState("");
-  const chapter = chapters[chapterIndex];
+  const chapter = chapters[chapterIndex];\n  const allowedPaymentProducts = activePlan === "vortex" ? ["nexus", "nexus_plus", "vortex"] : activePlan === "nexus_plus" ? ["nexus", "nexus_plus"] : activePlan === "nexus" ? ["nexus"] : [];\n  const planLabel = activePlan === "vortex" ? "Plan 3 · Vortex" : activePlan === "nexus_plus" ? "Plan 2 · Nexus Plus" : activePlan === "nexus" ? "Plan 1 · Nexus" : "No active membership plan detected";
 
   useEffect(() => {
     if (!("speechSynthesis" in window)) {
@@ -166,28 +169,42 @@ export default function PartnerPortalClient({ memberName, memberEmail, referralC
     setSubmitting(true);
     setWebsiteMessage("");
     try {
-      const response = await fetch("/api/member-portal/website-requests", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          domainPreference,
-          preferredName1: preferredNames[0],
-          preferredName2: preferredNames[1],
-          preferredName3: preferredNames[2],
-          customDomain
-        })
-      });
+      const form = new FormData();
+      form.set("domainPreference", domainPreference);
+      form.set("preferredName1", preferredNames[0]);
+      form.set("preferredName2", preferredNames[1]);
+      form.set("preferredName3", preferredNames[2]);
+      form.set("customDomain", customDomain);
+      form.set("generalWhatsApp", generalWhatsApp);
+      form.set("storyTitle", storyTitle);
+      form.set("storyBody", storyBody);
+      if (profilePhoto) form.set("photo", profilePhoto);
+      const response = await fetch("/api/member-portal/website-requests", { method: "POST", body: form });
       const data = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(data.error || "Unable to submit your website request.");
       setWebsiteRows(current => [data.request, ...current]);
       setWebsiteMessage(data.message || "Your website preferences have been submitted.");
       setPreferredNames(["", "", ""]);
-      setCustomDomain("");
+      setCustomDomain("");\n      setGeneralWhatsApp("");\n      setStoryTitle("");\n      setStoryBody("");\n      setProfilePhoto(null);
     } catch (error) {
       setWebsiteMessage(error instanceof Error ? error.message : "Unable to submit your website request.");
     } finally {
       setSubmitting(false);
     }
+  }
+
+  async function savePaymentLinks(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setPaymentBusy(true); setPaymentMessage("");
+    try {
+      const links: Record<string, string> = {};
+      for (const product of allowedPaymentProducts) if (paymentLinks[product]?.trim()) links[product] = paymentLinks[product].trim();
+      const response = await fetch("/api/reseller/payment-links", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ links }) });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(data.error || "Unable to save your PayPal links.");
+      setPaymentMessage("Your eligible PayPal payment links have been saved.");
+    } catch (error) { setPaymentMessage(error instanceof Error ? error.message : "Unable to save your PayPal links."); }
+    finally { setPaymentBusy(false); }
   }
 
   const code = encodeURIComponent(referralCode);
@@ -242,13 +259,31 @@ export default function PartnerPortalClient({ memberName, memberEmail, referralC
           <form className="pt-form" onSubmit={submitWebsiteRequest}>
             <label>Website address option<select value={domainPreference} onChange={event => setDomainPreference(event.target.value as "vaulttrades_subdomain" | "custom_domain")}><option value="vaulttrades_subdomain">VaultTrades subdomain</option><option value="custom_domain">I already own a custom domain</option></select></label>
             {domainPreference === "vaulttrades_subdomain" ? preferredNames.map((value, index) => <label key={index}>Preferred website name {index + 1}<input required minLength={3} maxLength={30} pattern="[a-z0-9][a-z0-9-]{1,28}[a-z0-9]" value={value} onChange={event => setPreferredNames(current => current.map((name, i) => i === index ? event.target.value.toLowerCase().replace(/[^a-z0-9-]/g, "") : name))} placeholder={["firstchoice", "secondchoice", "thirdchoice"][index]} /></label>) : <label>Your custom domain<input required value={customDomain} onChange={event => setCustomDomain(event.target.value.toLowerCase().trim())} placeholder="yourname.com" /></label>}
+            <label>Public WhatsApp Business number<input required type="tel" value={generalWhatsApp} onChange={event => setGeneralWhatsApp(event.target.value)} placeholder="+27 63 000 0000" /></label>
+            <label>Partner story heading<input value={storyTitle} maxLength={100} onChange={event => setStoryTitle(event.target.value)} placeholder="My VaultTrades journey" /></label>
+            <label className="pt-story-field">Your story<textarea required rows={5} maxLength={500} value={storyBody} onChange={event => setStoryBody(event.target.value)} placeholder="Tell customers about your journey and why you chose to build a VaultTrades partner business." /></label>
+            <div className="pt-character-count">{storyBody.length} / 500 characters</div>
+            <label className="pt-story-field">Partner profile photograph<input required type="file" accept="image/jpeg,image/png,image/webp" onChange={event => setProfilePhoto(event.target.files?.[0] ?? null)} /><small>JPG, PNG or WebP · maximum 5 MB. The photograph is stored in VaultTrades media storage.</small></label>
+            {domainPreference === "custom_domain" && <p className="pt-note pt-story-field">You retain ownership of your domain. VaultTrades will send ownership-verification instructions, then connect the verified domain to VaultTrades-managed hosting. Website editing, hosting, application and checkout remain controlled by VaultTrades.</p>}
             {!requestActionsAvailable && <p className="pt-note">Website requests are temporarily unavailable. Please contact your Priority Contact.</p>}
-            <button className="pt-primary" type="submit" disabled={submitting || !requestActionsAvailable}>{submitting ? "Submitting…" : "Submit website preferences"}</button>
+            <button className="pt-primary" type="submit" disabled={submitting || !requestActionsAvailable || !generalWhatsApp.trim() || !storyBody.trim() || !profilePhoto}>{submitting ? "Submitting…" : "Submit business website setup"}</button>
             {websiteMessage && <p className="pt-status" role="status">{websiteMessage}</p>}
           </form>
           <h2>Your submitted requests</h2>
           {websiteRows.length ? <div className="pt-requests">{websiteRows.map(row => <div key={row.id}><strong>{row.assigned_domain || row.custom_domain || [row.preferred_name_1,row.preferred_name_2,row.preferred_name_3].filter(Boolean).join(" · ")}</strong><span>{row.status.replaceAll("_"," ")}</span>{row.admin_notes && <p>{row.admin_notes}</p>}</div>)}</div> : <p className="pt-note">No website request has been submitted yet.</p>}
         </div>;
+      case "payments":
+        return <div className="pt-card"><span className="pt-kicker">STEP 2 · REQUIRED SETUP</span><h1>Submit Your Payment Links</h1><p className="pt-lead">Your active membership determines which PayPal payment buttons you may submit. You can refer customers to every plan, but only collect payments directly for plans at or below your own membership level.</p><div className="pt-plan-status"><strong>{planLabel}</strong><span>Allowed direct PayPal buttons: {allowedPaymentProducts.length ? allowedPaymentProducts.map(x => x.replace("_", " ").toUpperCase()).join(" · ") : "None until your membership is active"}</span></div><form className="pt-form" onSubmit={savePaymentLinks}>{([{code:"nexus",label:"VaultTrades Nexus · $120 USD"},{code:"nexus_plus",label:"VaultTrades Nexus Plus · $220 USD"},{code:"vortex",label:"VaultTrades Vortex · $520 USD"}] as const).map(item => <label key={item.code} className={allowedPaymentProducts.includes(item.code) ? "" : "pt-locked-field"}>{item.label}{allowedPaymentProducts.includes(item.code) ? <input type="url" required value={paymentLinks[item.code] || ""} onChange={event => setPaymentLinks(current => ({...current,[item.code]:event.target.value}))} placeholder="https://www.paypal.com/ncp/payment/…" /> : <input type="url" disabled value="" placeholder="Locked · upgrade your membership to unlock" />}</label>)}<button className="pt-primary" type="submit" disabled={paymentBusy || !allowedPaymentProducts.length}>{paymentBusy ? "Saving…" : "Save eligible PayPal links"}</button>{paymentMessage && <p className="pt-status" role="status">{paymentMessage}</p>}</form><p className="pt-note">For a product above your active plan, direct customers to the official VaultTrades referral checkout. VaultTrades receives and processes that payment and records the referral. You do not collect the higher-plan payment or owe VaultTrades a price difference.</p></div>;
+      case "digital":
+        const digitalItems = activePlan === "vortex"
+          ? [{title:"All VaultTrades Strategies",detail:"Full strategy library and Analyzer access",href:"/strategies",open:"Open Strategies"},{title:"Trading Journal",detail:"Record and review your trades",href:"/journal",open:"Open Journal"},{title:"Risk Management",detail:"Position sizing and risk planning",href:"/risk-manager",open:"Open Risk Management"}]
+          : activePlan === "nexus_plus"
+            ? [{title:"VaultTrades Nexus Strategy",detail:"Nexus strategy access in the Analyzer",href:"/analyzer",open:"Open Nexus"},{title:"VaultTrades Nexus Plus",detail:"Nexus Plus strategy access in the Analyzer",href:"/analyzer",open:"Open Nexus Plus"},{title:"Trading Journal",detail:"Record and review your trades",href:"/journal",open:"Open Journal"}]
+            : [{title:"VaultTrades Nexus Strategy",detail:"Your Plan 1 strategy access",href:"/analyzer",open:"Open Nexus Strategy"}];
+        const lockedItems = activePlan === "nexus" ? ["VaultTrades Nexus Plus","Trading Journal","All Strategies","Risk Management"] : activePlan === "nexus_plus" ? ["All Strategies","Risk Management"] : [];
+        return <div className="pt-card"><span className="pt-kicker">STEP 3 · PLAN-BASED PRODUCT ACCESS</span><h1>Access Your Digital Product</h1><p className="pt-lead">Your active membership controls which Analyzer strategies and tools are available. Higher-plan items are shown as locked previews and cannot be opened from this portal.</p><div className="pt-digital-grid">{digitalItems.map(item => <article key={item.title}><strong>{item.title}</strong><span>{item.detail}</span><a className="pt-primary pt-anchor" href={item.href}>{item.open} ↗</a></article>)}{lockedItems.map(item => <article className="pt-locked-card" key={item}><strong>{item}</strong><span>Locked · included in a higher membership plan</span><span className="pt-lock-label">UPGRADE REQUIRED</span></article>)}</div></div>;
+      case "grow":
+        return <div className="pt-card"><span className="pt-kicker">STEP 4 · GROW YOUR BUSINESS</span><h1>Grow Your Business</h1><p className="pt-lead">Your setup requirements come first. Once your website and eligible PayPal links have been submitted, use these tools to introduce VaultTrades, track enquiries and build your partner business.</p><div className="pt-support-links"><button type="button" onClick={() => setActiveTopic("referrals")}>Referral Centre</button><button type="button" onClick={() => setActiveTopic("activity")}>Referral Activity & Leads</button><button type="button" onClick={() => setActiveTopic("commission")}>Commission Information</button></div></div>;
       case "referrals":
         return <div className="pt-card"><span className="pt-kicker">GROW YOUR BUSINESS</span><h1>Referral Centre</h1><p className="pt-lead">Choose the link that matches the programme you are promoting.</p><div className="pt-link-list">{referralLinks.map(link => <div key={link.label}><div><strong>{link.label}</strong><small>{link.detail}</small><code>{link.url}</code></div><button type="button" onClick={() => void navigator.clipboard.writeText(link.url)}>Copy link</button><a href={link.url} target="_blank" rel="noreferrer">Open ↗</a></div>)}</div></div>;
       case "activity":
@@ -269,7 +304,7 @@ export default function PartnerPortalClient({ memberName, memberEmail, referralC
       .pt-wrap{max-width:1320px;margin:0 auto}
       .pt-header{display:flex;justify-content:space-between;align-items:flex-end;gap:18px;margin-bottom:24px}
       .pt-brand{font-size:11px;font-weight:900;letter-spacing:.19em;color:#d9b65c}
-      .pt-header h1{font-size:clamp(26px,4vw,38px);margin:8px 0 4px}
+      .pt-header h1{font-size:clamp(26px,4vw,38px);margin:8px 0 4px;color:#fff;font-weight:900}
       .pt-header p{color:#9aa5b5;font-size:13px;margin:0}
       .pt-header a{color:#e8ce8c;text-decoration:none;font-size:12px;font-weight:800}
       .pt-layout{display:grid;grid-template-columns:270px minmax(0,1fr);gap:18px;align-items:start}
@@ -309,7 +344,7 @@ export default function PartnerPortalClient({ memberName, memberEmail, referralC
       .pt-ask input{flex:1}
       .pt-answer{white-space:pre-wrap;margin-top:14px;padding:14px;border-radius:8px;background:#101a28;color:#e0e6ef;font-size:13px;line-height:1.8}
       .pt-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:20px}
-      .pt-form label{display:grid;gap:7px;color:#dbe1e9;font-size:12px}
+      .pt-form label{display:grid;gap:7px;color:#dbe1e9;font-size:12px}.pt-story-field,.pt-character-count{grid-column:1/-1}.pt-character-count{font-size:11px;color:#9eabba;text-align:right}.pt-plan-status{display:grid;gap:5px;padding:14px;border:1px solid rgba(215,180,90,.3);border-radius:8px;background:#101a28}.pt-plan-status strong{color:#f4dfaa}.pt-plan-status span{color:#aab6c6;font-size:11px}.pt-digital-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:18px}.pt-digital-grid article{display:grid;align-content:start;gap:9px;padding:16px;border:1px solid #303b4a;border-radius:8px}.pt-digital-grid article strong{font-size:14px}.pt-digital-grid article span{color:#9eabba;font-size:11px;line-height:1.6}.pt-locked-card{opacity:.55;background:#080c13}.pt-lock-label{font-size:9px!important;letter-spacing:.12em;color:#d9b65c!important;font-weight:900}.pt-locked-field{opacity:.48}.pt-locked-field input{cursor:not-allowed}
       .pt-form button,.pt-status,.pt-note{grid-column:1/-1}
       .pt-requests{display:grid;gap:9px;margin-top:14px}
       .pt-requests>div{display:grid;grid-template-columns:1fr auto;gap:8px;padding:13px;border:1px solid #303b4a;border-radius:8px}
@@ -332,7 +367,7 @@ export default function PartnerPortalClient({ memberName, memberEmail, referralC
       .pt-footer-links a{padding:10px;border:1px solid #303b4a;border-radius:7px;color:#e4cf98;text-decoration:none;font-size:11px;overflow-wrap:anywhere}
       .pt-footer-links a small{display:block;color:#8996a7;margin-top:4px}
       @media(max-width:900px){.pt-layout{grid-template-columns:1fr}.pt-nav{position:static}.pt-ambassador-layout{grid-template-columns:1fr 1.2fr}.pt-ambassador-photo,.pt-ambassador-photo img{min-height:380px}}
-      @media(max-width:650px){.pt-shell{padding:24px 12px 36px}.pt-header{align-items:flex-start;flex-direction:column}.pt-ambassador-layout{grid-template-columns:1fr}.pt-ambassador-photo,.pt-ambassador-photo img{min-height:390px;max-height:480px}.pt-form,.pt-footer-links>div{grid-template-columns:1fr}.pt-link-list>div{grid-template-columns:1fr 1fr}.pt-link-list>div>div{grid-column:1/-1}.pt-commission-grid{grid-template-columns:1fr}.pt-ask form{flex-direction:column}}
+      @media(max-width:650px){.pt-shell{padding:24px 12px 36px}.pt-header{align-items:flex-start;flex-direction:column}.pt-ambassador-layout{grid-template-columns:1fr}.pt-ambassador-photo,.pt-ambassador-photo img{min-height:390px;max-height:480px}.pt-form,.pt-footer-links>div{grid-template-columns:1fr}.pt-link-list>div{grid-template-columns:1fr 1fr}.pt-link-list>div>div{grid-column:1/-1}.pt-commission-grid{grid-template-columns:1fr}.pt-digital-grid{grid-template-columns:1fr}.pt-ask form{flex-direction:column}}
     `}</style>
     <div className="pt-wrap">
       <header className="pt-header"><div><div className="pt-brand">VAULTTRADES · PARTNER PORTAL</div><h1>Welcome, {memberName || "Partner"}.</h1><p>{memberEmail} · Your partner learning and business workspace</p></div><a href="/profile">Back to My Profile →</a></header>
