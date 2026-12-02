@@ -4,6 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import MemberPortalClient from "./MemberPortalClient";
 import PartnerPortalClient from "./PartnerPortalClient";
+import AdminPartnerPortalClient from "./AdminPartnerPortalClient";
 import "./member-portal.css";
 
 export const metadata = {
@@ -144,6 +145,20 @@ export default async function MemberPortalPage() {
       activePlan={activePlan}
       websiteRequests={websiteRequests ?? []}
       requestActionsAvailable={requestActionsAvailable}
+    />;
+  }
+
+  // Administrators use the same Partner Knowledge Base presentation as partners,
+  // with additional controls. The partner component and its route remain untouched.
+  if (isAdmin) {
+    return <AdminPartnerPortalClient
+      memberName={[profile.first_name, profile.last_name].filter(Boolean).join(" ").trim() || "Administrator"}
+      memberEmail={profile.email ?? user.email ?? ""}
+      referralCode={referralCode ?? ""}
+      activePlan={activePlan}
+      websiteRequests={websiteRequests ?? []}
+      requestActionsAvailable={requestActionsAvailable}
+      isAdmin
     />;
   }
 
