@@ -77,8 +77,8 @@ export default function ProfilePage() {
       <div className="vt-label">PARTNER WEBSITE & DOMAIN</div>
       <div style={{ display: "grid", gap: 12, marginTop: 16 }}>
         {([
-          ["domain_setup", "DOMAIN SETUP", 30],
           ["website_setup", "WEBSITE SETUP", 39],
+          ["domain_setup", "DOMAIN SETUP", 30],
         ] as const).map(([serviceCode, label, price]) => {
           const service = partnerServices[serviceCode];
           const planCode = resellerPlan || membershipSetup?.plan || "nexus";
