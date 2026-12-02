@@ -286,10 +286,22 @@ function PriceLevel({ label, value, kind, symbol = "" }: { label: string; value:
 export default function AnalyzerPage() {
   const router = useRouter();
   const [requestedStrategy, setRequestedStrategy] = useState<string | null>(null);
+  const [allowedStrategyIds, setAllowedStrategyIds] = useState<string[]>(["vaulttradesNexus"]);
   const [marketType, setMarketType] = useState<MarketType>("FOREX");
   const [symbol, setSymbol] = useState("XAU/USD");
   const [timeframe, setTimeframe] = useState<Timeframe>("15m");
   const [strategy, setStrategy] = useState<string>(PUBLIC_STRATEGY_IDS[0]);
+  useEffect(() => {
+    let cancelled = false;
+    fetch("/api/analyze-market")
+      .then(response => response.ok ? response.json() : null)
+      .then(data => {
+        if (!cancelled && Array.isArray(data?.allowedStrategyIds)) setAllowedStrategyIds(data.allowedStrategyIds);
+      })
+      .catch(() => undefined);
+    return () => { cancelled = true; };
+  }, []);
+
   useEffect(() => {
     const requested = new URLSearchParams(window.location.search).get("strategy");
     setRequestedStrategy(requested);
@@ -534,7 +546,7 @@ export default function AnalyzerPage() {
     <section className="card">
       <div className="section-label">STRATEGY</div>
       <h2 className="title">Choose the strategy first</h2>
-      <select value={strategy} disabled={loading} onChange={e => { setStrategy(e.target.value); if (e.target.value === "vortex") setTimeframe("1m"); setResult(null); setLockedTrade(null); }} style={{ width: "100%", marginTop: 14, padding: 14, borderRadius: 10, background: "#050812", color: "#f4f6fb", border: "1px solid rgba(212,166,55,.35)" }}>{PUBLIC_STRATEGY_IDS.map(id => <option key={id} value={id}>{PUBLIC_STRATEGY_LABELS[id]}</option>)}</select>
+      <select value={strategy} disabled={loading} onChange={e => { if (!allowedStrategyIds.includes(e.target.value)) return; setStrategy(e.target.value); if (e.target.value === "vortex") setTimeframe("1m"); setResult(null); setLockedTrade(null); }} style={{ width: "100%", marginTop: 14, padding: 14, borderRadius: 10, background: "#050812", color: "#f4f6fb", border: "1px solid rgba(212,166,55,.35)" }}>{PUBLIC_STRATEGY_IDS.map(id => <option key={id} value={id} disabled={!allowedStrategyIds.includes(id)}>{PUBLIC_STRATEGY_LABELS[id]}{allowedStrategyIds.includes(id) ? "" : " · Locked on your plan"}</option>)}</select>
       <div className="condition-box" style={{ marginTop: 14 }}><strong>{strategyDisplayName(strategy)}</strong></div>
       {strategy === "vortex" && <label className="muted" style={{ display: "block", marginTop: 14 }}>Vortex lot size
         <input type="number" min="0.01" step="0.01" value={vortexLotSize} disabled={loading} onChange={e => setVortexLotSize(Math.max(0.01, Number(e.target.value) || 0.01))} style={{ width: "100%", marginTop: 7, padding: 13, borderRadius: 10, background: "#050812", color: "#f4f6fb", border: "1px solid rgba(212,166,55,.35)" }} />
