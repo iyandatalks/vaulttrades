@@ -163,7 +163,7 @@ export default function CommunityWorkspace() {
     </header>
 
     <nav className="vt-cw-tabs">
-      {[[ "feed", "Community Feed" ],[ "discussions", "Member Discussions" ],...(isPartner || isAdmin ? [[ "deals", "New Business Deals" ]] : []),[ "leaderboard", "Business Leaderboard" ],...(isPartner || isAdmin ? [[ "members", "Members" ],[ "sessions", "Sessions & Calendar" ]] : []),[ "classroom", "Classroom" ],...(isAdmin ? [[ "admin", "Administration" ]] : [])].map(([value,label]) => <button key={value} className={tab === value ? "active" : ""} onClick={() => setTab(value)}>{label}</button>)}
+      {[[ "feed", "Community Feed" ],[ "discussions", "Member Discussions" ],...(isPartner || isAdmin ? [[ "deals", "New Business Deals" ]] : []),[ "leaderboard", "Business Leaderboard" ],...(isPartner || isAdmin ? [[ "members", "Members" ],[ "sessions", "Sessions & Calendar" ],[ "classroom", "Classroom" ]] : []),...(isAdmin ? [[ "admin", "Administration" ]] : [])].map(([value,label]) => <button key={value} className={tab === value ? "active" : ""} onClick={() => setTab(value)}>{label}</button>)}
     </nav>
 
     {message && <p className="vt-cw-message">{message}</p>}{error && <p className="vt-cw-error">{error}</p>}
