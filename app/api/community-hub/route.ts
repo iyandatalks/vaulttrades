@@ -11,33 +11,41 @@ const POINTS: Record<string, number> = {
 async function identity() {
   const auth = await createClient();
   const { data: { user } } = await auth.auth.getUser();
-  if (!user) return { auth, user: null, profile: null, isAdmin: false, canPost: false };
+  if (!user) return { auth, user: null, profile: null, isAdmin: false, canPost: false, canReadCommunity: false };
   const db = createAdminClient();
   const { data: profile } = await db.from("users").select("id,role").eq("auth_user_id", user.id).maybeSingle();
   const isAdmin = profile?.role === "admin";
   let canPost = isAdmin;
+  let canReadCommunity = isAdmin;
   if (profile && !isAdmin) {
     const { data: licences } = await db.from("product_licenses").select("entitlement_code,start_at,end_at,status")
-      .eq("user_id", profile.id).eq("status", "active").in("entitlement_code", MEMBERSHIPS);
+      .eq("user_id", profile.id).eq("status", "active")
+      .in("entitlement_code", ["nexus","vaulttrades_nexus","nexus_plus","vaulttrades_nexus_plus","vortex","vaulttrades_vortex","community","vaulttrades_community"]);
     const now = Date.now();
-    canPost = (licences ?? []).some(x => {
+    const valid = (licences ?? []).filter(x => {
       const start = x.start_at ? new Date(x.start_at).getTime() : 0;
       const end = x.end_at ? new Date(x.end_at).getTime() : Number.POSITIVE_INFINITY;
-      return start <= now && end > now;
+      return Number.isFinite(start) && start <= now && end > now;
     });
+    const partnerCodes = new Set(["nexus","vaulttrades_nexus","nexus_plus","vaulttrades_nexus_plus","vortex","vaulttrades_vortex"]);
+    const communityCodes = new Set(["community","vaulttrades_community"]);
+    canPost = valid.some(x => partnerCodes.has(String(x.entitlement_code).toLowerCase()));
+    canReadCommunity = canPost || valid.some(x => communityCodes.has(String(x.entitlement_code).toLowerCase()));
   }
-  return { auth, user, profile, isAdmin, canPost };
+  return { auth, user, profile, isAdmin, canPost, canReadCommunity };
 }
 
 export async function GET() {
   const db = createAdminClient();
   const who = await identity();
+  if (!who.user) return NextResponse.json({ error: "SIGN_IN_REQUIRED" }, { status: 401 });
+  if (!who.canReadCommunity) return NextResponse.json({ error: "COMMUNITY_ACCESS_REQUIRED" }, { status: 403 });
   const [{ data: announcements }, { data: posts }, { data: memberName }, { data: pendingPosts }, { data: pendingNames }] = await Promise.all([
     db.from("community_announcements").select("id,title,body,category,published_at,created_at")
       .eq("is_published", true).order("published_at", { ascending: false }).limit(20),
     db.from("community_discussion_posts").select("id,display_name,category,title,body,deal_stage,participation_points,is_featured,created_at")
       .eq("moderation_status", "approved").order("is_featured", { ascending: false }).order("created_at", { ascending: false }).limit(60),
-    who.user ? db.from("community_member_names").select("display_name,is_approved").eq("auth_user_id", who.user.id).maybeSingle() : Promise.resolve({ data: null }),
+    who.user ? db.from("community_member_names").select("display_name,is_approved,username,avatar_url").eq("auth_user_id", who.user.id).maybeSingle() : Promise.resolve({ data: null }),
     who.isAdmin ? db.from("community_discussion_posts").select("id,display_name,category,title,body,deal_stage,created_at").eq("moderation_status", "pending").order("created_at").limit(60) : Promise.resolve({ data: [] }),
     who.isAdmin ? db.from("community_member_names").select("auth_user_id,display_name,created_at").eq("is_approved", false).order("created_at").limit(60) : Promise.resolve({ data: [] }),
   ]);
@@ -57,12 +65,12 @@ export async function GET() {
 export async function POST(request: Request) {
   const who = await identity();
   if (!who.user || !who.profile) return NextResponse.json({ error: "SIGN_IN_REQUIRED" }, { status: 401 });
-  if (!who.canPost && !who.isAdmin) return NextResponse.json({ error: "ACTIVE_MEMBERSHIP_REQUIRED" }, { status: 403 });
   const db = createAdminClient();
   const body = await request.json().catch(() => ({}));
   const action = String(body.action ?? "");
 
   if (action === "set_name") {
+    if (!who.canReadCommunity) return NextResponse.json({ error: "COMMUNITY_ACCESS_REQUIRED" }, { status: 403 });
     const displayName = String(body.displayName ?? "").trim().replace(/\s+/g, " ");
     if (!/^[A-Za-z0-9][A-Za-z0-9 ._-]{2,23}$/.test(displayName)) {
       return NextResponse.json({ error: "Choose a unique community name of 3–24 letters, numbers, spaces, dots, underscores or hyphens." }, { status: 400 });
@@ -71,13 +79,14 @@ export async function POST(request: Request) {
       .ilike("display_name", displayName).neq("auth_user_id", who.user.id).maybeSingle();
     if (conflict) return NextResponse.json({ error: "That community name is already in use. Choose another." }, { status: 409 });
     const { data, error } = await db.from("community_member_names").upsert({
-      auth_user_id: who.user.id, display_name: displayName, is_approved: false, updated_at: new Date().toISOString(),
+      auth_user_id: who.user.id, display_name: displayName, is_approved: true, updated_at: new Date().toISOString(),
     }, { onConflict: "auth_user_id" }).select("display_name,is_approved").single();
-    if (error) return NextResponse.json({ error: "Unable to submit your community name for approval." }, { status: 500 });
-    return NextResponse.json({ ok: true, memberName: data, message: "Community name submitted for admin approval. Your real name remains private." });
+    if (error) return NextResponse.json({ error: "Unable to update your Community profile." }, { status: 500 });
+    return NextResponse.json({ ok: true, memberName: data, message: "Your Community profile has been updated." });
   }
 
   if (action === "create_post") {
+    if (!who.canPost && !who.isAdmin) return NextResponse.json({ error: "ACTIVE_MEMBERSHIP_REQUIRED" }, { status: 403 });
     const title = String(body.title ?? "").trim().slice(0, 120);
     const content = String(body.body ?? "").trim().slice(0, 2500);
     const category = String(body.category ?? "general_discussion");
