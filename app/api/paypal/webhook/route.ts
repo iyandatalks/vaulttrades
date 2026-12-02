@@ -3,6 +3,7 @@ import { createAdminClient } from "../../../../lib/supabase/admin";
 import { paypalRequest } from "../../../../lib/paypal";
 import { getPayPalProductByPlanId, getPayPalReferralProductByPlanId } from "../../../../lib/paypal-products";
 import { sendCopyActivationEmail } from "../../../../lib/copy-email";
+import { activateVerifiedMembership } from "../../../../lib/membership-payment";
 
 const SUBSCRIPTION_EVENTS: Record<string, string> = {
   "BILLING.SUBSCRIPTION.ACTIVATED": "active",
@@ -63,10 +64,41 @@ export async function POST(request: Request) {
       }
 
       const { data: transaction } = await admin.from("payment_transactions")
-        .select("id,amount,currency,status,payment_method,raw_event,auth_user_id,user_id")
+        .select("id,provider_order_id,amount,currency,status,payment_method,raw_event,auth_user_id,user_id")
         .eq("provider", "paypal")
         .eq("provider_order_id", orderId)
         .maybeSingle();
+
+      if (transaction && transaction.payment_method === "paypal_membership_once_off" && transaction.raw_event?.order_type === "membership_purchase") {
+        if (captureCurrency !== transaction.currency || captureAmount !== Number(transaction.amount)) {
+          return NextResponse.json({ error: "Membership capture amount or currency does not match the recorded checkout order." }, { status: 400 });
+        }
+        if (transaction.status === "verified") return NextResponse.json({ received: true, duplicate: true }, { status: 200 });
+
+        const verifiedAt = new Date().toISOString();
+        try {
+          await activateVerifiedMembership(admin, transaction, captureId, verifiedAt);
+        } catch (activationError) {
+          console.error("PayPal membership activation failed", activationError);
+          return NextResponse.json({ error: activationError instanceof Error ? activationError.message : "Unable to activate the verified membership." }, { status: 500 });
+        }
+
+        const { error: transactionUpdateError } = await admin.from("payment_transactions").update({
+          status: "verified",
+          provider_capture_id: captureId,
+          raw_event: { ...transaction.raw_event, paypal_capture: resource, webhook_event_id: event.id || null },
+          verified_at: verifiedAt,
+        }).eq("id", transaction.id);
+        if (transactionUpdateError) return NextResponse.json({ error: "Membership was activated, but the payment record could not be finalized." }, { status: 500 });
+
+        return NextResponse.json({
+          received: true,
+          verified: true,
+          membershipActive: true,
+          planCode: transaction.raw_event.plan_code,
+          referralAttributed: Boolean(transaction.raw_event.referrer_user_id),
+        }, { status: 200 });
+      }
 
       // Legacy VaultTrades checkout orders remain supported.
       if (transaction && (transaction.payment_method === "paypal_reseller_setup" || transaction.raw_event?.order_type === "reseller_setup")) {
