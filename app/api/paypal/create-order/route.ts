@@ -14,6 +14,85 @@ export async function POST(request: Request) {
 
     const body = await request.json().catch(() => ({}));
 
+    if (body?.orderType === "membership") {
+      const planCode = String(body.planCode ?? "").trim().toLowerCase();
+      const plans: Record<string, { name: string; amount: number }> = {
+        nexus: { name: "VaultTrades Nexus", amount: 120 },
+        nexus_plus: { name: "VaultTrades Nexus Plus", amount: 220 },
+        vortex: { name: "VaultTrades Vortex", amount: 520 },
+      };
+      const plan = plans[planCode];
+      if (!plan) return NextResponse.json({ error: "Choose a valid VaultTrades membership." }, { status: 400 });
+
+      const admin = createAdminClient();
+      const { data: profile, error: profileError } = await admin
+        .from("users").select("id,email,role").eq("auth_user_id", user.id).maybeSingle();
+      if (profileError || !profile) return NextResponse.json({ error: "VaultTrades profile was not found." }, { status: 400 });
+
+      const referralCode = String(body.referralCode ?? "").trim().toUpperCase();
+      let referrer: { id: string; referral_code: string } | null = null;
+      if (referralCode) {
+        if (!/^[A-Z0-9-]{4,32}$/.test(referralCode)) {
+          return NextResponse.json({ error: "The referral code is invalid. Reopen the original partner link." }, { status: 400 });
+        }
+        const { data: matchedReferrer, error: referrerError } = await admin
+          .from("users").select("id,referral_code,role,is_active").eq("referral_code", referralCode).maybeSingle();
+        if (referrerError || !matchedReferrer || matchedReferrer.is_active === false) {
+          return NextResponse.json({ error: "The referral code could not be verified." }, { status: 400 });
+        }
+        if (matchedReferrer.id !== profile.id) referrer = { id: matchedReferrer.id, referral_code: matchedReferrer.referral_code };
+      }
+
+      const paypalOrder = await paypalRequest("/v2/checkout/orders", {
+        method: "POST",
+        headers: { "PayPal-Request-Id": `vt-membership-${user.id}-${planCode}-${Date.now()}` },
+        body: JSON.stringify({
+          intent: "CAPTURE",
+          purchase_units: [{
+            reference_id: `VT-MEMBERSHIP-${planCode}`,
+            custom_id: user.id,
+            invoice_id: `VT-${planCode.toUpperCase()}-${crypto.randomUUID().replace(/-/g, "").slice(0, 20)}`,
+            description: `${plan.name} membership · one-time payment`,
+            amount: { currency_code: "USD", value: plan.amount.toFixed(2) },
+          }],
+          application_context: {
+            brand_name: "VaultTrades",
+            user_action: "PAY_NOW",
+            shipping_preference: "NO_SHIPPING",
+            return_url: `${BASE_URL}/membership/checkout?plan=${encodeURIComponent(planCode)}${referralCode ? `&ref=${encodeURIComponent(referralCode)}` : ""}`,
+            cancel_url: `${BASE_URL}/membership/checkout?plan=${encodeURIComponent(planCode)}${referralCode ? `&ref=${encodeURIComponent(referralCode)}` : ""}&payment=cancelled`,
+          },
+        }),
+      });
+      const approveUrl = paypalOrder.links?.find((link: any) => link.rel === "approve" || link.rel === "payer-action")?.href;
+      if (!approveUrl || !paypalOrder.id) return NextResponse.json({ error: "PayPal did not return a valid checkout approval URL." }, { status: 502 });
+
+      const { error: transactionError } = await admin.from("payment_transactions").insert({
+        auth_user_id: user.id,
+        user_id: profile.id,
+        provider: "paypal",
+        provider_order_id: String(paypalOrder.id),
+        amount: plan.amount,
+        currency: "USD",
+        status: "created",
+        payment_method: "paypal_membership_once_off",
+        membership_months: 0,
+        raw_event: {
+          order_type: "membership_purchase",
+          plan_code: planCode,
+          referral_code: referrer?.referral_code ?? null,
+          referrer_user_id: referrer?.id ?? null,
+          payer_email: String(user.email || profile.email || "").trim().toLowerCase(),
+        },
+      });
+      if (transactionError) {
+        console.error("Unable to record PayPal membership order", transactionError);
+        return NextResponse.json({ error: "Unable to prepare your secure checkout. Please try again." }, { status: 500 });
+      }
+
+      return NextResponse.json({ orderId: paypalOrder.id, approveUrl, amount: plan.amount, currency: "USD", planCode });
+    }
+
     if (body?.orderType === "reseller_setup") {
       const declarationId = String(body.declarationId ?? "").trim();
       if (!declarationId) return NextResponse.json({ error: "A reseller purchase declaration is required." }, { status: 400 });
