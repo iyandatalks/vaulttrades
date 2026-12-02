@@ -53,10 +53,15 @@ export async function GET(request: Request) {
   const [year, monthNumber] = month.split("-").map(Number);
   const start = new Date(Date.UTC(year, monthNumber - 1, 1, -2, 0, 0));
   const end = new Date(Date.UTC(year, monthNumber, 1, -2, 0, 0));
-  const { data: sectionSetting } = await db.from("member_portal_settings").select("setting_value").eq("setting_key", "knowledge_base_sections").maybeSingle();
+  const [{ data: sectionSetting }, { data: sectionVersionSetting }] = await Promise.all([
+    db.from("member_portal_settings").select("setting_value").eq("setting_key", "knowledge_base_sections").maybeSingle(),
+    db.from("member_portal_settings").select("setting_value").eq("setting_key", "knowledge_base_schema_version").maybeSingle(),
+  ]);
   let sections: any[] = [];
   try { sections = sectionSetting?.setting_value ? JSON.parse(sectionSetting.setting_value) : []; } catch { sections = []; }
   if (!Array.isArray(sections)) sections = [];
+  const parsedSchemaVersion = Number.parseInt(String(sectionVersionSetting?.setting_value ?? "1"), 10);
+  const sectionSchemaVersion = Number.isFinite(parsedSchemaVersion) ? parsedSchemaVersion : 1;
 
   const [{ data: resources, error: resourceError }, { data: events, error: eventError }] = await Promise.all([
     db.from("member_knowledge_resources").select("id,section_id,title,description,resource_kind,resource_url,plan_codes,sort_order,created_at")
@@ -71,5 +76,5 @@ export async function GET(request: Request) {
   const resourcesForPlan = (resources ?? []).filter(item =>
     !item.plan_codes?.length || (!partnerAccessOnly && item.plan_codes.some((code: string) => rank(plan) >= rank(code)))
   );
-  return NextResponse.json({ resources: resourcesForPlan, events: events ?? [], month, plan, isAdmin, partnerAccessOnly, sections });
+  return NextResponse.json({ resources: resourcesForPlan, events: events ?? [], month, plan, isAdmin, partnerAccessOnly, sections, sectionSchemaVersion });
 }
