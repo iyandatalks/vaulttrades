@@ -346,7 +346,7 @@ export async function POST(request: Request) {
       }
       const matchedOrder = eligible[0];
       const now = new Date().toISOString();
-      const paymentMethod = component === "website_setup" ? "paypal_reseller_website_setup" : "paypal_reseller_ea_setup";
+      const paymentMethod = "paypal_reseller_ea_setup";
       const { data: recorded, error: recordError } = await admin.from("payment_transactions").insert({
         auth_user_id: customer.auth_user_id,
         user_id: customer.id,
