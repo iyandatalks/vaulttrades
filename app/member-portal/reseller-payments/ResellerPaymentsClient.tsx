@@ -58,7 +58,7 @@ export default function ResellerPaymentsClient() {
 
   return <main className="vt-member-shell">
     <header className="vt-member-header">
-      <div><span className="vt-member-kicker">RESELLER WORKSPACE</span><h1>Payment verification</h1><p>Check your own PayPal account before confirming any customer payment.</p></div>
+      <div><span className="vt-member-kicker">LEGACY RESELLER RECORDS</span><h1>Historical payment declarations</h1><p>New membership sales are verified centrally by VaultTrades. No partner payment confirmation is required for new purchases.</p></div>
       <div className="vt-member-header-actions"><Link href="/member-portal" className="vt-member-outline">Knowledge Base</Link><button type="button" className="vt-member-outline" onClick={()=>void load()}>Refresh</button></div>
     </header>
     <article className="vt-member-content">
@@ -68,7 +68,7 @@ export default function ResellerPaymentsClient() {
       </div>
       {error&&<p className="vt-member-submit-message" role="alert">{error}</p>}
       {message&&<p className="vt-member-submit-message" role="status">{message}</p>}
-      {loading?<p>Loading declarations…</p>:orders.length===0?<p>No customer payment declarations have been submitted to your reseller account yet.</p>:<div className="vt-reseller-orders">
+      {loading?<p>Loading declarations…</p>:orders.length===0?<p>There are no historical payment declarations. New membership purchases are processed and verified centrally; they do not appear in this legacy queue.</p>:<div className="vt-reseller-orders">
         {orders.map(order=><section className="vt-reseller-order" key={order.id}>
           <div className="vt-reseller-order-top"><div><span className="vt-member-kicker">{planNames[order.plan_code]??order.plan_code}</span><h2>{order.customer_email}</h2></div><span className={"vt-reseller-status "+(order.reseller_payment_status==="confirmed_by_reseller"?"is-confirmed":order.reseller_payment_status==="rejected_by_reseller"?"is-rejected":"is-pending")}>{order.reseller_payment_status.replaceAll("_"," ")}</span></div>
           <dl>

@@ -20,11 +20,11 @@ const featureProtectedPaths: Record<string, string> = {
   "/strategies": "analyzer",
 };
 const publicPagePaths = [
-  "/", "/products", "/plans", "/contact-partner", "/reseller-return", "/privacy-policy", "/community", "/womens-provincial-founders",
+  "/", "/products", "/plans", "/contact-partner", "/reseller-return", "/privacy-policy", "/community", "/womens-provincial-founders", "/membership/checkout",
 ];
 const authenticatedPaths = ["/profile", "/dashboard"];
 const adminOnlyPaths = ["/membership", "/partners", "/how-it-works", "/admin/partner-websites"];
-const partnerEntryPaths = ["/start", "/opportunity", "/subscription", "/membership/checkout", "/auth/register"];
+const partnerEntryPaths = ["/start", "/opportunity", "/subscription"];
 
 const isPath = (pathname: string, path: string) =>
   pathname === path || pathname.startsWith(`${path}/`);

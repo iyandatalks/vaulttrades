@@ -147,11 +147,11 @@ export default function StartPage() {
           <div className="vts-memberships-heading">
             <div className="vts-kicker">CHOOSE YOUR VAULTTRADES MEMBERSHIP</div>
             <h2 id="vts-memberships-title">Explore the three <em>membership pathways.</em></h2>
-            <p>Select a plan to continue through the VaultTrades checkout. Your partner reference is carried into checkout, where you can create or sign in to your VaultTrades profile before completing the payment declaration and setup steps.</p>
+            <p>Select a plan to continue through the VaultTrades checkout. Your partner reference is carried into checkout. Create or sign in to your VaultTrades profile, then complete one secure membership payment through VaultTrades.</p>
           </div>
           <div className="vts-membership-grid">
             <article className="vts-membership-card">
-              <span>PLAN 1 · CORE MEMBERSHIP</span><h3>VaultTrades Nexus</h3><strong>$150 <small>USD · once-off</small></strong>
+              <span>PLAN 1 · CORE MEMBERSHIP</span><h3>VaultTrades Nexus</h3><strong>$120 <small>USD · once-off</small></strong>
               <p className="vts-plan-summary">Your starting package for the core VaultTrades trading and business pathway.</p>
               <ul>
                 <li>Nexus automation product</li>
@@ -163,7 +163,7 @@ export default function StartPage() {
               <a href={"/membership/checkout?plan=nexus" + (resolvedPartnerCode ? "&ref=" + encodeURIComponent(resolvedPartnerCode) : "")}>Choose Nexus <b>→</b></a>
             </article>
             <article className="vts-membership-card featured">
-              <span>PLAN 2 · EXPANDED TOOLS</span><h3>VaultTrades Nexus Plus</h3><strong>$250 <small>USD · once-off</small></strong>
+              <span>PLAN 2 · EXPANDED TOOLS</span><h3>VaultTrades Nexus Plus</h3><strong>$220 <small>USD · once-off</small></strong>
               <p className="vts-plan-summary">Everything in Nexus, plus the Nexus Plus automation product and expanded trading-development resources.</p>
               <ul>
                 <li>Everything included in Nexus</li>
@@ -176,11 +176,11 @@ export default function StartPage() {
               <a href={"/membership/checkout?plan=nexus_plus" + (resolvedPartnerCode ? "&ref=" + encodeURIComponent(resolvedPartnerCode) : "")}>Choose Nexus Plus <b>→</b></a>
             </article>
             <article className="vts-membership-card">
-              <span>PLAN 3 · COMPLETE PACKAGE</span><h3>VaultTrades Vortex</h3><strong>$550 <small>USD · once-off</small></strong>
-              <p className="vts-plan-summary">The most complete package, combining all three automation products with advanced trading and development support.</p>
+              <span>PLAN 3 · COMPLETE PACKAGE</span><h3>VaultTrades Vortex</h3><strong>$520 <small>USD · once-off</small></strong>
+              <p className="vts-plan-summary">The most complete package, with current Nexus and Nexus Plus automation access and Vortex access when that product is fully operational.</p>
               <ul>
                 <li>Everything included in Nexus and Nexus Plus</li>
-                <li>All three automation products: Nexus, Nexus Plus and Vortex</li>
+                <li>Nexus and Nexus Plus automation; Vortex automation access when that product is fully operational</li>
                 <li>Full risk-management resources and both trading indicators</li>
                 <li>Advanced trading and business-scaling resources</li>
                 <li>Expanded affiliate-development guidance</li>
@@ -190,15 +190,14 @@ export default function StartPage() {
             </article>
           </div>
           <div className="vts-price-clarity">
-            <h3>Exactly what the package price covers</h3>
-            <p className="vts-price-lead">The amount shown on each plan is the full one-time membership package price. It is paid in two clearly identified parts:</p>
+            <h3>Membership and setup payments are separate</h3>
+            <p className="vts-price-lead">The amount displayed on each plan is the full one-time membership price. You pay that amount once through the central VaultTrades PayPal checkout. Partner referrals are recorded automatically; partners do not collect a separate membership payment or confirm receipt manually.</p>
             <div className="vts-price-parts">
-              <div><span>80% · PARTNER PAYMENT / ELIGIBLE RESELLER COMMISSION</span><strong>Nexus $120 · Plus $200 · Vortex $440</strong><small>Paid through the referring partner's PayPal checkout link.</small></div>
-              <div><span>20% · VAULTTRADES EA SETUP ALLOCATION</span><strong>Nexus $30 · Plus $50 · Vortex $110</strong><small>Paid separately to VaultTrades for the EA setup allocation.</small></div>
+              <div><span>MEMBERSHIP · ONCE-OFF</span><strong>Nexus $120 · Nexus Plus $220 · Vortex $520</strong><small>Paid to VaultTrades through the same secure checkout and verified through our central PayPal webhook.</small></div>
+              <div><span>DOMAIN SETUP · SEPARATE SERVICE</span><strong>$30 USD once-off</strong><small>Shown in your member profile after your membership is active. Existing PayPal setup link retained.</small></div>
+              <div><span>WEBSITE SETUP · SEPARATE SERVICE</span><strong>$39 USD once-off</strong><small>Shown in your member profile after your membership is active. Existing PayPal setup link retained.</small></div>
             </div>
-            <p className="vts-price-footnote">The two payments add up to the selected membership price: $150, $250 or $550. There is no additional EA setup fee on top of that package price.</p>
-            <div className="vts-website-fee"><strong>Joining the reseller programme?</strong> Personal website setup is an additional <b>$39 USD once-off</b>. This fee applies to the reseller programme and is not included in the membership price. A personalised domain is optional and any domain-related cost is disclosed separately.</div>
-            <div className="vts-separate-tools"><strong>Separate monthly tools:</strong> Analyzer ($20/month) and the Journal/core-tools package ($10/month) are not included in Nexus Plus or Vortex package pricing unless explicitly stated in a separate offer.</div>
+            <div className="vts-separate-tools"><strong>Separate monthly tools:</strong> Analyzer ($20/month) and the Journal/core-tools package ($10/month) are optional separate subscriptions and are not included in the one-time membership prices.</div>
           </div>
           <p className="vts-memberships-note">Choose the package based on the products and support you want included. Payments and access remain subject to verification. Trading involves risk; no trading or business income is guaranteed.</p>
         </div>

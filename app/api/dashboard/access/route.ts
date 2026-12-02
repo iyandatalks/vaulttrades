@@ -123,6 +123,30 @@ export async function GET() {
       reason: portalOverride?.reason ?? null,
     };
 
+    const { data: latestMembershipPayment } = await admin.from("payment_transactions")
+      .select("provider_capture_id,raw_event,verified_at")
+      .eq("auth_user_id", user.id)
+      .eq("provider", "paypal")
+      .eq("payment_method", "paypal_membership_once_off")
+      .eq("status", "verified")
+      .order("verified_at", { ascending: false })
+      .limit(1)
+      .maybeSingle();
+
+    const membershipPaymentReference = String(latestMembershipPayment?.provider_capture_id ?? "");
+    const { data: setupPayments } = await admin.from("payment_transactions")
+      .select("payment_method,raw_event")
+      .eq("auth_user_id", user.id)
+      .eq("provider", "paypal")
+      .eq("status", "verified")
+      .in("payment_method", ["paypal_membership_domain_setup", "paypal_membership_website_setup"]);
+
+    const matchingSetupPayments = (setupPayments ?? []).filter((payment: any) =>
+      String(payment.raw_event?.membership_payment_reference ?? "") === membershipPaymentReference && membershipPaymentReference
+    );
+    const domainSetupPaid = matchingSetupPayments.some((payment: any) => payment.payment_method === "paypal_membership_domain_setup");
+    const websiteSetupPaid = matchingSetupPayments.some((payment: any) => payment.payment_method === "paypal_membership_website_setup");
+
     const { data: pendingOrder } = await admin.from("reseller_purchase_orders")
       .select("id,plan_code,reseller_payment_status,vaulttrades_payment_status")
       .eq("customer_auth_user_id", user.id)
@@ -132,10 +156,18 @@ export async function GET() {
       .limit(1)
       .maybeSingle();
 
-    const membershipSetup = pendingOrder ? {
+    const membershipSetup = resellerPlan ? {
+      active: true,
+      plan: resellerPlan,
+      partnerConfirmationPending: false,
+      domainSetupPaid,
+      websiteSetupPaid,
+    } : pendingOrder ? {
       active: true,
       plan: pendingOrder.plan_code,
       partnerConfirmationPending: true,
+      domainSetupPaid: false,
+      websiteSetupPaid: false,
     } : null;
 
     const access: Record<string, boolean> = {

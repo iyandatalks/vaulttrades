@@ -7,10 +7,8 @@ const plans = [
     number: "PLAN 01",
     code: "nexus",
     name: "Nexus",
-    totalPrice: 189,
-    partnerPayment: 120,
-    digitalSetup: 30,
-    intro: "The essential starter package for launching your reselling journey.",
+    totalPrice: 120,
+    intro: "The essential VaultTrades reseller membership and learning pathway.",
     features: [
       "Nexus growth package",
       "Onboarding and training",
@@ -23,10 +21,8 @@ const plans = [
     number: "PLAN 02",
     code: "nexus_plus",
     name: "Nexus Plus",
-    totalPrice: 289,
-    partnerPayment: 200,
-    digitalSetup: 50,
-    intro: "Everything in Nexus, with priority support and a dedicated success manager.",
+    totalPrice: 220,
+    intro: "Everything in Nexus, with expanded product access and trading-development resources.",
     featured: true,
     features: [
       "Nexus Plus package",
@@ -40,14 +36,12 @@ const plans = [
     number: "PLAN 03",
     code: "vortex",
     name: "Vortex",
-    totalPrice: 589,
-    partnerPayment: 440,
-    digitalSetup: 110,
-    intro: "The full premium package for serious resellers building a business.",
+    totalPrice: 520,
+    intro: "The complete VaultTrades membership package with advanced business and development resources.",
     features: [
       "VaultTrades Vortex package",
-      "Vortex environment",
-      "Full AI-powered analytics and market intelligence",
+      "Nexus and Nexus Plus automation products",
+      "Vortex automation access when that product is fully operational",
       "Advanced coaching and business strategy sessions",
       "Direct affiliate and business-building resources",
     ],
@@ -71,22 +65,16 @@ export default function PlansPage() {
             <div className="vt-plan-number">{plan.number}</div>
             <h2>{plan.name}</h2>
             <div className="vt-plan-price">{money(plan.totalPrice)}<small> USD</small></div>
-            <div className="vt-plan-once">TOTAL ONCE-OFF PACKAGE · WEBSITE SETUP INCLUDED</div>
+            <div className="vt-plan-once">MEMBERSHIP PRICE · ONCE-OFF</div>
             <p className="vt-plan-intro">{plan.intro}</p>
             <ul>{plan.features.map((feature) => <li key={feature}><span aria-hidden="true">✓</span>{feature}</li>)}</ul>
-            <div className="vt-plan-breakdown">
-              <div><span>Partner payment</span><strong>{money(plan.partnerPayment)} <small>USD</small></strong></div>
-              <div><span>Digital product setup · once-off</span><strong>{money(plan.digitalSetup)} <small>USD</small></strong></div>
-              <div><span>Website setup · once-off</span><strong>$39 <small>USD</small></strong></div>
-              <p>Personal website setup is included in the total. A personalised domain is optional.</p>
-            </div>
             <Link className="vt-plan-select" href={`/membership/checkout?plan=${plan.code}`}>Explore this plan <span>→</span></Link>
           </article>
         ))}
       </section>
       <section className="vt-plan-notes">
         <h2>Before you get started</h2>
-        <p>All package and setup payments are once-off. Personal website setup is $39; choosing or connecting a personalised domain is optional.</p>
+        <p>The displayed amount is the complete one-time membership price. After your membership payment is verified, your profile will show separate setup services: Domain Setup ($30 USD) and Website Setup ($39 USD). These are not included in the membership price.</p>
       </section>
       <VaultTradesFaq />
     </main>
