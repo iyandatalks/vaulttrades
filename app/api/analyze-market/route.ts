@@ -1,4 +1,5 @@
 import { createClient } from "../../../lib/supabase/server";
+import { getProductAccess } from "../../../lib/product-access";
 import { ANALYZER_STRATEGY_MAP } from "../../../lib/strategies/analyzerProfiles";
 import { getStrategyRules, type StrategyId } from "../../../lib/strategies";
 import { buildAnalyzerMarketContext } from "../../../lib/market-data/indicators";
@@ -200,13 +201,9 @@ export async function POST(request: Request) {
     if (profileError) return Response.json({ error: "Unable to verify account access." }, { status: 500 });
 
     const isAdmin = profile?.role === "admin";
-    if (!isAdmin) {
-      const { data: hasFeature, error: featureError } = await supabase.rpc("has_feature_access", {
-        p_auth_user_id: user.id,
-        p_feature_code: "analyzer",
-      });
-      if (featureError) return Response.json({ error: "Unable to verify Analyzer access." }, { status: 500 });
-      if (hasFeature !== true) return Response.json({ error: "Analyzer access is not active for this account." }, { status: 403 });
+    const productAccess = isAdmin ? null : await getProductAccess(user.id);
+    if (!isAdmin && !productAccess?.analyzer) {
+      return Response.json({ error: "Analyzer access is not active for this account." }, { status: 403 });
     }
 
     const body = await request.json();
@@ -217,6 +214,13 @@ export async function POST(request: Request) {
     const symbol = clean(body.symbol).toUpperCase();
     const profileStrategy = ANALYZER_STRATEGY_MAP[strategyId];
     if (!profileStrategy) return Response.json({ error: "Invalid strategy selected." }, { status: 400 });
+    const memberPlan = productAccess?.membershipPlan ?? null;
+    const planAllowedStrategies = memberPlan === "vortex" ? null
+      : memberPlan === "nexus_plus" ? ["vaulttradesNexus", "ema20"]
+      : memberPlan === "nexus" ? ["vaulttradesNexus"] : null;
+    if (!isAdmin && planAllowedStrategies && !planAllowedStrategies.includes(strategyId)) {
+      return Response.json({ error: "This Analyzer strategy is locked on your current membership plan. Upgrade your VaultTrades membership to unlock it." }, { status: 403 });
+    }
     if (!symbol) return Response.json({ error: "Select or enter a market symbol." }, { status: 400 });
     if (marketType === "SYNTHETIC") return Response.json({ error: "Synthetic indices require the Synthetic/Broker provider connection." }, { status: 400 });
     const oandaConfigured = Boolean(process.env.OANDA_ACCESS_TOKEN && process.env.OANDA_ACCOUNT_ID);
