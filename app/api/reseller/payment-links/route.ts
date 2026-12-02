@@ -80,15 +80,15 @@ export async function GET() {
     console.error("Reseller payment-link read failed:", error.message);
     return NextResponse.json({ error: "PAYMENT_LINKS_UNAVAILABLE" }, { status: 500 });
   }
-  const links: Partial<Record<ProductCode, string>> = {};
-  for (const row of data ?? []) {
-    if (PRODUCT_CODES.includes(row.product_code as ProductCode) && row.is_active) {
-      links[row.product_code as ProductCode] = row.payment_url;
-    }
-  }
   const allowedProducts: ProductCode[] = member.activePlan === "vortex"
     ? ["nexus", "nexus_plus", "vortex"]
     : member.activePlan === "nexus_plus" ? ["nexus", "nexus_plus"] : ["nexus"];
+  const links: Partial<Record<ProductCode, string>> = {};
+  for (const row of data ?? []) {
+    if (PRODUCT_CODES.includes(row.product_code as ProductCode) && row.is_active && allowedProducts.includes(row.product_code as ProductCode)) {
+      links[row.product_code as ProductCode] = row.payment_url;
+    }
+  }
   return NextResponse.json({ links, plan: member.activePlan, allowedProducts });
 }
 
@@ -127,6 +127,14 @@ export async function POST(request: Request) {
   }
 
   const now = new Date().toISOString();
+  const unauthorizedProducts = PRODUCT_CODES.filter(code => !allowedProducts.includes(code));
+  if (unauthorizedProducts.length) {
+    const { error: revokeError } = await member.admin.from("reseller_payment_links")
+      .update({ is_active: false, updated_at: now })
+      .eq("auth_user_id", member.authUserId)
+      .in("product_code", unauthorizedProducts);
+    if (revokeError) return NextResponse.json({ error: "Unable to enforce the active plan's payment-link permissions. Please contact support." }, { status: 500 });
+  }
   const { error } = await member.admin
     .from("reseller_payment_links")
     .upsert(changes.map(row => ({
