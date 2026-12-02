@@ -7,9 +7,6 @@ export const dynamic = "force-dynamic";
 export async function GET(request: NextRequest) {
   const forwarded = request.headers.get("x-forwarded-host")?.split(",")[0]?.trim();
   const host = (forwarded || request.headers.get("host") || "").split(":")[0].toLowerCase();
-  if (!host.endsWith(".vaulttradesve.com") || host === "www.vaulttradesve.com") {
-    return NextResponse.json({ isPartnerSite: false, partnerCode: "" }, { headers: { "Cache-Control": "no-store" } });
-  }
   try {
     const db = createAdminClient();
     const { data: site } = await db.from("member_website_requests").select("user_id,auth_user_id,status,general_contact_whatsapp").ilike("assigned_domain", host).eq("status", "ready").maybeSingle();
@@ -24,7 +21,7 @@ export async function GET(request: NextRequest) {
       httpOnly: true,
       secure: true,
       sameSite: "lax",
-      domain: ".vaulttradesve.com",
+      ...(host.endsWith(".vaulttradesve.com") ? { domain: ".vaulttradesve.com" } : {}),
       path: "/",
       maxAge: PARTNER_ACCESS_MAX_AGE,
     });
