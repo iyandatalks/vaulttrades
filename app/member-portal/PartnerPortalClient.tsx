@@ -67,9 +67,6 @@ export default function PartnerPortalClient({ memberName, memberEmail, referralC
   const [websiteMessage, setWebsiteMessage] = useState("");
   const allowedPaymentProducts = activePlan === "vortex" ? ["nexus", "nexus_plus", "vortex"] : activePlan === "nexus_plus" ? ["nexus", "nexus_plus"] : activePlan === "nexus" ? ["nexus"] : [];
   const planLabel = activePlan === "vortex" ? "Plan 3 · Vortex" : activePlan === "nexus_plus" ? "Plan 2 · Nexus Plus" : activePlan === "nexus" ? "Plan 1 · Nexus" : "No active membership plan detected";
-  const hasWebsiteSetup = websiteRows.some(row => ["submitted", "in_progress", "ready"].includes(row.status));
-  const hasPaymentSetup = allowedPaymentProducts.length > 0 && allowedPaymentProducts.every(product => Boolean(paymentLinks[product]?.trim()));
-  const canGrow = hasWebsiteSetup && hasPaymentSetup;
 
   useEffect(() => {
     let cancelled = false;
@@ -245,19 +242,20 @@ export default function PartnerPortalClient({ memberName, memberEmail, referralC
       case "payments":
         return <div className="pt-card"><span className="pt-kicker">STEP 2 · REQUIRED SETUP</span><h1>Submit Your Payment Links</h1><p className="pt-lead">Your active membership determines which PayPal payment buttons you may submit. You can refer customers to every plan, but only collect payments directly for plans at or below your own membership level.</p><div className="pt-plan-status"><strong>{planLabel}</strong><span>Allowed direct PayPal buttons: {allowedPaymentProducts.length ? allowedPaymentProducts.map(x => x.replace("_", " ").toUpperCase()).join(" · ") : "None until your membership is active"}</span></div><form className="pt-form" onSubmit={savePaymentLinks}>{([{code:"nexus",label:"VaultTrades Nexus · $120 USD"},{code:"nexus_plus",label:"VaultTrades Nexus Plus · $220 USD"},{code:"vortex",label:"VaultTrades Vortex · $520 USD"}] as const).map(item => <label key={item.code} className={allowedPaymentProducts.includes(item.code) ? "" : "pt-locked-field"}>{item.label}{allowedPaymentProducts.includes(item.code) ? <input type="url" required value={paymentLinks[item.code] || ""} onChange={event => setPaymentLinks(current => ({...current,[item.code]:event.target.value}))} placeholder="https://www.paypal.com/ncp/payment/…" /> : <input type="url" disabled value="" placeholder="Locked · upgrade your membership to unlock" />}</label>)}<button className="pt-primary" type="submit" disabled={paymentBusy || !allowedPaymentProducts.length}>{paymentBusy ? "Saving…" : "Save eligible PayPal links"}</button>{paymentMessage && <p className="pt-status" role="status">{paymentMessage}</p>}</form><p className="pt-note">For a product above your active plan, direct customers to the official VaultTrades referral checkout. VaultTrades receives and processes that payment and records the referral. You do not collect the higher-plan payment or owe VaultTrades a price difference.</p></div>;
       case "digital": {
-        const digitalItems = activePlan === "vortex"
-          ? [{title:"All VaultTrades Strategies",detail:"Full published strategy library and Analyzer access",href:"/strategies",open:"Open All Strategies"},{title:"Trading Journal",detail:"Record and review your trades",href:"/journal",open:"Open Journal"},{title:"Risk Management",detail:"Position sizing and risk planning",href:"/risk-manager",open:"Open Risk Management"}]
+        const digitalItems = activePlan ? [
+          {title:"VaultTrades Analyzer",detail:activePlan === "nexus" ? "Plan 1 · Nexus strategy only" : activePlan === "nexus_plus" ? "Plan 2 · Nexus and Nexus Plus strategies" : "Plan 3 · All available Analyzer strategies",href:"/analyzer?strategy=vaulttradesNexus",open:"Open Analyzer"},
+          ...(activePlan === "nexus_plus" || activePlan === "vortex" ? [{title:"Trading Journal",detail:"Included with Plan 2 and Plan 3",href:"/journal",open:"Open Journal"}] : []),
+          ...(activePlan === "vortex" ? [{title:"Risk Management · Calculate Lot Size",detail:"Calculate position size from account risk and stop-loss distance",href:"/risk-manager",open:"Calculate Lot Size"}] : [])
+        ] : [];
+        const lockedItems = activePlan === "nexus"
+          ? ["Nexus Plus strategy · Analyzer","Vortex strategy · Analyzer","Trading Journal · Plan 2+","Risk Management · Plan 3"]
           : activePlan === "nexus_plus"
-            ? [{title:"VaultTrades Nexus Strategy",detail:"Plan 2 includes Nexus strategy access",href:"/analyzer?strategy=vaulttradesNexus",open:"Open Nexus"},{title:"VaultTrades Nexus Plus",detail:"Plan 2 includes Nexus Plus strategy access",href:"/analyzer?strategy=ema20",open:"Open Nexus Plus"},{title:"Trading Journal",detail:"Plan 2 includes the Trading Journal",href:"/journal",open:"Open Journal"}]
-            : activePlan === "nexus"
-              ? [{title:"VaultTrades Nexus Strategy",detail:"Plan 1 includes Nexus Strategy only",href:"/analyzer?strategy=vaulttradesNexus",open:"Open Nexus Strategy"}]
-              : [];
-        const lockedItems = activePlan === "nexus" ? ["VaultTrades Nexus Plus","Trading Journal","All Strategies","Risk Management"] : activePlan === "nexus_plus" ? ["All Strategies","Risk Management"] : activePlan === "vortex" ? [] : ["VaultTrades Nexus Strategy","VaultTrades Nexus Plus","All Strategies","Trading Journal","Risk Management"];
-        return <div className="pt-card"><span className="pt-kicker">STEP 3 · PLAN-BASED PRODUCT ACCESS</span><h1>Access Your Digital Product</h1><p className="pt-lead">Your active membership controls which Analyzer strategies and tools are available. Higher-plan items are shown as locked previews and cannot be opened from this portal.</p>{!activePlan && <p className="pt-note">No active membership plan is currently detected for this account. Digital product access remains locked until your membership is confirmed.</p>}<div className="pt-digital-grid">{digitalItems.map(item => <article key={item.title}><strong>{item.title}</strong><span>{item.detail}</span><a className="pt-primary pt-anchor" href={item.href}>{item.open} ↗</a></article>)}{lockedItems.map(item => <article className="pt-locked-card" key={item}><strong>{item}</strong><span>Locked · included in a higher membership plan</span><span className="pt-lock-label">UPGRADE REQUIRED</span></article>)}</div></div>;
+            ? ["Vortex strategy · Analyzer","Risk Management · Plan 3"]
+            : activePlan === "vortex" ? [] : ["VaultTrades Analyzer · Active membership required","Trading Journal · Plan 2+","Risk Management · Plan 3"];
+        return <div className="pt-card"><span className="pt-kicker">STEP 3 · PLAN-BASED PRODUCT ACCESS</span><h1>Access Your Digital Product</h1><p className="pt-lead">VaultTrades has one Analyzer. Your active membership determines which strategies appear and can be selected inside it. Journal access starts with Plan 2; Calculate Lot Size (Risk Management) starts with Plan 3. Unavailable tools remain visible but disabled.</p>{!activePlan && <p className="pt-note">No active membership plan is currently detected for this account. Digital product access remains locked until your membership is confirmed.</p>}<div className="pt-digital-grid">{digitalItems.map(item => <article key={item.title}><strong>{item.title}</strong><span>{item.detail}</span><a className="pt-primary pt-anchor" href={item.href}>{item.open} ↗</a></article>)}{lockedItems.map(item => <article className="pt-locked-card" key={item}><strong>{item}</strong><span>Not included in your active membership plan</span><span className="pt-lock-label">PLAN ACCESS LOCKED</span></article>)}</div></div>;
       }
       case "grow":
-        if (!canGrow) return <div className="pt-card"><span className="pt-kicker">STEP 4 · LOCKED</span><h1>Complete Your Setup First</h1><p className="pt-lead">Submit your business website request and save all PayPal payment links permitted by your active membership plan before opening Grow Your Business.</p></div>;
-        return <div className="pt-card"><span className="pt-kicker">STEP 4 · GROW YOUR BUSINESS</span><h1>Grow Your Business</h1><p className="pt-lead">Your setup requirements come first. Once your website and eligible PayPal links have been submitted, use these tools to introduce VaultTrades, track enquiries and build your partner business.</p><div className="pt-support-links"><button type="button" onClick={() => setActiveTopic("referrals")}>Referral Centre</button><button type="button" onClick={() => setActiveTopic("activity")}>Referral Activity & Leads</button><button type="button" onClick={() => setActiveTopic("commission")}>Commission Information</button></div></div>;
+        return <div className="pt-card"><span className="pt-kicker">STEP 4 · GROW YOUR BUSINESS</span><h1>Grow Your Business</h1><p className="pt-lead">This area is available to every VaultTrades partner. You can access your referral links, referral activity and lead tools, and commission information regardless of your website setup status or which plan-specific payment links you have submitted.</p><div className="pt-support-links"><button type="button" onClick={() => setActiveTopic("referrals")}>Referral Centre</button><button type="button" onClick={() => setActiveTopic("activity")}>Referral Activity & Leads</button><button type="button" onClick={() => setActiveTopic("commission")}>Commission Information</button></div></div>;
       case "referrals":
         return <div className="pt-card"><span className="pt-kicker">GROW YOUR BUSINESS</span><h1>Referral Centre</h1><p className="pt-lead">These links are generated for your partner account using your referral code. Share the relevant link with each prospective member so eligible activity can be attributed to you.</p><div className="pt-link-list">{referralLinks.map(link => <div key={link.label}><div><strong>{link.label}</strong><small>{link.detail}</small><code>{link.url}</code></div><button type="button" onClick={() => void navigator.clipboard.writeText(link.url)}>Copy link</button><a href={link.url} target="_blank" rel="noreferrer">Open ↗</a></div>)}</div></div>;
       case "activity":
@@ -303,10 +301,10 @@ export default function PartnerPortalClient({ memberName, memberEmail, referralC
       .pt-shell{min-height:100vh;background:#080b12;color:#f4f6fb;padding:34px 20px 50px}
       .pt-shell *{box-sizing:border-box}
       .pt-wrap{max-width:1320px;margin:0 auto}
-      .pt-header{display:flex;justify-content:space-between;align-items:flex-end;gap:18px;margin-bottom:24px}
-      .pt-brand{font-size:11px;font-weight:900;letter-spacing:.19em;color:#d9b65c}
-      .pt-header h1{font-size:clamp(26px,4vw,38px);margin:8px 0 4px;color:#fff;font-weight:900}
-      .pt-header p{color:#9aa5b5;font-size:13px;margin:0}
+      .pt-header{display:flex;justify-content:space-between;align-items:flex-end;gap:18px;margin-bottom:24px;padding:18px 22px;border-radius:12px;background:#f3f4f6}
+      .pt-brand{font-size:11px;font-weight:900;letter-spacing:.19em;color:#8a6415}
+      .pt-header h1{font-size:clamp(26px,4vw,38px);margin:8px 0 4px;color:#171b24!important;font-weight:900}
+      .pt-header p{color:#424b59;font-size:13px;margin:0}
       .pt-header a{color:#e8ce8c;text-decoration:none;font-size:12px;font-weight:800}
       .pt-layout{display:grid;grid-template-columns:270px minmax(0,1fr);gap:18px;align-items:start}
       .pt-nav,.pt-card,.pt-footer-links{background:linear-gradient(145deg,#121a28,#0b1019);border:1px solid rgba(215,180,90,.19);border-radius:13px}
@@ -314,7 +312,7 @@ export default function PartnerPortalClient({ memberName, memberEmail, referralC
       .pt-nav h2{font-size:10px;letter-spacing:.15em;color:#d9b65c;margin:12px 0 9px}
       .pt-nav button{display:block;width:100%;text-align:left;border:0;border-radius:7px;background:transparent;color:#b8c2d0;padding:11px 10px;font-size:12px;cursor:pointer}
       .pt-nav button:disabled{opacity:.42;cursor:not-allowed}.pt-nav button.active{background:#1b2636;color:#f4dfaa;box-shadow:inset 2px 0 #d9b65c}
-      .pt-nav button span{display:inline-block;color:#7f8da0;font-size:10px;width:26px}
+      .pt-nav button span{display:inline-block;color:#7f8da0;font-size:10px;width:26px}.pt-nav button em{display:inline-block;margin-left:5px;color:#7f8da0;font-size:9px;font-style:normal;font-weight:700}
       .pt-card{padding:clamp(18px,3vw,30px);min-width:0}
       .pt-kicker{font-size:10px;letter-spacing:.15em;font-weight:900;color:#d9b65c}
       .pt-card h1{font-size:clamp(25px,3.3vw,36px);line-height:1.12;margin:10px 0 12px}
@@ -373,7 +371,7 @@ export default function PartnerPortalClient({ memberName, memberEmail, referralC
     <div className="pt-wrap">
       <header className="pt-header"><div><div className="pt-brand">VAULTTRADES · PARTNER PORTAL</div><h1>Welcome, {memberName || "Partner"}.</h1><p>{memberEmail} · Your partner learning and business workspace</p></div><a href="/profile">Back to My Profile →</a></header>
       <div className="pt-layout">
-        <nav className="pt-nav" aria-label="Partner portal topics">{topics.map((topic, index) => <div key={topic.id}>{(index === 0 || topics[index - 1].group !== topic.group) && <h2>{topic.group}</h2>}<button type="button" className={activeTopic === topic.id ? "active" : ""} disabled={topic.id === "grow" && !canGrow} onClick={() => { if (topic.id === "grow" && !canGrow) return; setActiveTopic(topic.id); }}><span>{String(index + 1).padStart(2, "0")}</span>{topic.label}{topic.id === "grow" && !canGrow ? " · LOCKED" : ""}</button></div>)}</nav>
+        <nav className="pt-nav" aria-label="Partner portal topics">{topics.map((topic, index) => <div key={topic.id}>{(index === 0 || topics[index - 1].group !== topic.group) && <h2>{topic.group}</h2>}<button type="button" className={activeTopic === topic.id ? "active" : ""} onClick={() => setActiveTopic(topic.id)}><span>{String(index + 1).padStart(2, "0")}</span>{topic.label}{(topic.id === "payments" || topic.id === "digital") && <em>PER PLAN</em>}</button></div>)}</nav>
         <section>{renderTopic()}</section>
       </div>
       <footer className="pt-footer-links"><h2>Your partner referral links</h2><div>{referralLinks.map(link => <a key={link.label} href={link.url} target="_blank" rel="noreferrer">{link.label}<small>{link.detail}</small></a>)}</div></footer>
