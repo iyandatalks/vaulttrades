@@ -2,6 +2,7 @@
 
 import Image from "next/image";
 import { useEffect, useMemo, useState } from "react";
+import type { FormEvent } from "react";
 
 type Chapter = { eyebrow: string; title: string; body: string; points: string[]; script: string };
 type WebsiteRequest = {
@@ -160,7 +161,7 @@ export default function PartnerPortalClient({ memberName, memberEmail, referralC
     setAnswer(match?.[1] ?? "I can help with the first onboarding module, your website setup, official referral links, commissions and referral follow-up. Try asking about one of those topics, or move to the matching section in your Partner Portal.");
   }
 
-  async function submitWebsiteRequest(event: React.FormEvent<HTMLFormElement>) {
+  async function submitWebsiteRequest(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setSubmitting(true);
     setWebsiteMessage("");
