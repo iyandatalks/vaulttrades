@@ -26,10 +26,10 @@ export async function POST(request: Request) {
 
       const admin = createAdminClient();
       const { data: profile, error: profileError } = await admin
-        .from("users").select("id,email,role").eq("auth_user_id", user.id).maybeSingle();
+        .from("users").select("id,email,role,referred_by").eq("auth_user_id", user.id).maybeSingle();
       if (profileError || !profile) return NextResponse.json({ error: "VaultTrades profile was not found." }, { status: 400 });
 
-      const referralCode = String(body.referralCode ?? "").trim().toUpperCase();
+      const referralCode = String(body.referralCode ?? profile.referred_by ?? "").trim().toUpperCase();
       let referrer: { id: string; referral_code: string } | null = null;
       if (referralCode) {
         if (!/^[A-Z0-9-]{4,32}$/.test(referralCode)) {
