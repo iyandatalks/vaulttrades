@@ -19,24 +19,27 @@ type Props = {
 const welcomeScript = "Welcome to VaultTrades. We are pleased to welcome you as a partner. Start here with Partner Welcome and Orientation. Partner Onboarding guides you through setting up your business, submitting the payment links allowed by your plan, joining the VaultTrades Community, growing your business and accessing your plan-based digital products. Learning and Support contains your personal referral centre, referral activity and leads, commission information, Master Reseller Rights and practical support guides. Work through the onboarding steps in order, and use the support guides whenever you need assistance.";
 
 
-type PartnerTopic = { id: string; number: string; label: string; group: string; subtopic: boolean };
-const topics: PartnerTopic[] = [
-  { id: "onboarding", number: "", label: "Partner Welcome & Orientation", group: "WELCOME", subtopic: false },
-  { id: "website", number: "01", label: "Set Up Your Business", group: "PARTNER ONBOARDING", subtopic: false },
-  { id: "payments", number: "02", label: "Submit Your Payment Links", group: "PARTNER ONBOARDING", subtopic: false },
-  { id: "community", number: "03", label: "Community Access", group: "PARTNER ONBOARDING", subtopic: false },
-  { id: "grow", number: "04", label: "Grow Your Business", group: "PARTNER ONBOARDING", subtopic: false },
-  { id: "digital", number: "05", label: "Access Your Digital Product", group: "PARTNER ONBOARDING", subtopic: false },
-  { id: "referrals", number: "06", label: "Referral Centre · Per Member", group: "LEARNING & SUPPORT", subtopic: false },
-  { id: "activity", number: "07", label: "Referral Activity & Leads", group: "LEARNING & SUPPORT", subtopic: false },
-  { id: "commission", number: "08", label: "Commission Information", group: "LEARNING & SUPPORT", subtopic: false },
-  { id: "rights", number: "09", label: "Master Reseller Rights", group: "LEARNING & SUPPORT", subtopic: false },
-  { id: "support", number: "10", label: "Partner Support & Resources", group: "LEARNING & SUPPORT", subtopic: false },
-  { id: "support-analyzer", number: "10.1", label: "How to use the Analyzer", group: "LEARNING & SUPPORT", subtopic: true },
-  { id: "support-broker", number: "10.2", label: "How to open a broker account", group: "LEARNING & SUPPORT", subtopic: true },
-  { id: "support-tradingview", number: "10.3", label: "How to use TradingView", group: "LEARNING & SUPPORT", subtopic: true },
-  { id: "support-metatrader", number: "10.4", label: "Download and use MetaTrader", group: "LEARNING & SUPPORT", subtopic: true }
+type PartnerTopic = { id: string; sectionId: string; number: string; label: string; group: string; subtopic: boolean; content?: string; isCustom?: boolean };
+type PartnerKnowledgeResource = { id: string; section_id: string; title: string; description: string | null; resource_kind: string; resource_url: string; plan_codes: string[]; created_at: string };
+const defaultTopics: PartnerTopic[] = [
+  { id: "onboarding", sectionId: "partner-welcome", number: "", label: "Partner Welcome & Orientation", group: "WELCOME", subtopic: false },
+  { id: "website", sectionId: "setup-business", number: "01", label: "Set Up Your Business", group: "PARTNER ONBOARDING", subtopic: false },
+  { id: "payments", sectionId: "payment-links", number: "02", label: "Submit Your Payment Links", group: "PARTNER ONBOARDING", subtopic: false },
+  { id: "community", sectionId: "community-access", number: "03", label: "Community Access", group: "PARTNER ONBOARDING", subtopic: false },
+  { id: "grow", sectionId: "grow-business", number: "04", label: "Grow Your Business", group: "PARTNER ONBOARDING", subtopic: false },
+  { id: "digital", sectionId: "digital-products", number: "05", label: "Access Your Digital Product", group: "PARTNER ONBOARDING", subtopic: false },
+  { id: "referrals", sectionId: "referral-centre", number: "06", label: "Referral Centre · Per Member", group: "LEARNING & SUPPORT", subtopic: false },
+  { id: "activity", sectionId: "referral-activity", number: "07", label: "Referral Activity & Leads", group: "LEARNING & SUPPORT", subtopic: false },
+  { id: "commission", sectionId: "commission-info", number: "08", label: "Commission Information", group: "LEARNING & SUPPORT", subtopic: false },
+  { id: "rights", sectionId: "master-reseller-rights", number: "09", label: "Master Reseller Rights", group: "LEARNING & SUPPORT", subtopic: false },
+  { id: "support", sectionId: "partner-support", number: "10", label: "Partner Support & Resources", group: "LEARNING & SUPPORT", subtopic: false },
+  { id: "support-analyzer", sectionId: "analyzer-guide", number: "10.1", label: "How to use the Analyzer", group: "LEARNING & SUPPORT", subtopic: true },
+  { id: "support-broker", sectionId: "broker-account", number: "10.2", label: "How to open a broker account", group: "LEARNING & SUPPORT", subtopic: true },
+  { id: "support-tradingview", sectionId: "tradingview-guide", number: "10.3", label: "How to use TradingView", group: "LEARNING & SUPPORT", subtopic: true },
+  { id: "support-metatrader", sectionId: "metatrader-guide", number: "10.4", label: "Download and use MetaTrader", group: "LEARNING & SUPPORT", subtopic: true }
 ];
+const partnerRenderIds: Record<string, string> = Object.fromEntries(defaultTopics.map(topic => [topic.sectionId, topic.id]));
+const partnerSequence: Record<string, string> = Object.fromEntries(defaultTopics.map(topic => [topic.sectionId, topic.number]));
 
 const femaleVoiceHint = /female|woman|samantha|victoria|zira|aria|jenny|sonia|hazel|serena|kendra|joanna|ivy|tessa|moira|fiona|kate|susan|sara|google.*female|microsoft.*(zira|aria|jenny)/i;
 
@@ -51,6 +54,8 @@ function chooseFemaleVoice(voices: SpeechSynthesisVoice[]) {
 
 export default function PartnerPortalClient({ memberName, memberEmail, referralCode, activePlan, websiteRequests, requestActionsAvailable }: Props) {
   const [activeTopic, setActiveTopic] = useState("onboarding");
+  const [topics, setTopics] = useState<PartnerTopic[]>(defaultTopics);
+  const [knowledgeResources, setKnowledgeResources] = useState<PartnerKnowledgeResource[]>([]);
   const [voices, setVoices] = useState<SpeechSynthesisVoice[]>([]);
   const [speaking, setSpeaking] = useState(false);
   const [voiceMessage, setVoiceMessage] = useState("");
@@ -82,6 +87,31 @@ export default function PartnerPortalClient({ memberName, memberEmail, referralC
   const [websiteMessage, setWebsiteMessage] = useState("");
   const allowedPaymentProducts = activePlan === "vortex" ? ["nexus", "nexus_plus", "vortex"] : activePlan === "nexus_plus" ? ["nexus", "nexus_plus"] : activePlan === "nexus" ? ["nexus"] : [];
   const planLabel = activePlan === "vortex" ? "Plan 3 · Vortex" : activePlan === "nexus_plus" ? "Plan 2 · Nexus Plus" : activePlan === "nexus" ? "Plan 1 · Nexus" : "No active membership plan detected";
+
+  useEffect(() => {
+    let cancelled = false;
+    fetch("/api/member-portal/content", { cache: "no-store" })
+      .then(response => response.ok ? response.json() : Promise.reject(new Error("Partner Knowledge Base unavailable")))
+      .then(data => {
+        if (cancelled || !Array.isArray(data.sections)) return;
+        const published = data.sections.filter((section: any) => section.id !== "admin" && section.isPublished !== false);
+        const mapped: PartnerTopic[] = published.map((section: any) => ({
+          id: partnerRenderIds[section.id] ?? section.id,
+          sectionId: section.id,
+          number: partnerSequence[section.id] ?? String(section.sortOrder ?? 0).padStart(2, "0"),
+          label: String(section.label ?? "Untitled topic").replace(/\s*·\s*PER PLAN$/i, ""),
+          group: String(section.group ?? "LEARNING & SUPPORT"),
+          subtopic: ["analyzer-guide", "broker-account", "tradingview-guide", "metatrader-guide"].includes(section.id),
+          content: typeof section.content === "string" ? section.content : "",
+          isCustom: section.isCustom === true,
+        }));
+        setTopics(mapped);
+        setKnowledgeResources(Array.isArray(data.resources) ? data.resources : []);
+        setActiveTopic(current => mapped.some(topic => topic.id === current) ? current : (mapped[0]?.id ?? current));
+      })
+      .catch(() => undefined);
+    return () => { cancelled = true; };
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
@@ -409,8 +439,10 @@ export default function PartnerPortalClient({ memberName, memberEmail, referralC
           <ol><li>Open the official download page and choose the version for your computer or mobile device.</li><li>Install the application and open it.</li><li>Use the platform's broker search or account-opening option to locate your broker and the correct server.</li><li>Choose an existing account login and enter the account number, password and server supplied by your broker.</li><li>Start with a demo account. Learn how to open a chart, change its timeframe, add an instrument to Market Watch and review open positions.</li><li>Before placing a live order, check the instrument, order volume, stop-loss, take-profit and current spread.</li></ol>
           <p className="pt-note">Never share your broker password with another person. MetaTrader is separate from VaultTrades and your broker controls account access, execution and withdrawals.</p>
         </div>;
-      default:
-        return null;
+      default: {
+        const topic = topics.find(item => item.id === activeTopic);
+        return topic ? <div className="pt-card"><span className="pt-kicker">PARTNER KNOWLEDGE BASE</span><h1>{topic.label}</h1><p className="pt-lead" style={{ whiteSpace: "pre-wrap" }}>{topic.content || "Learning material will be published here by VaultTrades."}</p></div> : null;
+      }
     }
   }
 
@@ -496,8 +528,12 @@ export default function PartnerPortalClient({ memberName, memberEmail, referralC
     <div className="pt-wrap">
       <header className="pt-header"><div><div className="pt-brand">VAULTTRADES · PARTNER PORTAL</div><h1>Welcome, {memberName || "Partner"}.</h1><p>{memberEmail} · Your partner learning and business workspace</p></div><a href="/profile">Back to My Profile →</a></header>
       <div className="pt-layout">
-        <nav className="pt-nav" aria-label="Partner portal topics">{topics.map((topic, index) => <div key={topic.id}>{(index === 0 || topics[index - 1].group !== topic.group) && <h2>{topic.group}</h2>}<button type="button" className={`${activeTopic === topic.id ? "active" : ""} ${topic.subtopic ? "pt-subtopic" : ""}`} onClick={() => setActiveTopic(topic.id)}>{topic.number && <span>{topic.number}</span>}{topic.label}{(topic.id === "payments" || topic.id === "digital") && <em>PER PLAN</em>}</button></div>)}</nav>
-        <section>{renderTopic()}</section>
+        <nav className="pt-nav" aria-label="Partner portal topics">{topics.map((topic, index) => <div key={topic.id}>{(index === 0 || topics[index - 1].group !== topic.group) && <h2>{topic.group}</h2>}<button type="button" className={`${activeTopic === topic.id ? "active" : ""} ${topic.subtopic ? "pt-subtopic" : ""}`} onClick={() => setActiveTopic(topic.id)}>{topic.number && <span>{topic.number}</span>}{topic.label}{(topic.sectionId === "payment-links" || topic.sectionId === "digital-products") && <em>PER PLAN</em>}</button></div>)}</nav>
+        <section>
+          {renderTopic()}
+          {topics.find(topic => topic.id === activeTopic)?.content?.trim() && !topics.find(topic => topic.id === activeTopic)?.isCustom && <div className="pt-card"><span className="pt-kicker">ADMINISTRATOR-PUBLISHED GUIDE</span><h2>{topics.find(topic => topic.id === activeTopic)?.label}</h2><p className="pt-lead" style={{ whiteSpace: "pre-wrap" }}>{topics.find(topic => topic.id === activeTopic)?.content}</p></div>}
+          {(() => { const sectionId = topics.find(topic => topic.id === activeTopic)?.sectionId; const items = knowledgeResources.filter(resource => resource.section_id === sectionId); return items.length ? <div className="pt-card"><span className="pt-kicker">PUBLISHED TOPIC RESOURCES</span><h2>Links & supporting material</h2><div className="pt-support-links">{items.map(resource => <a key={resource.id} href={resource.resource_url} target="_blank" rel="noreferrer">{resource.title} ↗<small>{resource.resource_kind}{resource.description ? " · " + resource.description : ""}</small></a>)}</div></div> : null; })()}
+        </section>
       </div>
       <footer className="pt-footer-links"><h2>Your partner referral links</h2><div>{referralLinks.map(link => <a key={link.label} href={link.url} target="_blank" rel="noreferrer">{link.label}<small>{link.detail}</small></a>)}</div></footer>
     </div>
