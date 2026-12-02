@@ -154,8 +154,9 @@ export default function MemberPortalClient({
     return true;
   };
   const partnerLearningSections = new Set(["welcome", "community", "trading-room", "mentorship", "scaling", "business", "referrals", "business-leads", "website", "paypal-setup", "resources", "tools", "risk", "faq", "notifications"]);
+  const retiredAutomationSectionIds = new Set(["broker", "mt5", "licensing", "generation", "download", "before-install", "installation", "understanding", "ea-settings", "broker-detection", "signals", "execution", "timeframes", "nexus-plus", "vortex-manual", "vortex-install", "troubleshooting", "vps", "daily"]);
   const visibleSections = [...knowledgeSections].filter(item =>
-    (isAdmin || item.id !== "admin") && (isAdmin || item.isPublished !== false) &&
+    (isAdmin || item.id !== "admin") && !retiredAutomationSectionIds.has(item.id) && (isAdmin || item.isPublished !== false) &&
     (!partnerAccessOnly || partnerLearningSections.has(item.id) || item.isCustom === true) &&
     (partnerAccessOnly || planEligibleSection(item.id))
   ).sort((a,b) => a.sortOrder - b.sortOrder || a.id.localeCompare(b.id));
@@ -163,7 +164,7 @@ export default function MemberPortalClient({
     const result: { group: string; items: KnowledgeSection[] }[] = [];
     const query = topicSearch.trim().toLowerCase();
     for (const item of [...knowledgeSections].filter(item =>
-      (isAdmin || item.id !== "admin") && (isAdmin || item.isPublished !== false) &&
+      (isAdmin || item.id !== "admin") && !retiredAutomationSectionIds.has(item.id) && (isAdmin || item.isPublished !== false) &&
       (!partnerAccessOnly || partnerLearningSections.has(item.id) || item.isCustom === true) &&
       (partnerAccessOnly || planEligibleSection(item.id))
     ).sort((a,b) => a.sortOrder - b.sortOrder || a.id.localeCompare(b.id))) {
@@ -272,24 +273,20 @@ export default function MemberPortalClient({
         return <>
           <Eyebrow>YOUR MEMBER WORKSPACE</Eyebrow>
           <h1>Welcome to VaultTrades.</h1>
-          <p className="vt-member-lead">This is your central guide to getting started, activating your personalised EA, learning how to use your membership and building your VaultTrades business.</p>
+          <p className="vt-member-lead">Your membership gives you access to VaultTrades digital products according to your active plan. Use the Analyzer to review market conditions and make your own trading decisions. Your plan also determines access to the Trading Journal and Risk Management tools.</p>
           <div className="vt-member-highlight">
             <strong>Your membership</strong>
             <span>{accessLabel || planNames[plan]}{isAdmin ? " · Administrator access" : ""}</span>
             <small>{memberEmail}</small>
           </div>
-          <h2>Follow the process in order</h2>
+          <h2>Start here</h2>
           <ol className="vt-member-steps">
-            <li><strong>Join the community.</strong> This is where member announcements, support information and Google Meet updates are shared.</li>
-            <li><strong>Open your broker account.</strong> Use the VaultTrades XM registration link when it is published in this section.</li>
-            <li><strong>Open your MT5 trading account.</strong> You will need its account number for personalised licensing.</li>
-            <li><strong>Submit your MT5 number.</strong> VaultTrades uses it to prepare your licensed EA.</li>
-            <li><strong>Wait for licensing.</strong> Allow 24–48 hours after the correct MT5 number has been received.</li>
-            <li><strong>Download and install your EA.</strong> Follow the product-specific installation guide.</li>
-            <li><strong>Set up your VPS.</strong> A compatible VPS is compulsory for the VaultTrades EA automation route.</li>
-            <li><strong>Learn and build.</strong> Use the community, optional mentorship and your referral resources.</li>
+            <li><strong>Open the Analyzer.</strong> Use only the strategies included with your active plan.</li>
+            <li><strong>Review your plan tools.</strong> Plan 2 includes the Trading Journal. Plan 3 also includes Risk Management and Calculate Lot Size.</li>
+            <li><strong>Set up your trading business.</strong> Review the broker and trading information relevant to your own account and location.</li>
+            <li><strong>Build your knowledge.</strong> Use the learning resources, community and support topics available in this Knowledge Base.</li>
           </ol>
-          <p className="vt-member-note">Use the left-hand topics in order. Supporting materials are added as named links to approved cloud-hosted resources, rather than uploading large files into the website.</p>
+          <p className="vt-member-note">VaultTrades provides analysis and planning tools. You remain responsible for your own trading decisions, order placement and risk.</p>
         </>;
       case "admin":
         return isAdmin ? <><div className="vt-member-highlight"><strong>Administrative access controls</strong><span>Manage Community approvals, Partners Portal manual overrides, and partner registration when automated processing needs correction.</span><a className="vt-member-button" href="/admin/access-management">Open Access & Partner Management ↗</a></div><KnowledgeBaseStructureAdmin sections={knowledgeSections} onSaved={setKnowledgeSections} /><MemberPortalAdminPanel /></> : <><h1>Not available.</h1></>;
@@ -579,22 +576,23 @@ export default function MemberPortalClient({
         </>;
       case "business":
         return <>
-          <Eyebrow>YOUR VAULTTRADES BUSINESS</Eyebrow><h1>Understand the reseller programme.</h1>
-          <p className="vt-member-lead">This learning path helps you understand the membership packages, explain the value accurately and introduce the programme responsibly to people who may benefit from it.</p>
-          <h2>Know what you are explaining</h2>
-          <ol><li>Understand the differences between VaultTrades Nexus, Nexus Plus and Vortex.</li><li>Explain the included products, tools, learning resources and plan-specific entitlements accurately.</li><li>Explain that broker funding, VPS hosting and any separately priced services are distinct from the membership fee.</li><li>Ask about the person's needs rather than automatically recommending the highest-priced plan.</li><li>Never promise profits, guaranteed trades, account approval or guaranteed commissions.</li></ol>
-          <h2>Membership options at a glance</h2>
-          <div className="vt-member-table-wrap"><table className="vt-member-table"><thead><tr><th>Membership</th><th>Once-off fee</th><th>Included learning and tools</th></tr></thead><tbody>
-            <tr><td><strong>VaultTrades Nexus</strong></td><td>$150 package</td><td>$120 eligible MRR component + $30 once-off EA setup; Basics of Trading onboarding resources.</td></tr>
-            <tr><td><strong>VaultTrades Nexus Plus</strong></td><td>$250 package</td><td>$200 eligible MRR component + $50 once-off EA setup; optional Analyzer and required tools subscriptions remain separate.</td></tr>
-            <tr><td><strong>VaultTrades Vortex</strong></td><td>$550 package</td><td>$440 eligible MRR component + $110 once-off EA setup; optional Analyzer and required tools subscriptions remain separate.</td></tr>
+          <Eyebrow>YOUR VAULTTRADES BUSINESS</Eyebrow><h1>Understand the Master Reseller programme.</h1>
+          <p className="vt-member-lead">Master Reseller is a product-resale business. You may promote all three VaultTrades digital product plans. Your active membership determines the maximum commission you are eligible to receive on each completed qualifying sale.</p>
+          <h2>100% commission eligibility by your plan</h2>
+          <div className="vt-member-table-wrap"><table className="vt-member-table"><thead><tr><th>Your active plan</th><th>Nexus · $120</th><th>Nexus Plus · $220</th><th>Vortex · $520</th></tr></thead><tbody>
+            <tr><td><strong>Plan 1 · Nexus</strong></td><td>$120</td><td>$120</td><td>$120</td></tr>
+            <tr><td><strong>Plan 2 · Nexus Plus</strong></td><td>$120</td><td>$220</td><td>$220</td></tr>
+            <tr><td><strong>Plan 3 · Vortex</strong></td><td>$120</td><td>$220</td><td>$520</td></tr>
           </tbody></table></div>
-          <p className="vt-member-note">Personal website setup is a separate required reseller-programme setup charge of $39 once-off. A personalised custom domain is optional and any domain purchase or additional connection charge is separate. Confirm the final checkout breakdown before paying.</p>
-          <h2>Keep the two programmes separate</h2>
-          <ul><li><strong>Existing Referral Programme:</strong> the current referral arrangement for eligible VaultTrades products. Its existing attribution and commission rules remain separate.</li><li><strong>Reseller Programme:</strong> the membership-sales pathway being introduced through this opportunity. The reseller receives 100% commission on the eligible MRR component of qualifying membership sales. The 20% EA setup component is paid separately to VaultTrades.</li><li><strong>No downline:</strong> the working reseller model does not include multi-level or network commissions.</li></ul>
-          <h2>How to introduce a membership</h2>
-          <ol><li>Share the official opportunity information.</li><li>Let the person review the plan comparison and included resources.</li><li>Answer questions using the approved product descriptions and terms.</li><li>Direct them to the official checkout so the order and referrer can be attributed.</li><li>Follow up respectfully and allow them to decide without pressure.</li></ol>
-          <p className="vt-member-note">The 100% reseller commission applies only to the eligible MRR component. EA setup, annual licence renewal, website setup and separate monthly subscriptions are not part of the MRR commission.</p>
+          <p className="vt-member-note"><strong>Your commission is capped at your own plan value.</strong> A Plan 1 reseller who refers a Vortex customer is eligible for $120; a Plan 2 reseller is eligible for $220; a Plan 3 reseller is eligible for $520. Commission is earned only after a qualifying sale is completed and verified. There is no automatic monthly income or guaranteed payout.</p>
+          <h2>What your business includes</h2>
+          <ul><li>Access to the VaultTrades digital products included with your own plan.</li><li>A partner website setup, with the option to use a VaultTrades web address or your own custom domain.</li><li>Plan-eligible PayPal payment links for direct sales.</li><li>Personal referral links for customers who want VaultTrades products but do not wish to become Master Resellers.</li></ul>
+          <h2>How customers pay</h2>
+          <p>You may submit payment links only for plans at or below your own membership level. You may still refer customers to all three plans. For a higher plan, send the customer to the official VaultTrades checkout using your personal referral attribution. VaultTrades processes that order and your commission remains capped at your plan eligibility.</p>
+          <p>Eligible commission is paid to your registered bank account after the sale and referral attribution have been verified. Standard referrals are separate and follow the terms shown for the relevant product or referral programme.</p>
+          <h2>Build your business responsibly</h2>
+          <ol><li>Explain the three plans and their actual digital product entitlements.</li><li>Help each customer choose the plan that suits their needs.</li><li>Use the correct plan payment link or official VaultTrades referral checkout.</li><li>Follow up respectfully and keep your customer communication accurate.</li></ol>
+          <p className="vt-member-note">No commission is paid for recruitment alone, link clicks or registrations without a qualifying purchase. Refunds, reversals, duplicate or fraudulent transactions may be excluded or reversed. No sales volume or income is promised.</p>
           <a className="vt-member-button" href="/plans">Review the membership plans</a>
         </>;
       case "referrals":
@@ -608,11 +606,11 @@ export default function MemberPortalClient({
         </>;
       case "website":
         return <>
-          <Eyebrow>REQUIRED RESELLER SETUP</Eyebrow><h1>Set up your personal website.</h1>
-          <p className="vt-member-lead">Your reseller website and PayPal payment setup are one connected onboarding task. The website can be prepared, but it cannot accept customer orders until your PayPal account and the correct product payment links are configured. The website setup fee is $39 once-off and is separate from your selected membership fee.</p>
-          <div className="vt-member-highlight"><strong>Complete both setup topics together</strong><span>1. Submit your website preferences. 2. Configure your PayPal account and create the Nexus, Nexus Plus and Vortex payment links. 3. Connect and test the correct links on your reseller website before launch.</span><small>Open the next topic directly: <button type="button" className="vt-member-inline-link" onClick={() => setActive("paypal-setup")}>PayPal Setup & Payment Links →</button></small></div>
+          <Eyebrow>PARTNER BUSINESS SETUP</Eyebrow><h1>Set up your partner website.</h1>
+          <p className="vt-member-lead">Your partner website is prepared by VaultTrades. Choose an approved VaultTrades web address or submit a custom domain that you own. VaultTrades manages the website hosting, application, editing and checkout.</p>
+          <div className="vt-member-highlight"><strong>Website setup</strong><span>Submit your website name preferences, business story, profile photograph and WhatsApp business contact. Your payment links are submitted separately and enabled according to your active plan.</span></div>
           <h2>Choose how your website will be addressed</h2><ul><li><strong>Standard VaultTrades address:</strong> use an approved VaultTrades subdomain such as yourname.vaulttradesve.com.</li><li><strong>Your own personalised domain (optional):</strong> you may purchase and use a domain that you own, such as yourname.com. Once you have the domain, submit its details to VaultTrades so the team can review and connect it.</li></ul>
-          <div className="vt-member-highlight"><strong>Required website setup</strong><span>$39 once-off</span><small>A personalised domain is optional. Domain purchase and any applicable connection fee are separate and will be confirmed before work begins.</small></div>
+          
           <h2>Submit your website preferences</h2>
           <form className="vt-member-form" onSubmit={submitWebsiteRequest}>
             <label>Website option
@@ -638,32 +636,24 @@ export default function MemberPortalClient({
             <div><strong>{request.domain_preference === "vaulttrades_subdomain" ? "VaultTrades subdomain" : "Custom domain"}</strong><small>{request.assigned_domain || request.custom_domain || [request.preferred_name_1, request.preferred_name_2, request.preferred_name_3].filter(Boolean).join(" · ")}</small></div>
             <span className={"vt-member-request-status " + request.status}>{request.status.replace("_", " ")}</span>
             {request.admin_notes && <p className="vt-member-note">{request.admin_notes}</p>}
-          </div>)}</div> : <p className="vt-member-note">No website setup request has been submitted yet. Website setup is a required part of reseller onboarding.</p>}
-          <p className="vt-member-note">If you want to use your own personalised domain, purchase and register it in your own name first, then submit the exact domain details here. VaultTrades will confirm the connection requirements and any applicable fee before linking it.</p>
+          </div>)}</div> : <p className="vt-member-note">No website setup request has been submitted yet.</p>}
+          <p className="vt-member-note">You retain ownership of your custom domain. VaultTrades will ask you to verify ownership before connecting it to the VaultTrades-managed website. Hosting, website editing, application and checkout remain managed by VaultTrades.</p>
         </>;
       case "paypal-setup":
         return <>
-          <Eyebrow>RESELLER PAYMENT OPERATIONS</Eyebrow><h1>PayPal setup.</h1>
-          <p className="vt-member-lead">This is a priority setup task that must be completed alongside your reseller website. Your website must have the correct PayPal payment links connected before it is ready to accept customer orders.</p>
-          <div className="vt-member-highlight"><strong>Your reseller payment destination</strong><span>Customers pay the eligible MRR component directly to your own PayPal account.</span><small>VaultTrades does not collect or webhook-verify your reseller MRR payment. You must independently check your PayPal account and confirm the payment through the reseller payment dashboard.</small></div>
-          <h2>What this guide will cover</h2>
-          <ol>
-            <li>Preparing and securing your PayPal account for receiving customer payments.</li>
-            <li>Creating the correct payment links for Nexus ($120), Nexus Plus ($200) and Vortex ($440).</li>
-            <li>Keeping each payment link associated with the correct product and reseller subdomain.</li>
-            <li>Checking PayPal activity and confirming that funds have actually cleared.</li>
-            <li>Reviewing a customer's purchase declaration and confirming or rejecting it in the VaultTrades reseller payment area.</li>
-            <li>Handling refunds, disputes, duplicate payments and payment discrepancies.</li>
-          </ol>
-          <h2>How payment confirmation works</h2>
+          <Eyebrow>PLAN-BASED PAYMENT LINKS</Eyebrow><h1>Submit your payment links.</h1>
+          <p className="vt-member-lead">Your active membership controls which PayPal payment links you may submit. The Partner Portal shows the eligible products and disables links for plans above your membership level.</p>
+          <h2>Payment link rules</h2>
           <ul>
-            <li><strong>Reseller MRR payment:</strong> paid directly to you. You verify it in your own PayPal account and then confirm the declaration in VaultTrades.</li>
-            <li><strong>VaultTrades EA setup and website setup:</strong> paid to VaultTrades using VaultTrades PayPal links. These payments are verified by the VaultTrades PayPal webhook.</li>
+            <li>Plan 1 may submit a Nexus payment link.</li>
+            <li>Plan 2 may submit Nexus and Nexus Plus payment links.</li>
+            <li>Plan 3 may submit Nexus, Nexus Plus and Vortex payment links.</li>
+            <li>Use a separate, correct payment link for each eligible product.</li>
+            <li>You may refer customers to any plan. For a plan above your own, use the official VaultTrades checkout with your personal referral attribution.</li>
           </ul>
-          <div className="vt-member-pending"><strong>Reseller payment links are not available yet.</strong><span>Your individual links will be connected after your VaultTrades reseller subdomain has been created. Do not substitute VaultTrades' EA or website setup links for your own MRR payment links.</span></div>
-          <h2>Open your payment declarations</h2>
-          <a className="vt-member-button" href="/member-portal/reseller-payments">Open reseller payment verification</a>
-          <p className="vt-member-note">Detailed PayPal account setup and payment-link instructions will be added to this topic as the reseller onboarding material is completed. Never share your PayPal password, one-time code or account recovery details with anyone.</p>
+          <p className="vt-member-note">Do not use a lower-plan link to collect a higher-plan payment or change the amount on a payment link. Higher-plan orders are processed by VaultTrades, with your commission capped at your own plan eligibility.</p>
+          <a className="vt-member-button" href="/member-portal">Open the Partner Portal to submit your eligible payment links</a>
+          <p className="vt-member-note">Never share your PayPal password, one-time code or account recovery details with anyone.</p>
         </>;
       case "tools":
         return <>
@@ -678,28 +668,26 @@ export default function MemberPortalClient({
             <Tool title="Analyzer" description={plan === "nexus" ? "Plan 1 · Nexus strategy only." : plan === "nexus_plus" ? "Plan 2 · Nexus and Nexus Plus strategies." : "Plan 3 · All available Analyzer strategies."} href="/analyzer" unlocked={hasAnalyzerAccess} lockedLabel="Locked · active membership required" />
             <Tool title="Trading Journal" description="Included from Plan 2 onwards." href="/journal" unlocked={hasJournalAccess} lockedLabel="Locked · included with Plan 2 and Plan 3" />
             <Tool title="Risk Management · Calculate Lot Size" description="Included with Plan 3. Calculate position size from account risk and stop-loss distance." href="/risk-manager" unlocked={hasRiskManagerAccess} lockedLabel="Locked · included with Plan 3" />
-            <Tool title="AI Coaching" description="Separate Journal + Core Tools subscription." href="/ai-coach" unlocked={hasJournalToolsAccess} lockedLabel="Locked · separate subscription" />
-            <Tool title="Funded Account Wealth Builder" description="Separate Journal + Core Tools subscription." href="/funded-account-wealth-builder" unlocked={hasJournalToolsAccess} lockedLabel="Locked · separate subscription" />
           </div>
-          <div className="vt-member-highlight"><strong>Your current plan: {plan === "nexus" ? "Plan 1 · Nexus" : plan === "nexus_plus" ? "Plan 2 · Nexus Plus" : "Plan 3 · Vortex"}</strong><span>Analyzer strategy access, Journal access and Risk Management access are controlled by the active membership entitlement. AI Coaching and Funded Account Wealth Builder remain separate subscription services.</span></div>
+          <div className="vt-member-highlight"><strong>Your current plan: {plan === "nexus" ? "Plan 1 · Nexus" : plan === "nexus_plus" ? "Plan 2 · Nexus Plus" : "Plan 3 · Vortex"}</strong><span>Analyzer strategy access, Journal access and Risk Management access are controlled by the active membership entitlement. </span></div>
           <p className="vt-member-note">A locked item remains visible so you can see the available product range, but it cannot be opened until the relevant entitlement is active.</p>
         </>;
       case "risk":
         return <>
-          <Eyebrow>IMPORTANT INFORMATION</Eyebrow><h1>Risk management and responsibility.</h1>
-          <ul><li>Trading leveraged financial products involves substantial risk and may result in losses.</li><li>Past performance and backtest results do not guarantee future results.</li><li>Automated trading can experience slippage, gaps, spread changes, connection failures and broker execution restrictions.</li><li>A VPS can reduce dependence on your local device but cannot guarantee uninterrupted operation.</li><li>Always understand the EA's settings, stop-loss, take-profit and account exposure.</li><li>Never risk money you cannot afford to lose. Consider testing on a demo account before using live funds.</li><li>VaultTrades is not your broker and does not control broker execution, account conditions or withdrawals.</li></ul>
+          <Eyebrow>IMPORTANT INFORMATION</Eyebrow><h1>Trading risk and responsibility.</h1>
+          <ul><li>Trading leveraged financial products involves substantial risk and may result in losses.</li><li>Past performance and backtest results do not guarantee future results.</li><li>Market analysis is informational and does not guarantee a particular outcome.</li><li>Use the Risk Management tools, where included in your plan, to assess position size and potential exposure before placing a trade.</li><li>Always check your broker's contract specifications, spreads, execution conditions and trading hours.</li><li>Never risk money you cannot afford to lose. Consider practising on a demo account before using live funds.</li><li>VaultTrades is not your broker and does not control broker execution, account conditions or withdrawals.</li></ul>
         </>;
       case "faq":
         return <>
           <Eyebrow>HELP CENTRE</Eyebrow><h1>Frequently asked questions.</h1>
           <div className="vt-member-faq">
-            <details><summary>Is the EA a ready-made download?</summary><p>No. The EA is generated for the MT5 account number submitted by the member. The expected preparation period is 24–48 hours after the correct number is received.</p></details>
-            <details><summary>Do I submit my broker password?</summary><p>No. Submit only the MT5 account number requested for licensing. Never share your trading password or one-time security codes.</p></details>
-            <details><summary>Do I have to use a VPS?</summary><p>Yes. A compatible VPS is compulsory for the VaultTrades EA automation route. The VPS hosts the MT5 terminal remotely, but cannot guarantee uninterrupted service or trading results.</p></details>
-            <details><summary>Will the EA trade every day?</summary><p>No. The EA only acts when its strategy conditions and execution requirements are met. There is no guaranteed daily trade or profit.</p></details>
-            <details><summary>Do I have to attend the trading room or mentorship?</summary><p>No. Both are optional learning opportunities.</p></details>
-            <details><summary>Is the personal website compulsory?</summary><p>Yes. Personal website setup is required for the reseller programme and costs $39 once-off, in addition to the membership fee. Using your own personalised domain is optional.</p></details>
-            <details><summary>Can I refer all three plans?</summary><p>Members may personally introduce any of the three plans, subject to the final reseller terms. Qualifying sales and commissions are not guaranteed.</p></details>
+            <details><summary>Do all members receive access to every strategy?</summary><p>No. There is one Analyzer, and the strategies available inside it depend on your active membership: Plan 1 includes Nexus; Plan 2 includes Nexus and Nexus Plus; Plan 3 includes all available strategies.</p></details>
+            <details><summary>Which plan includes the Trading Journal?</summary><p>The Trading Journal is included with Plan 2 and Plan 3.</p></details>
+            <details><summary>Which plan includes Calculate Lot Size?</summary><p>Risk Management and Calculate Lot Size are included with Plan 3.</p></details>
+            <details><summary>Can I refer customers to a plan above my own?</summary><p>Yes. You may refer customers to all three plans. If the customer chooses a plan above your own, use the official VaultTrades checkout with your referral attribution. Your commission remains capped at your own plan eligibility.</p></details>
+            <details><summary>Do I earn commission every month automatically?</summary><p>No. Commission is earned only when an eligible purchase is completed and verified. There is no guaranteed monthly income or automatic recurring payment.</p></details>
+            <details><summary>Can I use my own website domain?</summary><p>Yes. You may submit a custom domain that you own. VaultTrades verifies ownership and manages the website hosting, application, editing and checkout.</p></details>
+            <details><summary>Do I have to become a Master Reseller to refer VaultTrades?</summary><p>No. You can share standard referral links with people who want to purchase or learn about VaultTrades products without becoming Master Resellers. Standard referral terms are separate.</p></details>
           </div>
         </>;
       default:
@@ -710,8 +698,8 @@ export default function MemberPortalClient({
   return (
     <main className="vt-member-shell">
       <header className="vt-member-header">
-        <div><span className="vt-member-kicker">VAULTTRADES MEMBER WORKSPACE</span><h1>Welcome, {memberName || "Member"}.</h1><p>Your VaultTrades Knowledge Base · onboarding, access, licensing, learning and business resources.</p></div>
-        <div className="vt-member-header-actions">{isAdmin && <Link href="/member-portal?section=admin" className="vt-member-outline">Manage Knowledge Base</Link>}<span className="vt-member-plan">{accessLabel || planNames[plan]}</span><Link href="/member-portal/reseller-onboarding" className="vt-member-outline">Reseller onboarding</Link><Link href="/member-portal/reseller-payments" className="vt-member-outline">Payment verification</Link><Link href="/profile" className="vt-member-outline">My profile</Link></div>
+        <div><span className="vt-member-kicker">VAULTTRADES MEMBER WORKSPACE</span><h1>Welcome, {memberName || "Member"}.</h1><p>Your VaultTrades Knowledge Base · digital products, learning and business resources.</p></div>
+        <div className="vt-member-header-actions">{isAdmin && <Link href="/member-portal?section=admin" className="vt-member-outline">Manage Knowledge Base</Link>}<span className="vt-member-plan">{accessLabel || planNames[plan]}</span><Link href="/profile" className="vt-member-outline">My profile</Link></div>
       </header>
       <div className="vt-member-layout">
         <aside className="vt-member-sidebar" aria-label="Knowledge Base topics">
