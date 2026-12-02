@@ -10,6 +10,15 @@ export async function POST(request: Request) {
 
     const body = await request.json().catch(() => ({}));
     const referralCode = String(body?.referralCode || "").trim().toUpperCase().slice(0, 64);
+    const displayName = String(body?.displayName || "").trim().slice(0, 60);
+    const username = String(body?.username || "").trim();
+    const avatarUrl = String(body?.avatarUrl || "").trim().slice(0, 1000);
+    if (displayName.length < 2 || !/^[A-Za-z0-9_]{3,24}$/.test(username)) {
+      return NextResponse.json({ error: "Choose a display name and a username containing 3–24 letters, numbers or underscores." }, { status: 400 });
+    }
+    if (avatarUrl && !avatarUrl.startsWith("https://wxuktucmkslweyunbzwe.supabase.co/storage/v1/object/public/partner-website-media/community-avatars/")) {
+      return NextResponse.json({ error: "The profile photo URL is invalid." }, { status: 400 });
+    }
     const admin = createAdminClient();
     const { data: profile, error: profileError } = await admin
       .from("users").select("id,email,referred_by").eq("auth_user_id", user.id).maybeSingle();
@@ -36,6 +45,15 @@ export async function POST(request: Request) {
       }
     }
 
+    const { data: nameTaken } = await admin.from("community_member_names").select("auth_user_id").ilike("username", username).neq("auth_user_id", user.id).maybeSingle();
+    if (nameTaken) return NextResponse.json({ error: "That username is already in use. Please choose another." }, { status: 409 });
+    const { data: displayNameTaken } = await admin.from("community_member_names").select("auth_user_id").ilike("display_name", displayName).neq("auth_user_id", user.id).maybeSingle();
+    if (displayNameTaken) return NextResponse.json({ error: "That display name is already in use. Please choose another." }, { status: 409 });
+    const { data: pendingDisplayNameTaken } = await admin.from("community_join_intents").select("id").ilike("display_name", displayName).eq("status", "pending").neq("auth_user_id", user.id).limit(1).maybeSingle();
+    if (pendingDisplayNameTaken) return NextResponse.json({ error: "That display name is already reserved by another pending Community application." }, { status: 409 });
+    const { data: pendingNameTaken } = await admin.from("community_join_intents").select("id").ilike("username", username).eq("status", "pending").neq("auth_user_id", user.id).limit(1).maybeSingle();
+    if (pendingNameTaken) return NextResponse.json({ error: "That username is already reserved by another pending Community application." }, { status: 409 });
+
     const { data: existing } = await admin.from("community_join_intents")
       .select("id").eq("user_id", profile.id).eq("status", "pending")
       .order("created_at", { ascending: false }).limit(1).maybeSingle();
@@ -46,6 +64,9 @@ export async function POST(request: Request) {
       email: String(profile.email).trim().toLowerCase(),
       referral_code: referrerUserId ? attributionCode : null,
       referrer_user_id: referrerUserId,
+      display_name: displayName,
+      username,
+      avatar_url: avatarUrl || null,
       amount: 10,
       currency: "USD",
       status: "pending",

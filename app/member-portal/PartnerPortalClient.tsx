@@ -16,7 +16,7 @@ type Props = {
   websiteRequests: WebsiteRequest[]; requestActionsAvailable: boolean;
 };
 
-const welcomeScript = "Welcome to VaultTrades. We are pleased to welcome you as a partner. Start here with Partner Welcome and Orientation. Partner Onboarding then guides you through setting up your business, submitting the payment links allowed by your plan, joining the VaultTrades Community, accessing your plan-based digital products and growing your business. Learning and Support contains your personal referral centre, referral activity and leads, commission information, Master Reseller Rights and practical support guides. Work through the onboarding steps in order, and use the support guides whenever you need assistance.";
+const welcomeScript = "Welcome to VaultTrades. We are pleased to welcome you as a partner. Start here with Partner Welcome and Orientation. Partner Onboarding guides you through setting up your business, submitting the payment links allowed by your plan, joining the VaultTrades Community, growing your business and accessing your plan-based digital products. Learning and Support contains your personal referral centre, referral activity and leads, commission information, Master Reseller Rights and practical support guides. Work through the onboarding steps in order, and use the support guides whenever you need assistance.";
 
 
 type PartnerTopic = { id: string; number: string; label: string; group: string; subtopic: boolean };
@@ -24,9 +24,9 @@ const topics: PartnerTopic[] = [
   { id: "onboarding", number: "", label: "Partner Welcome & Orientation", group: "WELCOME", subtopic: false },
   { id: "website", number: "01", label: "Set Up Your Business", group: "PARTNER ONBOARDING", subtopic: false },
   { id: "payments", number: "02", label: "Submit Your Payment Links", group: "PARTNER ONBOARDING", subtopic: false },
-  { id: "community", number: "03", label: "Access to Community", group: "PARTNER ONBOARDING", subtopic: false },
-  { id: "digital", number: "04", label: "Access Your Digital Product", group: "PARTNER ONBOARDING", subtopic: false },
-  { id: "grow", number: "05", label: "Grow Your Business", group: "PARTNER ONBOARDING", subtopic: false },
+  { id: "community", number: "03", label: "Community Access", group: "PARTNER ONBOARDING", subtopic: false },
+  { id: "grow", number: "04", label: "Grow Your Business", group: "PARTNER ONBOARDING", subtopic: false },
+  { id: "digital", number: "05", label: "Access Your Digital Product", group: "PARTNER ONBOARDING", subtopic: false },
   { id: "referrals", number: "06", label: "Referral Centre · Per Member", group: "LEARNING & SUPPORT", subtopic: false },
   { id: "activity", number: "07", label: "Referral Activity & Leads", group: "LEARNING & SUPPORT", subtopic: false },
   { id: "commission", number: "08", label: "Commission Information", group: "LEARNING & SUPPORT", subtopic: false },
@@ -61,6 +61,14 @@ export default function PartnerPortalClient({ memberName, memberEmail, referralC
   const [storyTitle, setStoryTitle] = useState("");
   const [storyBody, setStoryBody] = useState("");
   const [profilePhoto, setProfilePhoto] = useState<File | null>(null);
+  const [supportResources, setSupportResources] = useState<Array<{id:string;title:string;description:string|null;resource_kind:string;resource_url:string;is_published:boolean}>>([]);
+  const [supportIsAdmin, setSupportIsAdmin] = useState(false);
+  const [supportTitle, setSupportTitle] = useState("");
+  const [supportDescription, setSupportDescription] = useState("");
+  const [supportUrl, setSupportUrl] = useState("");
+  const [supportKind, setSupportKind] = useState("External link");
+  const [supportMessage, setSupportMessage] = useState("");
+  const [supportSaving, setSupportSaving] = useState(false);
   const [paymentLinks, setPaymentLinks] = useState<Record<string, string>>({ nexus: "", nexus_plus: "", vortex: "" });
   const [paymentMessage, setPaymentMessage] = useState("");
   const [paymentBusy, setPaymentBusy] = useState(false);
@@ -74,6 +82,20 @@ export default function PartnerPortalClient({ memberName, memberEmail, referralC
   const [websiteMessage, setWebsiteMessage] = useState("");
   const allowedPaymentProducts = activePlan === "vortex" ? ["nexus", "nexus_plus", "vortex"] : activePlan === "nexus_plus" ? ["nexus", "nexus_plus"] : activePlan === "nexus" ? ["nexus"] : [];
   const planLabel = activePlan === "vortex" ? "Plan 3 · Vortex" : activePlan === "nexus_plus" ? "Plan 2 · Nexus Plus" : activePlan === "nexus" ? "Plan 1 · Nexus" : "No active membership plan detected";
+
+  useEffect(() => {
+    let cancelled = false;
+    fetch("/api/partner-support-resources", { cache: "no-store" })
+      .then(response => response.ok ? response.json() : null)
+      .then(data => {
+        if (!cancelled && data) {
+          setSupportResources(data.resources || []);
+          setSupportIsAdmin(Boolean(data.isAdmin));
+        }
+      })
+      .catch(() => undefined);
+    return () => { cancelled = true; };
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
@@ -181,6 +203,30 @@ export default function PartnerPortalClient({ memberName, memberEmail, referralC
     }
   }
 
+  async function savePartnerSupportResource(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setSupportSaving(true);
+    setSupportMessage("");
+    try {
+      const response = await fetch("/api/partner-support-resources", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ title: supportTitle, description: supportDescription, resourceUrl: supportUrl, resourceKind: supportKind })
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(data.error || "Unable to save this resource.");
+      setSupportResources(current => [...current, data.resource]);
+      setSupportTitle("");
+      setSupportDescription("");
+      setSupportUrl("");
+      setSupportMessage("Resource added.");
+    } catch (error) {
+      setSupportMessage(error instanceof Error ? error.message : "Unable to save this resource.");
+    } finally {
+      setSupportSaving(false);
+    }
+  }
+
   async function savePaymentLinks(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setPaymentBusy(true); setPaymentMessage("");
@@ -216,7 +262,7 @@ export default function PartnerPortalClient({ memberName, memberEmail, referralC
               <span className="pt-kicker">PARTNER WELCOME & ORIENTATION</span>
               <h1>Welcome to VaultTrades.</h1>
               <p>We are pleased to welcome you as a VaultTrades partner. This portal is your workspace for setting up your business, accessing the products included in your membership, sharing your personal referral links and tracking your partner activity.</p>
-              <p>Your portal is organised into two areas. <strong>Partner Onboarding</strong> contains five steps: set up your business, submit plan-eligible payment links, access the community, open your plan-based digital products and grow your business. <strong>Learning & Support</strong> contains your referral centre, leads, commission information, Master Reseller Rights and practical support guides.</p>
+              <p>Your portal is organised into two areas. <strong>Partner Onboarding</strong> contains five steps: set up your business, submit plan-eligible payment links, access the community, grow your business and open your plan-based digital products. <strong>Learning & Support</strong> contains your referral centre, leads, commission information, Master Reseller Rights and practical support guides.</p>
               <p>Begin with <strong>Set Up Your Business</strong> and complete all five onboarding steps in order. Your available payment links and digital products are determined by your active membership plan.</p>
               <div className="pt-controls"><div><button type="button" onClick={speaking ? stopNarration : playNarration}>{speaking ? "Stop welcome" : "Listen to welcome"}</button></div></div>
               {voiceMessage && <p className="pt-voice-message" role="status">{voiceMessage}</p>}
@@ -247,7 +293,7 @@ export default function PartnerPortalClient({ memberName, memberEmail, referralC
       case "payments":
         return <div className="pt-card"><span className="pt-kicker">STEP 2 · REQUIRED SETUP</span><h1>Submit Your Payment Links</h1><p className="pt-lead">Your active membership determines which PayPal payment buttons you may submit. You can refer customers to every plan, but only collect payments directly for plans at or below your own membership level.</p><div className="pt-plan-status"><strong>{planLabel}</strong><span>Allowed direct PayPal buttons: {allowedPaymentProducts.length ? allowedPaymentProducts.map(x => x.replace("_", " ").toUpperCase()).join(" · ") : "None until your membership is active"}</span></div><form className="pt-form" onSubmit={savePaymentLinks}>{([{code:"nexus",label:"VaultTrades Nexus · $120 USD"},{code:"nexus_plus",label:"VaultTrades Nexus Plus · $220 USD"},{code:"vortex",label:"VaultTrades Vortex · $520 USD"}] as const).map(item => <label key={item.code} className={allowedPaymentProducts.includes(item.code) ? "" : "pt-locked-field"}>{item.label}{allowedPaymentProducts.includes(item.code) ? <input type="url" required value={paymentLinks[item.code] || ""} onChange={event => setPaymentLinks(current => ({...current,[item.code]:event.target.value}))} placeholder="https://www.paypal.com/ncp/payment/…" /> : <input type="url" disabled value="" placeholder="Locked · upgrade your membership to unlock" />}</label>)}<button className="pt-primary" type="submit" disabled={paymentBusy || !allowedPaymentProducts.length}>{paymentBusy ? "Saving…" : "Save eligible PayPal links"}</button>{paymentMessage && <p className="pt-status" role="status">{paymentMessage}</p>}</form><p className="pt-note">For a product above your active plan, direct customers to the official VaultTrades referral checkout. VaultTrades receives and processes that payment and records the referral. You do not collect the higher-plan payment or owe VaultTrades a price difference.</p></div>;
       case "community":
-        return <div className="pt-card"><span className="pt-kicker">STEP 3 · COMMUNITY ACCESS</span><h1>Access the VaultTrades Community</h1><p className="pt-lead">Join the official VaultTrades Community to access member discussions, announcements and community learning. Use the button below to open the community joining page.</p><a className="pt-primary pt-anchor" href={communityUrl} target="_blank" rel="noreferrer">Open VaultTrades Community ↗</a></div>;
+        return <div className="pt-card"><span className="pt-kicker">STEP 3 · COMMUNITY ACCESS</span><h1>Join the VaultTrades Community</h1><p className="pt-lead">Share your personal community link with people who want to join. A once-off $10 USD joining payment gives the customer eligibility for Community membership. PayPal verifies the payment, and Community access is granted once that payment is verified.</p><ul><li>Community Feed</li><li>Read-only Member Discussions</li><li>Community Leaderboard</li></ul><a className="pt-primary pt-anchor" href={communityUrl} target="_blank" rel="noreferrer">Open Your Community Link ↗</a></div>;
       case "digital": {
         const digitalItems = activePlan ? [
           {title:"VaultTrades Analyzer",detail:activePlan === "nexus" ? "Plan 1 · Nexus strategy only" : activePlan === "nexus_plus" ? "Plan 2 · Nexus and Nexus Plus strategies" : "Plan 3 · All available Analyzer strategies",href:"/analyzer?strategy=vaulttradesNexus",open:"Open Analyzer"},
@@ -259,10 +305,10 @@ export default function PartnerPortalClient({ memberName, memberEmail, referralC
           : activePlan === "nexus_plus"
             ? ["Vortex strategy · Analyzer","Risk Management · Plan 3"]
             : activePlan === "vortex" ? [] : ["VaultTrades Analyzer · Active membership required","Trading Journal · Plan 2+","Risk Management · Plan 3"];
-        return <div className="pt-card"><span className="pt-kicker">STEP 4 · PLAN-BASED PRODUCT ACCESS</span><h1>Access Your Digital Product</h1><p className="pt-lead">VaultTrades has one Analyzer. Your active membership determines which strategies appear and can be selected inside it. Journal access starts with Plan 2; Calculate Lot Size (Risk Management) starts with Plan 3. Unavailable tools remain visible but disabled.</p>{!activePlan && <p className="pt-note">No active membership plan is currently detected for this account. Digital product access remains locked until your membership is confirmed.</p>}<div className="pt-digital-grid">{digitalItems.map(item => <article key={item.title}><strong>{item.title}</strong><span>{item.detail}</span><a className="pt-primary pt-anchor" href={item.href}>{item.open} ↗</a></article>)}{lockedItems.map(item => <article className="pt-locked-card" key={item}><strong>{item}</strong><span>Not included in your active membership plan</span><span className="pt-lock-label">PLAN ACCESS LOCKED</span></article>)}</div></div>;
+        return <div className="pt-card"><span className="pt-kicker">STEP 5 · PLAN-BASED PRODUCT ACCESS</span><h1>Access Your Digital Product</h1><p className="pt-lead">VaultTrades has one Analyzer. Your active membership determines which strategies appear and can be selected inside it. Journal access starts with Plan 2; Calculate Lot Size (Risk Management) starts with Plan 3. Unavailable tools remain visible but disabled.</p>{!activePlan && <p className="pt-note">No active membership plan is currently detected for this account. Digital product access remains locked until your membership is confirmed.</p>}<div className="pt-digital-grid">{digitalItems.map(item => <article key={item.title}><strong>{item.title}</strong><span>{item.detail}</span><a className="pt-primary pt-anchor" href={item.href}>{item.open} ↗</a></article>)}{lockedItems.map(item => <article className="pt-locked-card" key={item}><strong>{item}</strong><span>Not included in your active membership plan</span><span className="pt-lock-label">PLAN ACCESS LOCKED</span></article>)}</div></div>;
       }
       case "grow":
-        return <div className="pt-card"><span className="pt-kicker">STEP 5 · GROW YOUR BUSINESS</span><h1>Grow Your Business</h1><p className="pt-lead">This area is available to every VaultTrades partner. You can access your referral links, referral activity and lead tools, and commission information regardless of your website setup status or which plan-specific payment links you have submitted.</p><div className="pt-support-links"><button type="button" onClick={() => setActiveTopic("referrals")}>Referral Centre</button><button type="button" onClick={() => setActiveTopic("activity")}>Referral Activity & Leads</button><button type="button" onClick={() => setActiveTopic("commission")}>Commission Information</button></div></div>;
+        return <div className="pt-card"><span className="pt-kicker">STEP 4 · GROW YOUR BUSINESS</span><h1>Grow Your Business</h1><p className="pt-lead">This area is available to every VaultTrades partner. You can access your referral links, referral activity and lead tools, and commission information regardless of your website setup status or which plan-specific payment links you have submitted.</p><div className="pt-support-links"><button type="button" onClick={() => setActiveTopic("referrals")}>Referral Centre</button><button type="button" onClick={() => setActiveTopic("activity")}>Referral Activity & Leads</button><button type="button" onClick={() => setActiveTopic("commission")}>Commission Information</button></div></div>;
       case "referrals":
         return <div className="pt-card"><span className="pt-kicker">GROW YOUR BUSINESS</span><h1>Referral Centre</h1><p className="pt-lead">These links are generated for your partner account using your referral code. Share the relevant link with each prospective member so eligible activity can be attributed to you.</p><div className="pt-link-list">{referralLinks.map(link => <div key={link.label}><div><strong>{link.label}</strong><small>{link.detail}</small><code>{link.url}</code></div><button type="button" onClick={() => void navigator.clipboard.writeText(link.url)}>Copy link</button><a href={link.url} target="_blank" rel="noreferrer">Open ↗</a></div>)}</div></div>;
       case "activity":
@@ -312,7 +358,7 @@ export default function PartnerPortalClient({ memberName, memberEmail, referralC
           <p className="pt-note">Master Reseller commission is not recurring monthly income. There is no guaranteed number of sales or earnings. Your commission depends on actual qualifying sales and the plan-based limits shown above.</p>
         </div>;
       case "support":
-        return <div className="pt-card"><span className="pt-kicker">LEARNING & SUPPORT</span><h1>Partner Support & Resources</h1><p className="pt-lead">Use these practical guides to get started with the VaultTrades Analyzer and the third-party platforms used alongside your trading workflow.</p><div className="pt-support-links"><button type="button" onClick={() => setActiveTopic("support-analyzer")}>10.1 · How to use the Analyzer</button><button type="button" onClick={() => setActiveTopic("support-broker")}>10.2 · Open a broker account</button><button type="button" onClick={() => setActiveTopic("support-tradingview")}>10.3 · Use TradingView</button><button type="button" onClick={() => setActiveTopic("support-metatrader")}>10.4 · Download and use MetaTrader</button></div><p className="pt-note">For account-specific assistance, contact your Priority Contact through your VaultTrades Profile.</p></div>;
+        return <div className="pt-card"><span className="pt-kicker">LEARNING & SUPPORT</span><h1>Partner Support & Resources</h1><p className="pt-lead">Use these practical guides to get started with the VaultTrades Analyzer and the third-party platforms used alongside your trading workflow.</p><div className="pt-support-links"><button type="button" onClick={() => setActiveTopic("support-analyzer")}>10.1 · How to use the Analyzer</button><button type="button" onClick={() => setActiveTopic("support-broker")}>10.2 · Open a broker account</button><button type="button" onClick={() => setActiveTopic("support-tradingview")}>10.3 · Use TradingView</button><button type="button" onClick={() => setActiveTopic("support-metatrader")}>10.4 · Download and use MetaTrader</button></div><h2>Additional Resources</h2>{supportResources.length ? <div className="pt-support-links">{supportResources.map(resource => <a key={resource.id} href={resource.resource_url} target="_blank" rel="noreferrer">{resource.title} ↗{resource.description && <small>{resource.resource_kind} · {resource.description}</small>}</a>)}</div> : <p className="pt-note">Additional resources will appear here when published.</p>}{supportIsAdmin && <form className="pt-form" onSubmit={savePartnerSupportResource}><h2 className="pt-story-field">Add a support resource</h2><label>Resource title<input required maxLength={120} value={supportTitle} onChange={event => setSupportTitle(event.target.value)} /></label><label>Resource type<select value={supportKind} onChange={event => setSupportKind(event.target.value)}><option>External link</option><option>Video</option><option>PDF</option><option>Document</option></select></label><label className="pt-story-field">Resource URL<input required type="url" value={supportUrl} onChange={event => setSupportUrl(event.target.value)} placeholder="https://…" /></label><label className="pt-story-field">Description<textarea rows={3} maxLength={500} value={supportDescription} onChange={event => setSupportDescription(event.target.value)} /></label><button className="pt-primary" type="submit" disabled={supportSaving}>{supportSaving ? "Saving…" : "Add resource"}</button>{supportMessage && <p className="pt-status" role="status">{supportMessage}</p>}</form>}<p className="pt-note">For account-specific assistance, contact your Priority Contact through your VaultTrades Profile.</p></div>;
       case "support-analyzer":
         return <div className="pt-card">
           <span className="pt-kicker">10.1 · ANALYZER USER GUIDE</span>
@@ -335,7 +381,6 @@ export default function PartnerPortalClient({ memberName, memberEmail, referralC
           <h2>Step 7 · Plan risk and record the trade</h2>
           <p>Use the Risk Management / Calculate Lot Size tool if it is included with your Plan 3 access. Plan your position size from your account balance, chosen risk and stop-loss distance. If the Trading Journal is included with your plan, record the setup, your decision and the final outcome.</p>
           <p className="pt-note">The Analyzer does not place trades or guarantee results. Confirm prices and execution conditions with your broker. If the result is NO TRADE or key conditions are missing, wait rather than forcing an entry.</p>
-          <div className="pt-ambassador-demo-placeholder"><strong>AI Ambassador video demonstration</strong><p>The written walkthrough is available now. The matching on-screen demonstration will be added using the existing VaultTrades AI Ambassador, not a replacement avatar.</p></div>
         </div>;
       case "support-broker":
         return <div className="pt-card">

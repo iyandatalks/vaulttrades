@@ -126,6 +126,32 @@ export async function POST(request: Request) {
             }
           }
         }
+        if (duplicateCapture.raw_event?.order_type === "community_join_once_off" && duplicateCapture.auth_user_id) {
+          const intentId = String(duplicateCapture.raw_event?.community_join_intent_id || "");
+          const { data: retryIntent } = intentId
+            ? await admin.from("community_join_intents").select("id,user_id,auth_user_id,email,referral_code,referrer_user_id,display_name,username,avatar_url").eq("id", intentId).maybeSingle()
+            : { data: null };
+          const { data: retryCustomer } = await admin.from("users").select("id,auth_user_id,email").eq("auth_user_id", duplicateCapture.auth_user_id).maybeSingle();
+          if (retryIntent && retryCustomer) {
+            const retryVerifiedAt = duplicateCapture.verified_at || new Date().toISOString();
+            const { error: retryLicenseError } = await admin.from("product_licenses").upsert({
+              user_id: retryCustomer.id, email: retryCustomer.email, purchased_product_code: "skool_once",
+              entitlement_code: "community", status: "active", payment_reference: String(duplicateCapture.raw_event?.paypal_event?.resource?.id || ""),
+              approved_at: retryVerifiedAt, start_at: retryVerifiedAt, end_at: null, platform: "web",
+              source_payment_snapshot: { provider: "paypal", payment_method: "paypal_community_once_off", amount: 10, currency: "USD", lifetime: true },
+              updated_at: retryVerifiedAt,
+            }, { onConflict: "payment_reference,entitlement_code" });
+            if (retryLicenseError) return NextResponse.json({ error: "Community payment was recorded, but access recovery failed." }, { status: 500 });
+            const { error: retryMemberError } = await admin.from("community_member_names").upsert({
+              auth_user_id: retryCustomer.auth_user_id,
+              display_name: retryIntent.display_name || `Community Member ${retryCustomer.auth_user_id.slice(0, 6)}`,
+              username: retryIntent.username || null, avatar_url: retryIntent.avatar_url || null,
+              is_approved: true, updated_at: retryVerifiedAt,
+            }, { onConflict: "auth_user_id" });
+            if (retryMemberError) return NextResponse.json({ error: "Community payment was recorded, but profile recovery failed." }, { status: 500 });
+            await admin.from("community_join_intents").update({ status: "paid", provider_capture_id: String(duplicateCapture.raw_event?.paypal_event?.resource?.id || ""), paid_at: retryVerifiedAt, updated_at: retryVerifiedAt }).eq("id", retryIntent.id);
+          }
+        }
         return NextResponse.json({ received: true, duplicate: true }, { status: 200 });
       }
 
@@ -276,7 +302,7 @@ export async function POST(request: Request) {
 
       if (component === "community_join") {
         const { data: intent, error: intentError } = await admin.from("community_join_intents")
-          .select("id,user_id,auth_user_id,email,referral_code,referrer_user_id,status")
+          .select("id,user_id,auth_user_id,email,referral_code,referrer_user_id,status,display_name,username,avatar_url")
           .eq("user_id", customer.id).eq("auth_user_id", customer.auth_user_id)
           .eq("status", "pending").order("created_at", { ascending: false }).limit(1).maybeSingle();
         if (intentError) return NextResponse.json({ error: "Unable to match Community payment to its pending join request." }, { status: 500 });
@@ -304,15 +330,15 @@ export async function POST(request: Request) {
         }, { onConflict: "payment_reference,entitlement_code" });
         if (licenseError) return NextResponse.json({ error: "Payment was verified, but Community membership entitlement could not be recorded." }, { status: 500 });
 
-        const { data: existingMember, error: memberLookupError } = await admin.from("community_member_names")
-          .select("auth_user_id").eq("auth_user_id", customer.auth_user_id).maybeSingle();
-        if (memberLookupError) return NextResponse.json({ error: "Payment was verified, but the Community member record could not be checked." }, { status: 500 });
-        if (!existingMember) {
-          const { error: memberInsertError } = await admin.from("community_member_names").insert({
-            auth_user_id: customer.auth_user_id, display_name: `Community Member ${customer.auth_user_id.slice(0, 6)}`, is_approved: false,
-          });
-          if (memberInsertError) return NextResponse.json({ error: "Payment was verified, but the Community access review record could not be created." }, { status: 500 });
-        }
+        const { error: memberUpsertError } = await admin.from("community_member_names").upsert({
+          auth_user_id: customer.auth_user_id,
+          display_name: intent.display_name || `Community Member ${customer.auth_user_id.slice(0, 6)}`,
+          username: intent.username || null,
+          avatar_url: intent.avatar_url || null,
+          is_approved: true,
+          updated_at: verifiedAt,
+        }, { onConflict: "auth_user_id" });
+        if (memberUpsertError) return NextResponse.json({ error: "Payment was verified, but the Community member profile could not be activated." }, { status: 500 });
 
         const { error: intentUpdateError } = await admin.from("community_join_intents").update({
           status: "paid", provider_order_id: orderId, provider_capture_id: captureId,
@@ -332,7 +358,7 @@ export async function POST(request: Request) {
             if (commissionError) return NextResponse.json({ error: "Payment and membership were recorded, but partner commission needs admin reconciliation." }, { status: 500 });
           }
         }
-        return NextResponse.json({ received: true, verified: true, product: "community_once_off", access: "awaiting_admin_approval", commissionUsd: intent.referrer_user_id ? 2 : 0 }, { status: 200 });
+        return NextResponse.json({ received: true, verified: true, product: "community_once_off", access: "active", commissionUsd: intent.referrer_user_id ? 2 : 0 }, { status: 200 });
       }
 
       if ((component === "domain_setup" || component === "website_setup") && (customer.role === "partner" || customer.role === "reseller")) {
