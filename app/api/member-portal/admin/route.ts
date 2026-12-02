@@ -107,7 +107,7 @@ export async function POST(request: Request) {
     if (!/^[a-z0-9-]{2,48}$/.test(sectionId) || title.length < 2 || title.length > 140 || !isHttps(resourceUrl)) {
       return NextResponse.json({ error: "Choose a valid topic, enter a resource name and provide a secure HTTPS link." }, { status: 400 });
     }
-    const payload = { section_id: sectionId, title, description: description.slice(0,600), resource_kind: resourceKind.slice(0,80), resource_url: resourceUrl, plan_codes: planCodes, updated_at: new Date().toISOString() };
+    const payload = { section_id: sectionId, title, description: description.slice(0,600), resource_kind: resourceKind.slice(0,80), resource_url: resourceUrl, plan_codes: planCodes, is_published: true, updated_at: new Date().toISOString() };
     const result = id
       ? await db.from("member_knowledge_resources").update(payload).eq("id", id).select("*").single()
       : await db.from("member_knowledge_resources").insert({ ...payload, created_by: user.id }).select("*").single();
