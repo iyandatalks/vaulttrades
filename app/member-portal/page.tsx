@@ -182,7 +182,7 @@ export default async function MemberPortalPage() {
       referralUrl={referralUrl}
       hasJournalToolsAccess={isAdmin || hasJournalToolsAccess}
       hasJournalAccess={isAdmin || hasJournalToolsAccess || plan === "nexus_plus" || plan === "vortex"}
-      hasAnalyzerAccess={isAdmin || hasAnalyzerAccess || Boolean(plan)}
+      hasAnalyzerAccess={isAdmin || Boolean(plan)}
       hasRiskManagerAccess={isAdmin || plan === "vortex" || hasRiskManagerLicense}
       licensingRequests={licensingRequests ?? []}
       websiteRequests={websiteRequests ?? []}
