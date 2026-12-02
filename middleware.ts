@@ -167,7 +167,8 @@ export async function middleware(request: NextRequest) {
     // The override table is service-role-only, so read it with a server-side client
     // after verifying the signed-in user's partner/reseller role above.
     const isPartnerRole = profile.role === "partner" || profile.role === "reseller";
-    if (isPartnerRole && process.env.SUPABASE_SERVICE_ROLE_KEY) {
+    if (isPartnerRole) {
+      if (!process.env.SUPABASE_SERVICE_ROLE_KEY) return new NextResponse(null, { status: 404 });
       const adminDb = accessDb;
       const { data: portalOverride } = await adminDb
         .from("partner_portal_access_overrides")
@@ -187,6 +188,7 @@ export async function middleware(request: NextRequest) {
         return row.service_code === code && row.status === "active" && start <= now && end > now;
       });
       if (serviceActive("domain_setup") && serviceActive("website_setup")) return response;
+      return new NextResponse(null, { status: 404 });
     }
 
     // Preserve the existing automatic access path for active commercial memberships.
@@ -226,7 +228,10 @@ export async function middleware(request: NextRequest) {
         p_auth_user_id: user.id,
         p_feature_code: "community",
       });
-      if (isPartnerRole && process.env.SUPABASE_SERVICE_ROLE_KEY) {
+      if (isPartnerRole) {
+        if (!process.env.SUPABASE_SERVICE_ROLE_KEY) {
+          allowed = false;
+        } else {
         const { data: partnerServices } = await accessDb.from("partner_service_entitlements")
           .select("service_code,status,start_at,end_at")
           .eq("auth_user_id", user.id);
@@ -237,6 +242,7 @@ export async function middleware(request: NextRequest) {
           return row.service_code === code && row.status === "active" && start <= now && end > now;
         });
         allowed = activeService("domain_setup") && activeService("website_setup");
+        }
       } else {
         allowed = featureAccess === true;
       }
