@@ -66,6 +66,10 @@ export default async function MemberPortalPage() {
     String(license.entitlement_code || "").toLowerCase() === "analyzer" &&
     isCurrent(license.start_at, license.end_at)
   );
+  const hasRiskManagerLicense = (licenses ?? []).some((license: any) =>
+    String(license.entitlement_code || "").toLowerCase() === "risk_manager" &&
+    isCurrent(license.start_at, license.end_at)
+  );
   const isAdmin = profile.role === "admin";
   const membershipCodes = new Set(memberships.map((license: any) => String(license.entitlement_code).toLowerCase()));
   const activePlan = isAdmin || membershipCodes.has("vortex") || membershipCodes.has("vaulttrades_vortex")
@@ -178,9 +182,12 @@ export default async function MemberPortalPage() {
       partnerAccessOnly={partnerAccessOnly}
       accessLabel={partnerAccessOnly ? "VaultTrades Partner Portal" : undefined}
       memberEmail={profile.email ?? user.email ?? ""}
+      memberName={[profile.first_name, profile.last_name].filter(Boolean).join(" ").trim() || "Member"}
       referralUrl={referralUrl}
       hasJournalToolsAccess={isAdmin || hasJournalToolsAccess}
-      hasAnalyzerAccess={isAdmin || hasAnalyzerAccess}
+      hasJournalAccess={isAdmin || hasJournalToolsAccess || plan === "nexus_plus" || plan === "vortex"}
+      hasAnalyzerAccess={isAdmin || hasAnalyzerAccess || Boolean(plan)}
+      hasRiskManagerAccess={isAdmin || plan === "vortex" || hasRiskManagerLicense}
       licensingRequests={licensingRequests ?? []}
       websiteRequests={websiteRequests ?? []}
       memberNotifications={memberNotifications ?? []}
