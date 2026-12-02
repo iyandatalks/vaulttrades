@@ -30,20 +30,35 @@ export async function POST(request: Request) {
   const auth = await createClient();
   const { data: { user } } = await auth.auth.getUser();
   if (!user) return NextResponse.json({ error: "UNAUTHENTICATED" }, { status: 401 });
-  const body = await request.json().catch(() => ({}));
-  const domainPreference = String(body.domainPreference ?? "");
-  const clean = (value: unknown) => String(value ?? "").trim().toLowerCase();
-  const names = [clean(body.preferredName1), clean(body.preferredName2), clean(body.preferredName3)];
-  const customDomain = clean(body.customDomain);
-  const validName = (value: string) => /^[a-z0-9][a-z0-9-]{1,28}[a-z0-9]$/.test(value);
-  if (domainPreference === "vaulttrades_subdomain" && !names.every(validName)) {
-    return NextResponse.json({ error: "Enter three subdomain choices using letters, numbers and hyphens only. Each name must be 3–30 characters." }, { status: 400 });
+
+  const form = await request.formData().catch(() => null);
+  if (!form) return NextResponse.json({ error: "Submit the website setup form using the supported upload format." }, { status: 400 });
+  const value = (key: string) => String(form.get(key) ?? "").trim();
+  const domainPreference = value("domainPreference");
+  const clean = (input: string) => input.trim().toLowerCase();
+  const names = [clean(value("preferredName1")), clean(value("preferredName2")), clean(value("preferredName3"))];
+  const customDomain = clean(value("customDomain"));
+  const whatsapp = value("generalWhatsApp").replace(/[^+0-9]/g, "");
+  const storyTitle = value("storyTitle").slice(0, 100);
+  const storyBody = value("storyBody").trim();
+  const photo = form.get("photo");
+  const validName = (input: string) => /^[a-z0-9][a-z0-9-]{1,28}[a-z0-9]$/.test(input);
+
+  if (domainPreference === "vaulttrades_subdomain" && (!names.every(validName) || new Set(names).size !== 3)) {
+    return NextResponse.json({ error: "Enter three different website names using letters, numbers and hyphens only. Each name must be 3–30 characters." }, { status: 400 });
   }
-  if (domainPreference === "custom_domain" && !/^[a-z0-9.-]+\.[a-z]{2,}$/i.test(customDomain)) {
-    return NextResponse.json({ error: "Enter a valid custom domain, such as yourname.com." }, { status: 400 });
+  if (domainPreference === "custom_domain" && !/^(?=.{4,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\\.)+[a-z]{2,}$/i.test(customDomain)) {
+    return NextResponse.json({ error: "Enter a valid domain you own, such as yourname.com. Do not include https:// or a page path." }, { status: 400 });
   }
   if (!["vaulttrades_subdomain", "custom_domain"].includes(domainPreference)) {
     return NextResponse.json({ error: "Choose a website domain option." }, { status: 400 });
+  }
+  if (whatsapp.replace(/\\D/g, "").length < 7 || whatsapp.replace(/\\D/g, "").length > 18) {
+    return NextResponse.json({ error: "Enter a valid WhatsApp business number including country code." }, { status: 400 });
+  }
+  if (!storyBody || storyBody.length > 500) return NextResponse.json({ error: "Your partner story must contain between 1 and 500 characters." }, { status: 400 });
+  if (!(photo instanceof File) || !["image/jpeg", "image/png", "image/webp"].includes(photo.type) || photo.size > 5 * 1024 * 1024) {
+    return NextResponse.json({ error: "Upload a JPG, PNG or WebP profile photograph up to 5 MB." }, { status: 400 });
   }
 
   const db = createAdminClient();
@@ -55,6 +70,20 @@ export async function POST(request: Request) {
     if (!(licenses ?? []).some(isActive)) return NextResponse.json({ error: "An active VaultTrades membership is required." }, { status: 403 });
   }
 
+  const bucket = "partner-website-media";
+  const { data: existingBucket } = await db.storage.getBucket(bucket);
+  if (!existingBucket) return NextResponse.json({ error: "Partner photo storage is not configured. Please contact VaultTrades support." }, { status: 503 });
+  const extension = photo.type === "image/png" ? "png" : photo.type === "image/webp" ? "webp" : "jpg";
+  const storagePath = profile.id + "/" + crypto.randomUUID() + "." + extension;
+  const { error: uploadError } = await db.storage.from(bucket).upload(storagePath, await photo.arrayBuffer(), {
+    contentType: photo.type, upsert: false, cacheControl: "31536000",
+  });
+  if (uploadError) {
+    console.error("Partner website photo upload failed:", uploadError.message);
+    return NextResponse.json({ error: "The profile photograph could not be uploaded. Please try again." }, { status: 500 });
+  }
+  const { data: photoUrl } = db.storage.from(bucket).getPublicUrl(storagePath);
+
   const payload = {
     user_id: profile.id,
     auth_user_id: user.id,
@@ -64,11 +93,17 @@ export async function POST(request: Request) {
     preferred_name_2: domainPreference === "vaulttrades_subdomain" ? names[1] : null,
     preferred_name_3: domainPreference === "vaulttrades_subdomain" ? names[2] : null,
     custom_domain: domainPreference === "custom_domain" ? customDomain : null,
+    general_contact_whatsapp: whatsapp,
+    story_title: storyTitle || "My VaultTrades journey",
+    story_body: storyBody,
+    story_image_url: photoUrl.publicUrl,
+    story_updated_at: new Date().toISOString(),
   };
 
   const { data: created, error } = await db.from("member_website_requests").insert(payload)
-    .select("id,domain_preference,preferred_name_1,preferred_name_2,preferred_name_3,custom_domain,status,submitted_at").single();
+    .select("id,domain_preference,preferred_name_1,preferred_name_2,preferred_name_3,custom_domain,general_contact_whatsapp,story_title,story_body,story_image_url,status,submitted_at").single();
   if (error) {
+    await db.storage.from(bucket).remove([storagePath]);
     if (error.code === "23505") return NextResponse.json({ error: "You already have an open website setup request. Contact VaultTrades if you need to change it." }, { status: 409 });
     console.error("Website request insert failed:", error.message);
     return NextResponse.json({ error: "Unable to submit your website request." }, { status: 500 });
@@ -76,15 +111,18 @@ export async function POST(request: Request) {
 
   await db.from("admin_inbox_notifications").insert({
     event_type: "member_website_request_submitted",
-    title: "New personal website request",
-    body: `${profile.email ?? user.email ?? "A member"} submitted a personal website setup request.`,
+    title: "New partner website setup request",
+    body: `${profile.email ?? user.email ?? "A partner"} submitted website preferences, WhatsApp details, a partner story and profile photograph.`,
     severity: "normal",
     auth_user_id: user.id,
     customer_email: profile.email ?? user.email ?? null,
     related_id: created.id,
     action_href: "/admin/website-requests",
-    metadata: { domain_preference: domainPreference, preferred_names: names, custom_domain: customDomain || null },
+    metadata: { domain_preference: domainPreference, preferred_names: names, custom_domain: customDomain || null, whatsapp },
   });
 
-  return NextResponse.json({ ok: true, request: created, message: "Your website preferences have been submitted. VaultTrades will review availability and confirm the next steps before setup." }, { status: 201 });
+  const domainMessage = domainPreference === "custom_domain"
+    ? " VaultTrades will send the DNS ownership-verification instructions. After verification, VaultTrades will connect the domain to its centrally managed hosting."
+    : " VaultTrades will review the three name choices and confirm the approved address.";
+  return NextResponse.json({ ok: true, request: created, message: "Your business website setup request has been submitted." + domainMessage }, { status: 201 });
 }
