@@ -1,4 +1,6 @@
 import { ANALYZER_STRATEGY_MAP } from "../../../lib/strategies/analyzerProfiles";
+import { createClient } from "../../../lib/supabase/server";
+import { getProductAccess } from "../../../lib/product-access";
 import { getStrategyRules, type StrategyId } from "../../../lib/strategies";
 import { analyzeAutoFibRetrace } from "../../../lib/strategies/autoFibRetrace";
 import { evaluateTradeLifecycle, selectAllowedAbFibLevel } from "../../../lib/strategies/tradeLifecycle";
@@ -242,7 +244,16 @@ function confirmationTimeframes(selectedTimeframe: string): string[] {
 
 export async function POST(request: Request) {
   try {
+    const auth = await createClient();
+    const { data: { user } } = await auth.auth.getUser();
+    if (!user) return Response.json({ error: "UNAUTHENTICATED" }, { status: 401 });
+    const productAccess = await getProductAccess(user.id);
+    if (!productAccess.analyzer) return Response.json({ error: "Analyzer access is not active for this account." }, { status: 403 });
     const body = await request.json(); const strategyId = clean(body.strategy); const profile = ANALYZER_STRATEGY_MAP[strategyId];
+    const planAllowedStrategies = productAccess.membershipPlan === "vortex" ? null
+      : productAccess.membershipPlan === "nexus_plus" ? ["vaulttradesNexus", "ema20"]
+      : productAccess.membershipPlan === "nexus" ? ["vaulttradesNexus"] : null;
+    if (planAllowedStrategies && !planAllowedStrategies.includes(strategyId)) return Response.json({ error: "This Analyzer strategy is locked on your current membership plan." }, { status: 403 });
     const candles = Array.isArray(body.candles) ? body.candles.filter((c: any) => finite(c?.open) && finite(c?.high) && finite(c?.low) && finite(c?.close)) : [];
     const currentPrice = finite(body.currentPrice) ? body.currentPrice : candles.at(-1)?.close ?? null;
     const liquidityTargets = resolveLiquidityTargets(candles, currentPrice, 3, 150);
