@@ -1,7 +1,7 @@
 import { createAdminClient } from "./supabase/admin";
 import { COPY_TRADING_ENTITLEMENT } from "./copy-access";
 
-const PAID_PRODUCT_FEATURES = ["analyzer", COPY_TRADING_ENTITLEMENT, "founders_mentorship", "journal_tools", "signals"] as const;
+const PAID_PRODUCT_FEATURES = ["analyzer", COPY_TRADING_ENTITLEMENT, "founders_mentorship", "journal_tools", "risk_manager", "signals"] as const;
 
 export type ProductAccess = {
   admin: boolean;
@@ -84,7 +84,10 @@ export async function getProductAccess(authUserId: string): Promise<ProductAcces
 
   const membershipCodes = new Set((licenses ?? []).filter((row: any) => {
     const code = String(row.entitlement_code ?? "").toLowerCase();
-    return ["nexus","vaulttrades_nexus","nexus_plus","vaulttrades_nexus_plus","vortex","vaulttrades_vortex"].includes(code);
+    const start = row.start_at ? new Date(row.start_at).getTime() : 0;
+    const end = row.end_at ? new Date(row.end_at).getTime() : Number.POSITIVE_INFINITY;
+    return ["nexus","vaulttrades_nexus","nexus_plus","vaulttrades_nexus_plus","vortex","vaulttrades_vortex"].includes(code)
+      && Number.isFinite(start) && start <= now && end > now;
   }).map((row: any) => String(row.entitlement_code).toLowerCase()));
   const membershipPlan = membershipCodes.has("vortex") || membershipCodes.has("vaulttrades_vortex") ? "vortex"
     : membershipCodes.has("nexus_plus") || membershipCodes.has("vaulttrades_nexus_plus") ? "nexus_plus"
