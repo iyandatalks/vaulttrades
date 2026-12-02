@@ -57,6 +57,7 @@ export async function GET() {
         referral: { enabled: true, code, url: code ? "https://vaulttradesve.com/ref/" + code : null },
         reseller: { enabled: true, plan: "vortex" },
         membershipSetup: null,
+        partnerServices: null,
       });
     }
 
@@ -81,6 +82,7 @@ export async function GET() {
         partnerReferral,
         reseller: { enabled: false, plan: null },
         membershipSetup: null,
+        partnerServices: null,
       });
     }
 
@@ -114,12 +116,31 @@ export async function GET() {
     // Partner Portal approval is independent of commercial Nexus/Nexus Plus/Vortex licences.
     // Until the partnership-plan/monthly-operating-cost source is wired to a verified entitlement,
     // only an explicit admin override can approve this partner portal.
-    const partnerPortalApproved = isPartnerRole && portalOverride?.decision === "grant";
+    const { data: partnerServiceRows, error: partnerServiceError } = isPartnerRole
+      ? await admin.from("partner_service_entitlements")
+          .select("service_code,status,start_at,end_at,grandfathered")
+          .eq("auth_user_id", user.id)
+      : { data: [], error: null };
+    const nowIso = Date.now();
+    const partnerServices = Object.fromEntries(["domain_setup", "website_setup"].map(serviceCode => {
+      const row = (partnerServiceRows ?? []).find((item: any) => item.service_code === serviceCode);
+      const start = row?.start_at ? new Date(row.start_at).getTime() : 0;
+      const end = row?.end_at ? new Date(row.end_at).getTime() : 0;
+      const active = !partnerServiceError && row?.status === "active" && start <= nowIso && end > nowIso;
+      return [serviceCode, {
+        active,
+        startAt: row?.start_at ?? null,
+        renewalAt: row?.end_at ?? null,
+        grandfathered: row?.grandfathered === true,
+      }];
+    }));
+    const partnerServicesActive = Boolean(partnerServices.domain_setup?.active && partnerServices.website_setup?.active);
+    const partnerPortalApproved = isPartnerRole && portalOverride?.decision !== "revoke" && partnerServicesActive;
     const partnerPortal = {
       isPartner: isPartnerRole,
       status: !isPartnerRole ? "not_partner" : portalOverride?.decision === "revoke" ? "revoked" : partnerPortalApproved ? "approved" : "pending",
       access: partnerPortalApproved,
-      accessSource: portalOverride?.decision ? "manual_override" : "awaiting_approval",
+      accessSource: partnerPortalApproved ? "annual_services" : "awaiting_services",
       reason: portalOverride?.reason ?? null,
     };
 
@@ -204,6 +225,7 @@ export async function GET() {
       partnerReferral,
       reseller,
       partnerPortal,
+      partnerServices: isPartnerRole ? partnerServices : null,
       membershipSetup,
     });
   } catch (error) {
