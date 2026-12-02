@@ -99,7 +99,7 @@ export default function PartnerPortalClient({ memberName, memberEmail, referralC
           id: partnerRenderIds[section.id] ?? section.id,
           sectionId: section.id,
           number: partnerSequence[section.id] ?? String(section.sortOrder ?? 0).padStart(2, "0"),
-          label: String(section.label ?? "Untitled topic").replace(/\\s*·\\s*PER PLAN$/i, ""),
+          label: String(section.label ?? "Untitled topic").replace(/\s*·\s*PER PLAN$/i, ""),
           group: String(section.group ?? "LEARNING & SUPPORT"),
           subtopic: ["analyzer-guide", "broker-account", "tradingview-guide", "metatrader-guide"].includes(section.id),
           content: typeof section.content === "string" ? section.content : "",
