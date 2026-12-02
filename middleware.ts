@@ -242,7 +242,7 @@ export async function middleware(request: NextRequest) {
       }
 
       // Existing community/mentorship licences are also accepted as the entitlement source.
-      if (!allowed && profile?.id) {
+      if (!allowed && profile?.id && !isPartnerRole) {
         const { data: licences } = await supabase
           .from("product_licenses")
           .select("entitlement_code,status,start_at,end_at")
