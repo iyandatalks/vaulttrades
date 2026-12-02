@@ -3,6 +3,7 @@ import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import MemberPortalClient from "./MemberPortalClient";
+import PartnerPortalClient from "./PartnerPortalClient";
 import "./member-portal.css";
 
 export const metadata = {
@@ -35,7 +36,7 @@ export default async function MemberPortalPage() {
   const requestActionsAvailable = Boolean(process.env.SUPABASE_SERVICE_ROLE_KEY);
   const db = requestActionsAvailable ? createAdminClient() : auth;
   const { data: profile } = await db.from("users")
-    .select("id,email,role,referral_code")
+    .select("id,email,role,referral_code,first_name,last_name")
     .eq("auth_user_id", user.id)
     .maybeSingle();
 
@@ -109,13 +110,13 @@ export default async function MemberPortalPage() {
   const partnerAccessOnly = partnerPortalAllowed && !activePlan;
 
   let referralUrl: string | null = null;
-  if (activePlan || isAdmin) {
-    let code = profile.referral_code;
-    if (!code) {
-      code = "VT-" + crypto.randomUUID().replace(/-/g, "").slice(0, 8).toUpperCase();
-      await db.from("users").update({ referral_code: code }).eq("id", profile.id);
+  let referralCode: string | null = profile.referral_code ?? null;
+  if (activePlan || isAdmin || isPartnerRole) {
+    if (!referralCode) {
+      referralCode = "VT-" + crypto.randomUUID().replace(/-/g, "").slice(0, 8).toUpperCase();
+      await db.from("users").update({ referral_code: referralCode }).eq("id", profile.id);
     }
-    referralUrl = "https://vaulttradesve.com/ref/" + code;
+    referralUrl = "https://vaulttradesve.com/ref/" + referralCode;
   }
 
   if (!plan && !isAdmin && !partnerPortalAllowed) {
@@ -139,6 +140,16 @@ export default async function MemberPortalPage() {
     .select("id,domain_preference,preferred_name_1,preferred_name_2,preferred_name_3,custom_domain,status,admin_notes,assigned_domain,submitted_at")
     .eq("user_id", profile.id)
     .order("submitted_at", { ascending: false });
+
+  if (isPartnerRole) {
+    return <PartnerPortalClient
+      memberName={[profile.first_name, profile.last_name].filter(Boolean).join(" ").trim() || "Partner"}
+      memberEmail={profile.email ?? user.email ?? ""}
+      referralCode={referralCode ?? ""}
+      websiteRequests={websiteRequests ?? []}
+      requestActionsAvailable={requestActionsAvailable}
+    />;
+  }
 
   const { data: xmPartner } = await db.from("partners")
     .select("referral_url")

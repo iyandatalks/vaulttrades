@@ -21,6 +21,7 @@ type PartnerServicesState = { domain_setup: PartnerServiceState; website_setup: 
 export default function ProfilePage() {
   const router = useRouter();
   const [email, setEmail] = useState<string | null>(null);
+  const [partnerDisplayName, setPartnerDisplayName] = useState("");
   const [loading, setLoading] = useState(true);
   const [isAdmin, setIsAdmin] = useState(false);
   const [hasResellerProgramme, setHasResellerProgramme] = useState(false);
@@ -40,6 +41,7 @@ export default function ProfilePage() {
         const response = await fetch("/api/dashboard/access", { cache: "no-store" });
         const result = await response.json().catch(() => ({}));
         if (response.ok) {
+          setPartnerDisplayName(result?.partnerDisplayName ?? "");
           setReferral(result?.referral ?? { enabled: false, code: null, url: null });
           setPartnerOpportunityUrl(result?.partnerReferral?.url ?? null);
           setIsAdmin(result?.admin === true);
@@ -68,7 +70,7 @@ export default function ProfilePage() {
     <p className="muted">Account information and the products and tools currently available to your account.</p>
 
     {!loading && email && <div className="card" style={{ margin: "24px 0 0" }}>
-      <strong>Signed in as</strong><p className="muted">{email}</p>
+      <strong>Signed in as</strong><p className="muted">{partnerPortal?.isPartner && partnerDisplayName ? partnerDisplayName : email}</p>{partnerPortal?.isPartner && partnerDisplayName && <p className="muted" style={{ marginTop: -8 }}>{email}</p>}
       <button onClick={handleLogout} className="button" type="button">Log out</button>
     </div>}
     {!loading && !email && <div style={{ marginTop: 24 }}><Link className="button" href="/auth/login">Log in</Link></div>}
@@ -138,7 +140,7 @@ export default function ProfilePage() {
         </div>
       </section>}
 
-      {partnerOpportunityUrl && <section className="vt-info-card" style={{ marginTop: 24, textAlign: "left", border: "1px solid rgba(212,166,55,.45)" }}>
+      {partnerOpportunityUrl && !partnerPortal?.isPartner && <section className="vt-info-card" style={{ marginTop: 24, textAlign: "left", border: "1px solid rgba(212,166,55,.45)" }}>
         <div className="vt-label">PARTNER PROMOTION · 20% COMMISSION</div>
         <h2 style={{ margin: "10px 0 8px", fontSize: 27 }}>Women’s Provincial Founding Partners</h2>
         <p>Share this dedicated link with your audience or publish it on your partner website. When a visitor applies and completes a qualifying $105 individual contribution or $950 group purchase through your link, the referral is attributed to you and a 20% commission is recorded after payment verification.</p>
@@ -165,14 +167,14 @@ export default function ProfilePage() {
         </>}
       </section>}
 
-      {(isAdmin || hasResellerProgramme) && <section className="vt-info-card" style={{ marginTop: 24, textAlign: "left", border: "1px solid rgba(212,166,55,.35)" }}>
+      {(isAdmin || (hasResellerProgramme && !partnerPortal?.isPartner)) && <section className="vt-info-card" style={{ marginTop: 24, textAlign: "left", border: "1px solid rgba(212,166,55,.35)" }}>
         <div className="vt-label">RESELLER PROGRAMME</div><h2 style={{ margin: "10px 0 8px", fontSize: 27 }}>Your VaultTrades Reseller Workspace</h2>
         <p>{isAdmin ? "Administrator access is enabled. You can review the complete reseller Knowledge Base without purchasing a plan or entering checkout." : "Your reseller programme access is active. Open your Knowledge Base to follow onboarding, website setup and the reseller learning pathway."}</p>
         {resellerPlan && !isAdmin && <p className="muted">Active membership: {resellerPlan.replaceAll("_", " ")}</p>}
         <Link className="vt-primary" href="/member-portal" style={{ display: "inline-block", marginTop: 10 }}>Open Reseller Knowledge Base →</Link>
       </section>}
 
-      <section className="vt-info-card" style={{ marginTop: 24, textAlign: "left" }}>
+      {!partnerPortal?.isPartner && <section className="vt-info-card" style={{ marginTop: 24, textAlign: "left" }}>
         <div className="vt-label">REFERRAL</div><h2 style={{ margin: "10px 0 8px", fontSize: 27 }}>VaultTrades Referral</h2>
         <p style={{ maxWidth: 760 }}>Your existing referral programme for eligible VaultTrades products. This remains separate from the new reseller membership programme.</p>
         <Link className="vt-primary" href="/referral-program" style={{ display: "inline-block", marginTop: 10 }}>Explore Referral Programme →</Link>
@@ -191,13 +193,13 @@ export default function ProfilePage() {
           <p style={{ maxWidth: 760 }}>Your personal referral link becomes active after you have signed up for at least one VaultTrades product.</p>
           <Link className="vt-primary" href="/referral-process" style={{ display: "inline-block", marginTop: 12 }}>View Referral Process →</Link>
         </>}
-      </section>
+      </section>}
 
-      <section className="vt-info-card" style={{ marginTop: 24, textAlign: "left" }}>
+      {!partnerPortal?.isPartner && <section className="vt-info-card" style={{ marginTop: 24, textAlign: "left" }}>
         <div className="vt-label">VAULTTRADES PROCESS</div><h2 style={{ margin: "10px 0 8px", fontSize: 27 }}>How the VaultTrades process works</h2>
         <p style={{ maxWidth: 760 }}>A separate step-by-step explanation of the customer journey, from initial interest and programme review through plan selection, membership activation and access to the Knowledge Base. This is not the Referral Programme and does not replace the Reseller Workspace.</p>
         <Link className="vt-primary" href="/vaulttrades-process" style={{ display: "inline-block", marginTop: 10 }}>View VaultTrades Process →</Link>
-      </section>
+      </section>}
 
 
       {priorityContact?.whatsapp && <section className="vt-info-card" style={{ marginTop: 24, textAlign: "left", border: "1px solid rgba(212,166,55,.35)" }}>

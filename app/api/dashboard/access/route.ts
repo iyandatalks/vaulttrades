@@ -50,6 +50,7 @@ export async function GET() {
       }
       return NextResponse.json({
         authenticated: true,
+        partnerDisplayName: [profile.first_name, profile.last_name].filter(Boolean).join(" ").trim() || user.email || "",
         admin: true,
         supportWhatsApp: true,
         priorityContact,
