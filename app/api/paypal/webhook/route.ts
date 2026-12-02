@@ -340,7 +340,7 @@ export async function POST(request: Request) {
       const { data: candidates, error: candidatesError } = await candidatesQuery;
       if (candidatesError) return NextResponse.json({ error: "Unable to match hosted PayPal payment to a customer order." }, { status: 500 });
 
-      const eligible = (candidates || []).filter((row: any) => component === "website_setup" || row.plan_code === legacyEaPlanByAmount[captureAmount]);
+      const eligible = (candidates || []).filter((row: any) => row.plan_code === legacyEaPlanByAmount[captureAmount]);
       if (eligible.length !== 1) {
         return NextResponse.json({ received: true, ignored: true, reason: eligible.length ? "More than one pending order matches this customer and payment; manual review required" : "No matching pending VaultTrades order was found" }, { status: 200 });
       }
