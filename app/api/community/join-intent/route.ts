@@ -16,7 +16,7 @@ export async function POST(request: Request) {
     if (displayName.length < 2 || !/^[A-Za-z0-9_]{3,24}$/.test(username)) {
       return NextResponse.json({ error: "Choose a display name and a username containing 3–24 letters, numbers or underscores." }, { status: 400 });
     }
-    if (avatarUrl && !/^https:\/\//i.test(avatarUrl)) {
+    if (avatarUrl && !avatarUrl.startsWith("https://wxuktucmkslweyunbzwe.supabase.co/storage/v1/object/public/partner-website-media/community-avatars/")) {
       return NextResponse.json({ error: "The profile photo URL is invalid." }, { status: 400 });
     }
     const admin = createAdminClient();
