@@ -193,8 +193,8 @@ export default function StartPage() {
             <h3>Membership and setup payments are separate</h3>
             <p className="vts-price-lead">The amount displayed on each plan is the full one-time membership price. You pay that amount once through the central VaultTrades PayPal checkout. Partner referrals are recorded automatically; partners do not collect a separate membership payment or confirm receipt manually.</p>
             <div className="vts-price-parts">
-              <div><span>MEMBERSHIP · ONCE-OFF</span><strong>Nexus $120 · Nexus Plus $220 · Vortex $520</strong><small>Paid to VaultTrades through the same secure checkout and verified through our central PayPal webhook.</small></div>
-              <div><span>DOMAIN SETUP · SEPARATE SERVICE</span><strong>$30 USD once-off</strong><small>Shown in your member profile after your membership is active. Existing PayPal setup link retained.</small></div>
+              <div><span>MEMBERSHIP · ONCE-OFF</span><strong>Nexus $120 · Nexus Plus $220 · Vortex $520</strong></div>
+              <div><span>DOMAIN SETUP · SEPARATE SERVICE</span><strong>$30 USD once-off</strong></div>
               <div><span>WEBSITE SETUP · SEPARATE SERVICE</span><strong>$39 USD once-off</strong><small>Shown in your member profile after your membership is active. Existing PayPal setup link retained.</small></div>
             </div>
             <div className="vts-separate-tools"><strong>Separate monthly tools:</strong> Analyzer ($20/month) and the Journal/core-tools package ($10/month) are optional separate subscriptions and are not included in the one-time membership prices.</div>
