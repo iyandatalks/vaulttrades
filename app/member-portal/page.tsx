@@ -137,7 +137,7 @@ export default async function MemberPortalPage() {
     .order("submitted_at", { ascending: false });
 
   const { data: websiteRequests } = await db.from("member_website_requests")
-    .select("id,domain_preference,preferred_name_1,preferred_name_2,preferred_name_3,custom_domain,status,admin_notes,assigned_domain,general_contact_whatsapp,story_title,story_body,story_image_url,submitted_at")
+    .select("id,domain_preference,preferred_name_1,preferred_name_2,preferred_name_3,custom_domain,custom_domain_verification_token,custom_domain_verification_status,custom_domain_verified_at,status,admin_notes,assigned_domain,general_contact_whatsapp,story_title,story_body,story_image_url,submitted_at")
     .eq("user_id", profile.id)
     .order("submitted_at", { ascending: false });
 
