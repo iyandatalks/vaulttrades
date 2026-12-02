@@ -135,8 +135,8 @@ export async function POST(request: Request) {
         return NextResponse.json({ received: true, ignored: true, reason: "Hosted PayPal capture has no payer email for order matching" }, { status: 200 });
       }
 
-      const eaPlanByAmount: Record<number, string> = { 30: "nexus", 50: "nexus_plus", 110: "vortex" };
-      const component = captureAmount === 10 ? "community_join" : captureAmount === 39 ? "website_setup" : captureAmount === 105 || captureAmount === 950 ? "womens_founders" : eaPlanByAmount[captureAmount] ? "ea_setup" : null;
+      const legacyEaPlanByAmount: Record<number, string> = { 50: "nexus_plus", 110: "vortex" };
+      const component = captureAmount === 10 ? "community_join" : captureAmount === 30 ? "domain_setup" : captureAmount === 39 ? "website_setup" : captureAmount === 105 || captureAmount === 950 ? "womens_founders" : legacyEaPlanByAmount[captureAmount] ? "ea_setup" : null;
       if (!component) return NextResponse.json({ received: true, ignored: true, reason: "Capture amount is not a configured VaultTrades payment" }, { status: 200 });
 
       // Women's founding applicants do not create VaultTrades member profiles.
@@ -263,6 +263,74 @@ export async function POST(request: Request) {
         return NextResponse.json({ received: true, verified: true, product: "community_once_off", access: "awaiting_admin_approval", commissionUsd: intent.referrer_user_id ? 2 : 0 }, { status: 200 });
       }
 
+      if (component === "domain_setup" || component === "website_setup") {
+        const { data: membershipOrders, error: membershipLookupError } = await admin.from("payment_transactions")
+          .select("id,provider_capture_id,raw_event,verified_at")
+          .eq("auth_user_id", customer.auth_user_id)
+          .eq("provider", "paypal")
+          .eq("payment_method", "paypal_membership_once_off")
+          .eq("status", "verified")
+          .order("verified_at", { ascending: false })
+          .limit(20);
+        if (membershipLookupError) return NextResponse.json({ error: "Unable to match the setup payment to a verified membership." }, { status: 500 });
+
+        let matchedMembership: any = null;
+        for (const membershipOrder of membershipOrders || []) {
+          const membershipCaptureId = String(membershipOrder.provider_capture_id || "");
+          if (!membershipCaptureId) continue;
+          const { data: alreadyPaid } = await admin.from("payment_transactions")
+            .select("id")
+            .eq("auth_user_id", customer.auth_user_id)
+            .eq("provider", "paypal")
+            .eq("status", "verified")
+            .eq("payment_method", component === "domain_setup" ? "paypal_membership_domain_setup" : "paypal_membership_website_setup")
+            .contains("raw_event", { membership_payment_reference: membershipCaptureId })
+            .maybeSingle();
+          if (!alreadyPaid) {
+            matchedMembership = membershipOrder;
+            break;
+          }
+        }
+
+        if (!matchedMembership) {
+          return NextResponse.json({ received: true, ignored: true, reason: "No unpaid setup step is associated with a verified membership for this customer." }, { status: 200 });
+        }
+
+        const membershipPaymentReference = String(matchedMembership.provider_capture_id);
+        const setupPaymentMethod = component === "domain_setup" ? "paypal_membership_domain_setup" : "paypal_membership_website_setup";
+        const setupPaymentRecord = await admin.from("payment_transactions").insert({
+          auth_user_id: customer.auth_user_id,
+          user_id: customer.id,
+          provider: "paypal",
+          provider_order_id: orderId,
+          provider_capture_id: captureId,
+          amount: captureAmount,
+          currency: "USD",
+          status: "verified",
+          payment_method: setupPaymentMethod,
+          membership_months: 0,
+          raw_event: {
+            order_type: "membership_setup_component",
+            component,
+            membership_payment_reference: membershipPaymentReference,
+            plan_code: matchedMembership.raw_event?.plan_code ?? null,
+            payer_email: payerEmail,
+            webhook_event_id: event.id || null,
+          },
+          verified_at: new Date().toISOString(),
+        });
+        if (setupPaymentRecord.error) {
+          console.error("Unable to record membership setup payment", setupPaymentRecord.error);
+          return NextResponse.json({ error: "PayPal received the setup payment, but VaultTrades could not record it." }, { status: 500 });
+        }
+        return NextResponse.json({
+          received: true,
+          verified: true,
+          component,
+          membershipPaymentReference,
+        }, { status: 200 });
+      }
+
       let candidatesQuery = admin.from("reseller_purchase_orders")
         .select("id,customer_user_id,customer_auth_user_id,customer_email,plan_code,reseller_code,vaulttrades_payment_status,created_at")
         .eq("customer_auth_user_id", customer.auth_user_id)
@@ -272,7 +340,7 @@ export async function POST(request: Request) {
       const { data: candidates, error: candidatesError } = await candidatesQuery;
       if (candidatesError) return NextResponse.json({ error: "Unable to match hosted PayPal payment to a customer order." }, { status: 500 });
 
-      const eligible = (candidates || []).filter((row: any) => component === "website_setup" || row.plan_code === eaPlanByAmount[captureAmount]);
+      const eligible = (candidates || []).filter((row: any) => component === "website_setup" || row.plan_code === legacyEaPlanByAmount[captureAmount]);
       if (eligible.length !== 1) {
         return NextResponse.json({ received: true, ignored: true, reason: eligible.length ? "More than one pending order matches this customer and payment; manual review required" : "No matching pending VaultTrades order was found" }, { status: 200 });
       }
