@@ -3,7 +3,6 @@
 import { useEffect, useMemo, useState } from "react";
 import type { ReactNode, FormEvent } from "react";
 import Link from "next/link";
-import MemberPortalAdminPanel from "./MemberPortalAdminPanel";
 
 type Plan = "nexus" | "nexus_plus" | "vortex";
 
@@ -35,68 +34,32 @@ type Props = {
 };
 
 const defaultSections: KnowledgeSection[] = [
-  { id: "welcome", label: "Welcome & Your Roadmap", group: "START HERE", sortOrder: 0, isPublished: true, content: "" },
-  { id: "community", label: "Join the Community", group: "START HERE", sortOrder: 1, isPublished: true, content: "" },
-  { id: "broker", label: "Broker Registration", group: "ACCOUNT SETUP", sortOrder: 2, isPublished: true, content: "" },
-  { id: "mt5", label: "Open Your MT5 Account", group: "ACCOUNT SETUP", sortOrder: 3, isPublished: true, content: "" },
-  { id: "licensing", label: "Submit Your MT5 Number", group: "AUTOMATION LICENSING, DELIVERY, INSTALLATION & OPERATION", sortOrder: 4, isPublished: true, content: "" },
-  { id: "generation", label: "Personalised Automation Preparation", group: "AUTOMATION LICENSING, DELIVERY, INSTALLATION & OPERATION", sortOrder: 5, isPublished: true, content: "" },
-  { id: "download", label: "Download Your Licensed Automation", group: "AUTOMATION LICENSING, DELIVERY, INSTALLATION & OPERATION", sortOrder: 6, isPublished: true, content: "" },
-  { id: "before-install", label: "Pre-installation Checklist", group: "AUTOMATION INSTALLATION & OPERATION", sortOrder: 7, isPublished: true, content: "" },
-  { id: "installation", label: "VaultTrades Nexus – Automation Installation Guide", group: "EA INSTALLATION & OPERATION", sortOrder: 8, isPublished: true, content: "" },
-  { id: "understanding", label: "Understanding VaultTrades Nexus – Automation", group: "EA INSTALLATION & OPERATION", sortOrder: 9, isPublished: true, content: "" },
-  { id: "ea-settings", label: "EA Settings & Risk Inputs", group: "EA INSTALLATION & OPERATION", sortOrder: 10, isPublished: true, content: "" },
-  { id: "broker-detection", label: "Broker & Symbol Detection", group: "EA INSTALLATION & OPERATION", sortOrder: 11, isPublished: true, content: "" },
-  { id: "signals", label: "How Trading Signals Work", group: "EA INSTALLATION & OPERATION", sortOrder: 12, isPublished: true, content: "" },
-  { id: "execution", label: "Signal-to-Order Lifecycle", group: "EA INSTALLATION & OPERATION", sortOrder: 13, isPublished: true, content: "" },
-  { id: "timeframes", label: "Recommended Timeframes", group: "EA INSTALLATION & OPERATION", sortOrder: 14, isPublished: true, content: "" },
-  { id: "nexus-plus", label: "VaultTrades Nexus Plus – Automation Installation", group: "EA INSTALLATION & OPERATION", sortOrder: 15, isPublished: true, content: "" },
-  { id: "vortex-manual", label: "VaultTrades Vortex – Automation User Manual", group: "EA INSTALLATION & OPERATION", sortOrder: 16, isPublished: true, content: "" },
-  { id: "vortex-install", label: "VaultTrades Vortex – Automation Installation Guide", group: "EA INSTALLATION & OPERATION", sortOrder: 17, isPublished: true, content: "" },
-  { id: "troubleshooting", label: "Troubleshooting", group: "EA INSTALLATION & OPERATION", sortOrder: 18, isPublished: true, content: "" },
-  { id: "vps", label: "Required VPS Setup", group: "AUTOMATION & DAILY USE", sortOrder: 19, isPublished: true, content: "" },
-  { id: "daily", label: "Your Daily Trading Routine", group: "AUTOMATION & DAILY USE", sortOrder: 20, isPublished: true, content: "" },
-  { id: "trading-room", label: "Morning Trading Room", group: "LEARNING & DEVELOPMENT", sortOrder: 21, isPublished: true, content: "" },
-  { id: "mentorship", label: "Seven-Day Mentorship", group: "LEARNING & DEVELOPMENT", sortOrder: 22, isPublished: true, content: "" },
-  { id: "scaling", label: "Scaling & KPI Development", group: "LEARNING & DEVELOPMENT", sortOrder: 23, isPublished: true, content: "" },
-  { id: "business", label: "Understand the Reseller Programme", group: "BUILD YOUR BUSINESS", sortOrder: 24, isPublished: true, content: "" },
-  { id: "referrals", label: "Your Existing Referral Link", group: "BUILD YOUR BUSINESS", sortOrder: 25, isPublished: true, content: "" },
-  { id: "business-leads", label: "Business Leads & Prospect Follow-up", group: "BUILD YOUR BUSINESS", sortOrder: 26, isPublished: true, content: "" },
-  { id: "website", label: "Your Personal Website", group: "WEBSITE & PAYMENT SETUP", sortOrder: 27, isPublished: true, content: "" },
-  { id: "paypal-setup", label: "PayPal Setup & Payment Links", group: "WEBSITE & PAYMENT SETUP", sortOrder: 28, isPublished: true, content: "" },
-  { id: "resources", label: "Partners & Resource Directory", group: "TOOLS & SUPPORT", sortOrder: 29, isPublished: true, content: "" },
-  { id: "tools", label: "Plan-Included Digital Tools", group: "TOOLS & SUPPORT", sortOrder: 30, isPublished: true, content: "" },
-  { id: "risk", label: "Risk & Important Information", group: "TOOLS & SUPPORT", sortOrder: 31, isPublished: true, content: "" },
-  { id: "faq", label: "Frequently Asked Questions", group: "TOOLS & SUPPORT", sortOrder: 32, isPublished: true, content: "" },
-  { id: "notifications", label: "Member Notifications", group: "TOOLS & SUPPORT", sortOrder: 33, isPublished: true, content: "" },
-  { id: "admin", label: "Manage Knowledge Base", group: "ADMINISTRATION", sortOrder: 34, isPublished: true, content: "" },
+  { id: "welcome", label: "Welcome & Orientation", group: "WELCOME", sortOrder: 0, isPublished: true, content: "" },
+  { id: "community", label: "Community Access", group: "MEMBER ONBOARDING", sortOrder: 1, isPublished: true, content: "" },
+  { id: "tools", label: "Access Your Digital Products", group: "MEMBER ONBOARDING", sortOrder: 2, isPublished: true, content: "" },
+  { id: "analyzer", label: "How to Use the Analyzer", group: "LEARNING & SUPPORT", sortOrder: 3, isPublished: true, content: "", isCustom: true },
+  { id: "broker", label: "How to Open a Broker Account", group: "LEARNING & SUPPORT", sortOrder: 4, isPublished: true, content: "" },
+  { id: "tradingview", label: "How to Use TradingView", group: "LEARNING & SUPPORT", sortOrder: 5, isPublished: true, content: "" },
+  { id: "metatrader", label: "Download & Use MetaTrader", group: "LEARNING & SUPPORT", sortOrder: 6, isPublished: true, content: "" },
+  { id: "risk", label: "Risk & Important Information", group: "LEARNING & SUPPORT", sortOrder: 7, isPublished: true, content: "" },
+  { id: "faq", label: "Frequently Asked Questions", group: "LEARNING & SUPPORT", sortOrder: 8, isPublished: true, content: "" },
+  { id: "business", label: "Master Reseller Programme", group: "GROW YOUR BUSINESS", sortOrder: 9, isPublished: true, content: "" },
+  { id: "referrals", label: "Referral Centre", group: "GROW YOUR BUSINESS", sortOrder: 10, isPublished: true, content: "" },
+  { id: "business-leads", label: "Referral Activity & Leads", group: "GROW YOUR BUSINESS", sortOrder: 11, isPublished: true, content: "" },
+  { id: "notifications", label: "Member Notifications", group: "ACCOUNT & SUPPORT", sortOrder: 12, isPublished: true, content: "" },
+  { id: "admin", label: "Manage Member Knowledge Base", group: "ADMINISTRATION", sortOrder: 13, isPublished: true, content: "" },
 ] as const;
 
 function normalizeAutomationSections(input: readonly KnowledgeSection[]): KnowledgeSection[] {
-  const automationGroup = "DIGITAL PRODUCTS & TOOLS";
-  const updates: Record<string, Partial<KnowledgeSection>> = {
-    licensing: { group: automationGroup, sortOrder: 4 },
-    generation: { group: automationGroup, sortOrder: 5 },
-    download: { group: automationGroup, sortOrder: 6 },
-    "before-install": { group: automationGroup, isPublished: false, sortOrder: 7 },
-    installation: { label: "VaultTrades Nexus", group: automationGroup, sortOrder: 8 },
-    understanding: { group: automationGroup, isPublished: false, sortOrder: 9 },
-    "ea-settings": { group: automationGroup, isPublished: false, sortOrder: 10 },
-    "broker-detection": { label: "Broker Compatibility", group: automationGroup, sortOrder: 13 },
-    signals: { group: automationGroup, isPublished: false, sortOrder: 12 },
-    execution: { group: automationGroup, isPublished: false, sortOrder: 13 },
-    timeframes: { label: "Recommended Timeframes", group: automationGroup, sortOrder: 12 },
-    "nexus-plus": { label: "VaultTrades Nexus Plus", group: automationGroup, sortOrder: 9 },
-    "vortex-manual": { label: "VaultTrades Vortex", group: automationGroup, sortOrder: 10 },
-    "vortex-install": { group: automationGroup, isPublished: false, sortOrder: 17 },
-    troubleshooting: { group: automationGroup, isPublished: false, sortOrder: 18 },
-  };
-  const sections = input.map(item => ({ ...item, ...(updates[item.id] ?? {}) }));
-  if (!sections.some(item => item.id === "analyzer")) {
-    sections.push({ id: "analyzer", label: "Analyzer", group: automationGroup, sortOrder: 7, isPublished: true, content: "Use the Analyzer to review market conditions and select only the strategies included with your active membership. You make and manage your own trading decisions. The Trading Journal and Risk Management tools are available according to your plan.", isCustom: true });
-  } else {
-    const analyzer = sections.find(item => item.id === "analyzer")!;
-    Object.assign(analyzer, { label: "VaultTrades Analyzer", group: automationGroup, sortOrder: 7, isPublished: true, content: "Use the Analyzer to review market conditions and select only the strategies included with your active membership. You make and manage your own trading decisions. The Trading Journal and Risk Management tools are available according to your plan." });
+  const defaults = defaultSections as readonly KnowledgeSection[];
+  const defaultById = new Map(defaults.map(item => [item.id, item]));
+  const savedById = new Map(input.map(item => [item.id, item]));
+  const sections = defaults.map(item => {
+    const saved = savedById.get(item.id);
+    return saved ? { ...item, ...saved, isPublished: saved.isPublished !== false } : { ...item };
+  });
+  for (const item of input) {
+    if (!defaultById.has(item.id) && item.isCustom === true) sections.push({ ...item });
   }
   return sections.sort((a, b) => a.sortOrder - b.sortOrder || a.id.localeCompare(b.id));
 }
@@ -132,7 +95,7 @@ export default function MemberPortalClient({
   useEffect(() => { fetch("/api/member-portal/content", { cache: "no-store" }).then(r => r.ok ? r.json() : Promise.reject(new Error("Resources unavailable"))).then(data => { setKnowledgeResources(data.resources ?? []); if (Array.isArray(data.sections) && data.sections.length) setKnowledgeSections(normalizeAutomationSections(data.sections)); else setKnowledgeSections(normalizeAutomationSections(defaultSections)); }).catch(() => { setKnowledgeResources([]); setKnowledgeSections(normalizeAutomationSections(defaultSections)); }); }, []);
   useEffect(() => {
     const requestedSection = new URLSearchParams(window.location.search).get("section");
-    if (requestedSection === "community" || (requestedSection === "admin" && isAdmin)) setActive(requestedSection);
+    if ((requestedSection === "community" || requestedSection === "tools" || (requestedSection === "admin" && isAdmin))) setActive(requestedSection);
   }, []);
   useEffect(() => {
     const refreshLicensing = async () => {
@@ -149,14 +112,14 @@ export default function MemberPortalClient({
   }, []);
   const planRank = plan === "vortex" ? 3 : plan === "nexus_plus" ? 2 : 1;
   const planEligibleSection = (sectionId: string) => {
-    if (sectionId === "nexus-plus" || sectionId === "scaling") return planRank >= 2;
-    if (sectionId === "vortex-manual" || sectionId === "vortex-install") return planRank >= 3;
+    if (sectionId === "journal") return planRank >= 2;
+    if (sectionId === "risk-manager") return planRank >= 3;
     return true;
   };
-  const partnerLearningSections = new Set(["welcome", "community", "trading-room", "mentorship", "scaling", "business", "referrals", "business-leads", "website", "paypal-setup", "resources", "tools", "risk", "faq", "notifications"]);
-  const retiredAutomationSectionIds = new Set(["broker", "mt5", "licensing", "generation", "download", "before-install", "installation", "understanding", "ea-settings", "broker-detection", "signals", "execution", "timeframes", "nexus-plus", "vortex-manual", "vortex-install", "troubleshooting", "vps", "daily"]);
+  const currentSectionIds = new Set((defaultSections as readonly KnowledgeSection[]).map(item => item.id));
+  const partnerLearningSections = new Set(["welcome", "community", "tools", "analyzer", "broker", "tradingview", "metatrader", "risk", "faq", "business", "referrals", "business-leads", "notifications"]);
   const visibleSections = [...knowledgeSections].filter(item =>
-    (isAdmin || item.id !== "admin") && !retiredAutomationSectionIds.has(item.id) && !/(^|[^a-z])ea([^a-z]|$)|automation/i.test(item.group) && (isAdmin || item.isPublished !== false) &&
+    (isAdmin || item.id !== "admin") && (currentSectionIds.has(item.id) || item.isCustom === true) && (isAdmin || item.isPublished !== false) &&
     (!partnerAccessOnly || partnerLearningSections.has(item.id) || item.isCustom === true) &&
     (partnerAccessOnly || planEligibleSection(item.id))
   ).sort((a,b) => a.sortOrder - b.sortOrder || a.id.localeCompare(b.id));
@@ -273,7 +236,7 @@ export default function MemberPortalClient({
         return <>
           <Eyebrow>YOUR MEMBER WORKSPACE</Eyebrow>
           <h1>Welcome to VaultTrades.</h1>
-          <p className="vt-member-lead">Your membership gives you access to VaultTrades digital products according to your active plan. Use the Analyzer to review market conditions and make your own trading decisions. Your plan also determines access to the Trading Journal and Risk Management tools.</p>
+          <p className="vt-member-lead">Your membership gives you access to VaultTrades digital products according to your active plan. Use the Analyzer to review market conditions and make your own trading decisions. Your plan also determines access to the Trading Journal and Risk Management tools. There is one Analyzer; strategy access is controlled by your plan.</p>
           <div className="vt-member-highlight">
             <strong>Your membership</strong>
             <span>{accessLabel || planNames[plan]}{isAdmin ? " · Administrator access" : ""}</span>
@@ -289,24 +252,24 @@ export default function MemberPortalClient({
           <p className="vt-member-note">VaultTrades provides analysis and planning tools. You remain responsible for your own trading decisions, order placement and risk.</p>
         </>;
       case "admin":
-        return isAdmin ? <><div className="vt-member-highlight"><strong>Administrative access controls</strong><span>Manage Community approvals, Partners Portal manual overrides, and partner registration when automated processing needs correction.</span><a className="vt-member-button" href="/admin/access-management">Open Access & Partner Management ↗</a></div><KnowledgeBaseStructureAdmin sections={knowledgeSections} onSaved={setKnowledgeSections} /><MemberPortalAdminPanel /></> : <><h1>Not available.</h1></>;
+        return isAdmin ? <><div className="vt-member-highlight"><strong>Administrative access controls</strong><span>Manage the member Knowledge Base, publish and reorder topics, add or update learning resources, and review member access controls.</span><a className="vt-member-button" href="/admin/access-management">Open Access & Partner Management ↗</a></div><KnowledgeBaseStructureAdmin sections={knowledgeSections} onSaved={setKnowledgeSections} /><div className="vt-member-admin-info"><strong>Resource management</strong><p>Use the resource manager at the bottom of each topic to add, update or remove PDFs, videos, walkthroughs and external links. Resources can be restricted by membership plan.</p></div></> : <><h1>Not available.</h1></>;
       case "notifications":
         return <>
           <Eyebrow>MEMBER UPDATES</Eyebrow><h1>Your notifications.</h1>
-          <p className="vt-member-lead">Important updates about your EA licensing and optional website setup appear here.</p>
+          <p className="vt-member-lead">Important updates about your membership, digital products, account and VaultTrades services appear here.</p>
           {notifications.length ? <div className="vt-member-notifications">{notifications.map(notification => <div className={notification.read_at ? "vt-member-notification read" : "vt-member-notification"} key={notification.id}>
             <div><strong>{notification.title}</strong><small>{new Date(notification.created_at).toLocaleString()}</small></div>
             <p>{notification.body}</p>
             {notification.action_href && <Link href={notification.action_href} className="vt-member-tool-link">Open related section ↗</Link>}
-          </div>)}</div> : <div className="vt-member-pending"><strong>No new notifications.</strong><span>Updates will appear here when VaultTrades changes your licensing or website request status.</span></div>}
+          </div>)}</div> : <div className="vt-member-pending"><strong>No new notifications.</strong><span>Updates will appear here when VaultTrades changes your membership, product access or account status.</span></div>}
         </>;
       case "community":
         return <>
           <Eyebrow>PRIVATE MEMBER COMMUNITY</Eyebrow><h1>VaultTrades Community.</h1>
           <p className="vt-member-lead">Your Community space brings together announcements, read-only general discussion, moderated member conversations, verified business development, the member leaderboard and the current-month Google Meet calendar.</p>
           <div className="vt-member-highlight"><strong>Approved participant access</strong><span>Community access is separately controlled. Your chosen display name is visible to other participants; your real account identity remains private.</span></div>
-          <a className="vt-member-button" href="/vaulttrades-community">Open Community Workspace ↗</a>
-          <p className="vt-member-note">The calendar and private meeting links are inside the Community workspace. Meeting links are published by the administrator through the Knowledge Base workflow.</p>
+          <a className="vt-member-button" href={communityReferralUrl}>Join the Community · $10 USD ↗</a>
+          <p className="vt-member-note">Community membership is a separate once-off $10 USD payment. Payment is verified by PayPal and access is granted after verification. Community membership includes the Community Feed, read-only Member Discussions and Community Leaderboard. Partner-only sessions and other separately approved areas are not included.</p>
         </>;
       case "business-leads":
         return <>
