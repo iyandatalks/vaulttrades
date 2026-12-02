@@ -27,7 +27,7 @@ const topics = [
   { id: "onboarding", label: "Partner Welcome & Orientation", group: "LEARNING & SUPPORT" },
   { id: "referrals", label: "Referral Centre · Per Member", group: "LEARNING & SUPPORT" },
   { id: "activity", label: "Referral Activity & Leads", group: "LEARNING & SUPPORT" },
-  { id: "commission", label: "Commission Information · Including MRR", group: "LEARNING & SUPPORT" },
+  { id: "commission", label: "Commission Information", group: "LEARNING & SUPPORT" },
   { id: "support", label: "Partner Support & Resources", group: "LEARNING & SUPPORT" }
 ];
 
@@ -264,30 +264,32 @@ export default function PartnerPortalClient({ memberName, memberEmail, referralC
         return <div className="pt-card">
           <span className="pt-kicker">LEARNING & SUPPORT · COMMISSION GUIDE</span>
           <h1>Commission Information</h1>
-          <p className="pt-lead">VaultTrades has separate partner earning programmes. The Master Resell Rights (MRR) recurring commission model below is separate from one-off membership referrals and other referral programmes. Do not combine the different rates or payment bases.</p>
-          <h2>Master Reseller · 100% Membership Commission Eligibility</h2>
-          <p>For one-off Master Reseller membership referrals, your active membership plan determines the commission amount you are eligible to earn. You receive 100% of the eligible amount shown below. You may refer customers to all three membership plans, but your direct PayPal payment links are limited to your own plan level.</p>
-          <div className="pt-commission-grid">
-            <article><strong>Plan 1 · Nexus partner</strong><b>$120</b><span>Nexus sale through your eligible PayPal link: $120 commission. Nexus Plus or Vortex sale through the official VaultTrades referral checkout: $120 partner commission.</span></article>
-            <article><strong>Plan 2 · Nexus Plus partner</strong><b>$220</b><span>Nexus sale: $120 commission. Nexus Plus sale through your eligible PayPal link: $220 commission. Vortex sale through the official VaultTrades referral checkout: $220 partner commission.</span></article>
-            <article><strong>Plan 3 · Vortex partner</strong><b>$520</b><span>Nexus sale: $120 commission. Nexus Plus sale: $220 commission. Vortex sale through your eligible PayPal link: $520 commission.</span></article>
+          <p className="pt-lead">As a Master Reseller, you may promote all three VaultTrades digital product plans. Your own active membership determines the maximum commission you are eligible to receive on each completed qualifying sale.</p>
+          <h2>Master Reseller · 100% Commission Eligibility</h2>
+          <div className="pt-commission-table-wrap">
+            <table className="pt-commission-table">
+              <thead><tr><th>Your active plan</th><th>Nexus · $120</th><th>Nexus Plus · $220</th><th>Vortex · $520</th></tr></thead>
+              <tbody>
+                <tr><th>Plan 1 · Nexus</th><td>$120</td><td>$120</td><td>$120</td></tr>
+                <tr><th>Plan 2 · Nexus Plus</th><td>$120</td><td>$220</td><td>$220</td></tr>
+                <tr><th>Plan 3 · Vortex</th><td>$120</td><td>$220</td><td>$520</td></tr>
+              </tbody>
+            </table>
           </div>
-          <p className="pt-note">When a customer chooses a plan above your own membership level, they pay through the official VaultTrades checkout using your referral attribution. VaultTrades processes and fulfils that order and pays your plan-level commission. You do not collect the higher-tier payment, pay a difference to VaultTrades or earn the higher plan's full price when your own plan is lower. These are one-off membership referral commissions, not monthly recurring revenue.</p>
-          <h2>Master Resell Rights · Monthly Recurring Revenue (MRR)</h2>
-          <p>For eligible MRR plan sales made through your designated reseller payment link, the partner receives 100% of the recurring MRR component. The MRR amount is the recurring commission base; the EA setup component is a separate once-off VaultTrades charge.</p>
-          <div className="pt-commission-grid">
-            <article><strong>Nexus MRR package</strong><b>$120</b><span>Recurring MRR component · 100% partner commission. Package total $150, including $30 once-off EA setup.</span></article>
-            <article><strong>Nexus Plus MRR package</strong><b>$200</b><span>Recurring MRR component · 100% partner commission. Package total $250, including $50 once-off EA setup.</span></article>
-            <article><strong>Vortex MRR package</strong><b>$440</b><span>Recurring MRR component · 100% partner commission. Package total $550, including $110 once-off EA setup.</span></article>
-          </div>
-          <p className="pt-note">The $30 / $50 / $110 EA setup components are once-off and are not part of the partner's recurring MRR commission. The annual EA licence renewal, compulsory VPS, required core tools ($10/month), optional Analyzer subscription ($20/month), paid Signals subscription, website setup and other separately priced services are also outside this MRR commission calculation.</p>
-          <h2>Other referral programmes</h2>
-          <div className="pt-commission-grid">
-            <article><strong>Women’s Provincial Founding Partners</strong><b>20%</b><span>Qualifying $105 individual or $950 group contributions.</span></article>
-            <article><strong>VaultTrades Community</strong><b>$2</b><span>After a qualifying $10 once-off joining payment.</span></article>
-            <article><strong>VaultTrades product referrals</strong><b>20%</b><span>Eligible product subscriptions, subject to the programme terms and $50 minimum payout balance.</span></article>
-          </div>
-          <p className="pt-note">Each programme has its own qualifying event and commission basis. A commission is recognised only after the qualifying payment has been verified and attributed to the correct partner. Payout timing and any additional programme conditions are governed by the applicable programme terms. No commission or income is guaranteed.</p>
+          <p className="pt-note"><strong>How to read the table:</strong> You receive 100% commission up to the value of your own active plan. For example, a Plan 1 partner who refers a Vortex customer is eligible for $120, not the full $520. A Plan 2 partner is eligible for up to $220. A Plan 3 partner is eligible for the full value of each of the three plans.</p>
+          <h2>How you earn</h2>
+          <ul>
+            <li>You earn commission when a customer completes an eligible purchase attributed to your partner account.</li>
+            <li>You do not earn simply for registering as a partner, sharing a link or recruiting another reseller.</li>
+            <li>There is no guaranteed monthly income or automatic monthly payment. Your earnings depend on your completed qualifying sales.</li>
+            <li>Eligible commission is paid to your registered bank account after the sale and referral attribution have been verified, in accordance with the payout process.</li>
+          </ul>
+          <h2>Payment links and higher-plan referrals</h2>
+          <p>Your submitted PayPal payment links are enabled only for products at or below your active membership level. You may still refer a customer to any of the three plans. If the customer chooses a plan above your own level, send them to the official VaultTrades checkout using your personal referral attribution. VaultTrades processes that order, and your commission remains capped at the amount shown for your plan in the table above.</p>
+          <p className="pt-note">Use a separate, correct PayPal link for each plan you are authorised to collect for. Do not use a lower-plan link to collect a higher-plan payment or change the amount on a payment link. The portal disables payment-link fields that are outside your plan eligibility.</p>
+          <h2>Standard referrals · Customers who are not Master Resellers</h2>
+          <p>You may also introduce people to VaultTrades products and services through your standard referral links, even if they do not wish to become Master Resellers. Those referrals are assessed under the relevant product or referral programme terms displayed with each link. Standard referral commissions are separate from the Master Reseller table above.</p>
+          <p className="pt-note">Commission is based on verified qualifying transactions and your active plan eligibility at the time the sale is processed. Refunds, reversals, duplicate or fraudulent transactions may be excluded or reversed. No sales volume or income is promised.</p>
         </div>;
       case "support":
         return <div className="pt-card"><span className="pt-kicker">SUPPORT</span><h1>Partner Support & Resources</h1><p className="pt-lead">Your Priority Contact is available on your VaultTrades Profile. Use that contact first for help with your partner account, website request or next step.</p><div className="pt-support-links"><a href="/partners">Partner directory ↗</a><a href="/products">VaultTrades products ↗</a><a href="/plans">Membership plans ↗</a><a href="/profile">My profile ↗</a></div></div>;
@@ -356,6 +358,13 @@ export default function PartnerPortalClient({ memberName, memberEmail, referralC
       .pt-link-list a{font-size:11px;color:#e5cb88;text-decoration:none;font-weight:800}
       .pt-anchor{margin-top:12px}
       .pt-commission-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:18px}
+      .pt-commission-table-wrap{width:100%;overflow-x:auto;margin:18px 0}
+      .pt-commission-table{width:100%;min-width:560px;border-collapse:collapse;text-align:center}
+      .pt-commission-table th,.pt-commission-table td{padding:13px 12px;border:1px solid #354253}
+      .pt-commission-table thead th{background:#172437;color:#f4dfaa;font-size:12px}
+      .pt-commission-table tbody th{text-align:left;color:#e8edf4;font-size:12px}
+      .pt-commission-table td{color:#f4dfaa;font-size:17px;font-weight:900}
+
       .pt-commission-grid article{padding:16px;border:1px solid #303b4a;border-radius:8px;display:grid;gap:8px}
       .pt-commission-grid strong{font-size:12px}.pt-commission-grid b{font-size:25px;color:#e2c16e}.pt-commission-grid span{font-size:11px;color:#9eabba;line-height:1.6}
       .pt-support-links{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}
