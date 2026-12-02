@@ -307,12 +307,12 @@ export default function AnalyzerPage() {
     setRequestedStrategy(requested);
   }, []);
   useEffect(() => {
-    if (requestedStrategy && PUBLIC_STRATEGY_IDS.some(id => id === requestedStrategy)) {
+    if (requestedStrategy && PUBLIC_STRATEGY_IDS.some(id => id === requestedStrategy) && allowedStrategyIds.includes(requestedStrategy)) {
       setStrategy(requestedStrategy);
       setResult(null);
       setLockedTrade(null);
     }
-  }, [requestedStrategy]);
+  }, [requestedStrategy, allowedStrategyIds]);
   const [vortexLotSize, setVortexLotSize] = useState(0.05);
   const [result, setResult] = useState<Result | null>(null);
   const [loading, setLoading] = useState(false);
