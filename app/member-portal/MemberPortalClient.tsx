@@ -127,7 +127,7 @@ export default function MemberPortalClient({
     const result: { group: string; items: KnowledgeSection[] }[] = [];
     const query = topicSearch.trim().toLowerCase();
     for (const item of [...knowledgeSections].filter(item =>
-      (isAdmin || item.id !== "admin") && !retiredAutomationSectionIds.has(item.id) && !/(^|[^a-z])ea([^a-z]|$)|automation/i.test(item.group) && (isAdmin || item.isPublished !== false) &&
+      (isAdmin || item.id !== "admin") && (currentSectionIds.has(item.id) || item.isCustom === true) && (isAdmin || item.isPublished !== false) &&
       (!partnerAccessOnly || partnerLearningSections.has(item.id) || item.isCustom === true) &&
       (partnerAccessOnly || planEligibleSection(item.id))
     ).sort((a,b) => a.sortOrder - b.sortOrder || a.id.localeCompare(b.id))) {
@@ -236,7 +236,7 @@ export default function MemberPortalClient({
         return <>
           <Eyebrow>YOUR MEMBER WORKSPACE</Eyebrow>
           <h1>Welcome to VaultTrades.</h1>
-          <p className="vt-member-lead">Your membership gives you access to VaultTrades digital products according to your active plan. Use the Analyzer to review market conditions and make your own trading decisions. Your plan also determines access to the Trading Journal and Risk Management tools. There is one Analyzer; strategy access is controlled by your plan.</p>
+          <p className="vt-member-lead">Your VaultTrades workspace brings your digital products, learning resources, Community access and member support together. There is one Analyzer for all members; the strategies available inside it depend on your active plan. The Trading Journal and Risk Management tools are also controlled by your plan.</p>
           <div className="vt-member-highlight">
             <strong>Your membership</strong>
             <span>{accessLabel || planNames[plan]}{isAdmin ? " · Administrator access" : ""}</span>
@@ -252,7 +252,7 @@ export default function MemberPortalClient({
           <p className="vt-member-note">VaultTrades provides analysis and planning tools. You remain responsible for your own trading decisions, order placement and risk.</p>
         </>;
       case "admin":
-        return isAdmin ? <><div className="vt-member-highlight"><strong>Administrative access controls</strong><span>Manage the member Knowledge Base, publish and reorder topics, add or update learning resources, and review member access controls.</span><a className="vt-member-button" href="/admin/access-management">Open Access & Partner Management ↗</a></div><KnowledgeBaseStructureAdmin sections={knowledgeSections} onSaved={setKnowledgeSections} /><div className="vt-member-admin-info"><strong>Resource management</strong><p>Use the resource manager at the bottom of each topic to add, update or remove PDFs, videos, walkthroughs and external links. Resources can be restricted by membership plan.</p></div></> : <><h1>Not available.</h1></>;
+        return isAdmin ? <><div className="vt-member-highlight"><strong>Administrative access controls</strong><span>Manage the member Knowledge Base, publish and reorder topics, add or update learning resources, and review member access controls.</span><a className="vt-member-button" href="/admin/access-management">Open Access & Partner Management ↗</a></div><KnowledgeBaseStructureAdmin sections={knowledgeSections} onSaved={setKnowledgeSections} /><div className="vt-member-admin-info"><strong>Resource management</strong><p>Use the resource manager at the bottom of each topic to publish, edit or remove PDFs, videos, walkthroughs and external links. You can also restrict resources by membership plan and manage the topic order, visibility and written guide above.</p></div></> : <><h1>Not available.</h1></>;
       case "notifications":
         return <>
           <Eyebrow>MEMBER UPDATES</Eyebrow><h1>Your notifications.</h1>
@@ -263,11 +263,36 @@ export default function MemberPortalClient({
             {notification.action_href && <Link href={notification.action_href} className="vt-member-tool-link">Open related section ↗</Link>}
           </div>)}</div> : <div className="vt-member-pending"><strong>No new notifications.</strong><span>Updates will appear here when VaultTrades changes your membership, product access or account status.</span></div>}
         </>;
+      case "analyzer":
+        return <>
+          <Eyebrow>VAULTTRADES DIGITAL PRODUCT</Eyebrow><h1>How to use the Analyzer.</h1>
+          <p className="vt-member-lead">The VaultTrades Analyzer is one analysis workspace. Your active membership controls which strategies you can select inside it; it does not create separate Analyzer applications.</p>
+          <ol><li>Open the <strong>Analyzer</strong> from your member tools.</li><li>Select the market category and instrument you want to review.</li><li>Choose an available timeframe and a strategy included with your plan.</li><li>Run the live market analysis and review the result: BUY, SELL or NO TRADE.</li><li>Check the entry area, stop-loss, targets, risk/reward and the reasons supporting the analysis.</li><li>Record the setup in your Trading Journal when your plan includes it, and independently assess risk before placing any trade.</li></ol>
+          <div className="vt-member-highlight"><strong>Plan access</strong><span>Plan 1 · Nexus strategy. Plan 2 · Nexus and Nexus Plus strategies, plus Trading Journal. Plan 3 · All available Analyzer strategies, Trading Journal and Risk Management / Calculate Lot Size.</span></div>
+          <a className="vt-member-button" href="/analyzer">Open VaultTrades Analyzer ↗</a>
+          <p className="vt-member-note">The Analyzer provides market analysis; it does not place trades or guarantee outcomes. You remain responsible for your trading decisions and execution.</p>
+        </>;
+      case "tradingview":
+        return <>
+          <Eyebrow>THIRD-PARTY CHARTING PLATFORM</Eyebrow><h1>How to use TradingView.</h1>
+          <p className="vt-member-lead">TradingView is an independent charting platform that you can use alongside VaultTrades to review price action, instruments and timeframes.</p>
+          <ol><li>Create or sign in to your TradingView account.</li><li>Search for the instrument and select the correct broker or data feed.</li><li>Choose your chart timeframe and add indicators or layouts you use in your analysis.</li><li>Save useful charts to your watchlist and keep your chart settings organised.</li><li>Use only VaultTrades scripts or indicators that have been made available to your account.</li></ol>
+          <a className="vt-member-button" href="https://www.tradingview.com/" target="_blank" rel="noreferrer">Open TradingView ↗</a>
+          <p className="vt-member-note">TradingView is a third-party service. Account plans, market data, pricing and platform availability are controlled by TradingView.</p>
+        </>;
+      case "metatrader":
+        return <>
+          <Eyebrow>THIRD-PARTY TRADING PLATFORM</Eyebrow><h1>Download and use MetaTrader 5.</h1>
+          <p className="vt-member-lead">MetaTrader 5 (MT5) is a third-party trading terminal. VaultTrades does not hold your broker account or trading credentials.</p>
+          <ol><li>Download MT5 from the official MetaTrader website or your broker's verified download page.</li><li>Install the platform and open the broker server supplied by your broker.</li><li>Sign in using the account number and password issued directly by your broker.</li><li>Use Market Watch to find an instrument and open its chart.</li><li>Before placing an order, verify the symbol, volume, spread, stop-loss and take-profit.</li></ol>
+          <a className="vt-member-button" href="https://www.metatrader5.com/en/download" target="_blank" rel="noreferrer">Download MetaTrader 5 ↗</a>
+          <p className="vt-member-note">Never share your trading password, investor password or one-time security code with VaultTrades or another person.</p>
+        </>;
       case "community":
         return <>
           <Eyebrow>PRIVATE MEMBER COMMUNITY</Eyebrow><h1>VaultTrades Community.</h1>
-          <p className="vt-member-lead">Your Community space brings together announcements, read-only general discussion, moderated member conversations, verified business development, the member leaderboard and the current-month Google Meet calendar.</p>
-          <div className="vt-member-highlight"><strong>Approved participant access</strong><span>Community access is separately controlled. Your chosen display name is visible to other participants; your real account identity remains private.</span></div>
+          <p className="vt-member-lead">Join the VaultTrades Community with a once-off payment of $10 USD. PayPal verifies your payment and Community access is activated after successful verification.</p>
+          <div className="vt-member-highlight"><strong>Community membership includes</strong><span>Community Feed · Read-only Member Discussions · Community Leaderboard</span></div>
           <a className="vt-member-button" href={communityReferralUrl}>Join the Community · $10 USD ↗</a>
           <p className="vt-member-note">Community membership is a separate once-off $10 USD payment. Payment is verified by PayPal and access is granted after verification. Community membership includes the Community Feed, read-only Member Discussions and Community Leaderboard. Partner-only sessions and other separately approved areas are not included.</p>
         </>;
