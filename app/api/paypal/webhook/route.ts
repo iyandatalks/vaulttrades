@@ -195,7 +195,7 @@ export async function POST(request: Request) {
       }
 
       const { data: customer } = await admin.from("users")
-        .select("id,auth_user_id,email,referred_by")
+        .select("id,auth_user_id,email,referred_by,role")
         .ilike("email", payerEmail)
         .maybeSingle();
       if (!customer?.id || !customer.auth_user_id) {
@@ -261,6 +261,63 @@ export async function POST(request: Request) {
           }
         }
         return NextResponse.json({ received: true, verified: true, product: "community_once_off", access: "awaiting_admin_approval", commissionUsd: intent.referrer_user_id ? 2 : 0 }, { status: 200 });
+      }
+
+      if ((component === "domain_setup" || component === "website_setup") && (customer.role === "partner" || customer.role === "reseller")) {
+        const verifiedAt = new Date().toISOString();
+        const serviceCode = component;
+        const paymentMethod = component === "domain_setup" ? "paypal_membership_domain_setup" : "paypal_membership_website_setup";
+        const { data: recorded, error: recordError } = await admin.from("payment_transactions").insert({
+          auth_user_id: customer.auth_user_id,
+          user_id: customer.id,
+          provider: "paypal",
+          provider_order_id: orderId,
+          provider_capture_id: captureId,
+          amount: captureAmount,
+          currency: "USD",
+          status: "verified",
+          payment_method: paymentMethod,
+          membership_months: 12,
+          raw_event: {
+            order_type: "partner_annual_service",
+            component,
+            service_code: serviceCode,
+            payer_email: payerEmail,
+            annual_term_months: 12,
+            webhook_event_id: event.id || null,
+          },
+          verified_at: verifiedAt,
+        }).select("id").single();
+        if (recordError || !recorded) {
+          console.error("Unable to record annual partner service payment", recordError);
+          return NextResponse.json({ error: "Unable to record the verified partner service payment." }, { status: 500 });
+        }
+
+        const startAt = new Date(verifiedAt);
+        const endAt = new Date(startAt);
+        endAt.setUTCFullYear(endAt.getUTCFullYear() + 1);
+        const { error: entitlementError } = await admin.from("partner_service_entitlements").upsert({
+          auth_user_id: customer.auth_user_id,
+          service_code: serviceCode,
+          status: "active",
+          start_at: startAt.toISOString(),
+          end_at: endAt.toISOString(),
+          grandfathered: false,
+          last_payment_transaction_id: recorded.id,
+          updated_at: verifiedAt,
+        }, { onConflict: "auth_user_id,service_code" });
+        if (entitlementError) {
+          console.error("Unable to activate annual partner service", entitlementError);
+          return NextResponse.json({ error: "Payment was recorded, but the annual service could not be activated." }, { status: 500 });
+        }
+
+        return NextResponse.json({
+          received: true,
+          verified: true,
+          component,
+          annualServiceActive: true,
+          renewalAt: endAt.toISOString(),
+        }, { status: 200 });
       }
 
       if (component === "domain_setup" || component === "website_setup") {
