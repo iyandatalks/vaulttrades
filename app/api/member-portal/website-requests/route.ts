@@ -19,7 +19,7 @@ export async function GET() {
   const { data: profile } = await db.from("users").select("id").eq("auth_user_id", user.id).maybeSingle();
   if (!profile) return NextResponse.json({ error: "PROFILE_NOT_FOUND" }, { status: 404 });
   const { data, error } = await db.from("member_website_requests")
-    .select("id,domain_preference,preferred_name_1,preferred_name_2,preferred_name_3,custom_domain,custom_domain_verification_status,custom_domain_verified_at,status,admin_notes,assigned_domain,submitted_at")
+    .select("id,domain_preference,preferred_name_1,preferred_name_2,preferred_name_3,custom_domain,custom_domain_verification_token,custom_domain_verification_status,custom_domain_verified_at,status,admin_notes,assigned_domain,submitted_at")
     .eq("user_id", profile.id)
     .order("submitted_at", { ascending: false });
   if (error) return NextResponse.json({ error: "REQUESTS_UNAVAILABLE" }, { status: 500 });
@@ -104,12 +104,28 @@ export async function POST(request: Request) {
     story_updated_at: new Date().toISOString(),
   };
 
-  const { data: created, error } = await db.from("member_website_requests").insert(payload)
-    .select("id,domain_preference,preferred_name_1,preferred_name_2,preferred_name_3,custom_domain,custom_domain_verification_status,custom_domain_verified_at,general_contact_whatsapp,story_title,story_body,story_image_url,status,submitted_at").single();
-  if (error) {
+  const selectedFields = "id,domain_preference,preferred_name_1,preferred_name_2,preferred_name_3,custom_domain,custom_domain_verification_token,custom_domain_verification_status,custom_domain_verified_at,general_contact_whatsapp,story_title,story_body,story_image_url,status,assigned_domain,submitted_at";
+  const { data: existingRequest } = await db.from("member_website_requests")
+    .select("id,status,assigned_domain").eq("user_id", profile.id)
+    .in("status", ["submitted", "in_progress", "ready"])
+    .order("submitted_at", { ascending: false }).limit(1).maybeSingle();
+  let created: any = null;
+  let error: any = null;
+  if (existingRequest?.id) {
+    const result = await db.from("member_website_requests").update({
+      ...payload,
+      ...(existingRequest.status === "ready" ? { status: "ready", assigned_domain: existingRequest.assigned_domain } : { status: "submitted" }),
+      updated_at: new Date().toISOString(),
+    }).eq("id", existingRequest.id).select(selectedFields).single();
+    created = result.data; error = result.error;
+  } else {
+    const result = await db.from("member_website_requests").insert(payload).select(selectedFields).single();
+    created = result.data; error = result.error;
+  }
+  if (error || !created) {
     await db.storage.from(bucket).remove([storagePath]);
-    if (error.code === "23505") return NextResponse.json({ error: "You already have an open website setup request. Contact VaultTrades if you need to change it." }, { status: 409 });
-    console.error("Website request insert failed:", error.message);
+    if (error?.code === "23505") return NextResponse.json({ error: "A website setup request is already open. Please refresh and try again." }, { status: 409 });
+    console.error("Website request save failed:", error?.message);
     return NextResponse.json({ error: "Unable to submit your website request." }, { status: 500 });
   }
 
