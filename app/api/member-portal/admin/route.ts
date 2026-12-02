@@ -65,8 +65,9 @@ export async function POST(request: Request) {
     const submittedIds = new Set(submitted.map((item: any) => String(item?.id ?? "")));
     // During the one-time migration, discard obsolete built-in member topics while
     // retaining administrator-created custom topics. Thereafter, never delete topics.
+    const retiredBuiltInIds = new Set(["welcome", "community", "tools", "analyzer", "broker", "tradingview", "metatrader", "risk", "faq", "business", "referrals", "business-leads", "notifications", "admin"]);
     const preserved = currentSchemaVersion < 3
-      ? currentSections.filter(item => item?.isCustom === true)
+      ? currentSections.filter(item => item?.isCustom === true && !retiredBuiltInIds.has(String(item?.id ?? "")))
       : currentSections.filter(item => !submittedIds.has(String(item?.id ?? "")));
     const raw = [...submitted, ...preserved];
     if (raw.length > 150) return NextResponse.json({ error: "The Knowledge Base cannot contain more than 150 topics." }, { status: 400 });
