@@ -8,7 +8,7 @@ type Chapter = { eyebrow: string; title: string; body: string; points: string[];
 type WebsiteRequest = {
   id: string; domain_preference: string; preferred_name_1: string | null; preferred_name_2: string | null;
   preferred_name_3: string | null; custom_domain: string | null; status: string; admin_notes: string | null;
-  assigned_domain: string | null; general_contact_whatsapp?: string | null; story_title?: string | null;
+  assigned_domain: string | null; custom_domain_verification_status?: string | null; custom_domain_verified_at?: string | null; general_contact_whatsapp?: string | null; story_title?: string | null;
   story_body?: string | null; story_image_url?: string | null; submitted_at: string;
 };
 type Props = {
@@ -102,7 +102,7 @@ export default function PartnerPortalClient({ memberName, memberEmail, referralC
   const [profilePhoto, setProfilePhoto] = useState<File | null>(null);
   const [paymentLinks, setPaymentLinks] = useState<Record<string, string>>({ nexus: "", nexus_plus: "", vortex: "" });
   const [paymentMessage, setPaymentMessage] = useState("");
-  const [paymentBusy, setPaymentBusy] = useState(false);
+  const [paymentBusy, setPaymentBusy] = useState(false);\n  const [domainVerification, setDomainVerification] = useState<{requestId:string;recordHost:string;recordValue:string}|null>(null);\n  const [domainVerifyMessage, setDomainVerifyMessage] = useState("");
   const [websiteRows, setWebsiteRows] = useState(websiteRequests);
   const [submitting, setSubmitting] = useState(false);
   const [websiteMessage, setWebsiteMessage] = useState("");
@@ -208,7 +208,25 @@ export default function PartnerPortalClient({ memberName, memberEmail, referralC
     }
   }
 
-  async function savePaymentLinks(event: FormEvent<HTMLFormElement>) {
+
+  async function verifyCustomDomain() {
+    if (!domainVerification) return;
+    setDomainVerifyMessage("Checking DNS…");
+    try {
+      const response = await fetch("/api/member-portal/website-requests/verify-domain", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ requestId: domainVerification.requestId })
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(data.error || "Domain verification could not be completed.");
+      setDomainVerifyMessage(data.message || "Domain ownership verified.");
+      setWebsiteRows(rows => rows.map(row => row.id === domainVerification.requestId ? { ...row, custom_domain_verification_status: "verified", custom_domain_verified_at: new Date().toISOString() } : row));
+      setDomainVerification(null);
+    } catch (error) {
+      setDomainVerifyMessage(error instanceof Error ? error.message : "Domain verification could not be completed.");
+    }
+  }
+\n  async function savePaymentLinks(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setPaymentBusy(true); setPaymentMessage("");
     try {
@@ -279,10 +297,10 @@ export default function PartnerPortalClient({ memberName, memberEmail, referralC
             <label className="pt-story-field">Your story<textarea required rows={5} maxLength={500} value={storyBody} onChange={event => setStoryBody(event.target.value)} placeholder="Tell customers about your journey and why you chose to build a VaultTrades partner business." /></label>
             <div className="pt-character-count">{storyBody.length} / 500 characters</div>
             <label className="pt-story-field">Partner profile photograph<input required type="file" accept="image/jpeg,image/png,image/webp" onChange={event => setProfilePhoto(event.target.files?.[0] ?? null)} /><small>JPG, PNG or WebP · maximum 5 MB. The photograph is stored in VaultTrades media storage.</small></label>
-            {domainPreference === "custom_domain" && <p className="pt-note pt-story-field">You retain ownership of your domain. VaultTrades will send ownership-verification instructions, then connect the verified domain to VaultTrades-managed hosting. Website editing, hosting, application and checkout remain controlled by VaultTrades.</p>}
+            {domainPreference === "custom_domain" && <p className="pt-note pt-story-field">You retain ownership of your domain. Add the TXT record supplied after submission to prove ownership. VaultTrades then connects the verified domain to VaultTrades-managed hosting. Website editing, hosting, application and checkout remain controlled by VaultTrades.</p>}
             {!requestActionsAvailable && <p className="pt-note">Website requests are temporarily unavailable. Please contact your Priority Contact.</p>}
             <button className="pt-primary" type="submit" disabled={submitting || !requestActionsAvailable || !generalWhatsApp.trim() || !storyBody.trim() || !profilePhoto}>{submitting ? "Submitting…" : "Submit business website setup"}</button>
-            {websiteMessage && <p className="pt-status" role="status">{websiteMessage}</p>}
+            {websiteMessage && <p className="pt-status" role="status">{websiteMessage}</p>}{domainVerification && <div className="pt-domain-verification"><strong>Domain ownership verification</strong><span>Record type: TXT</span><span>Host / name: {domainVerification.recordHost}</span><code>{domainVerification.recordValue}</code><button type="button" className="pt-primary" onClick={verifyCustomDomain}>Verify Domain Ownership</button></div>}{domainVerifyMessage && <p className="pt-status" role="status">{domainVerifyMessage}</p>}
           </form>
           <h2>Your submitted requests</h2>
           {websiteRows.length ? <div className="pt-requests">{websiteRows.map(row => <div key={row.id}><strong>{row.assigned_domain || row.custom_domain || [row.preferred_name_1,row.preferred_name_2,row.preferred_name_3].filter(Boolean).join(" · ")}</strong><span>{row.status.replaceAll("_"," ")}</span>{row.admin_notes && <p>{row.admin_notes}</p>}</div>)}</div> : <p className="pt-note">No website request has been submitted yet.</p>}
