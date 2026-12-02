@@ -288,7 +288,6 @@ export default function AnalyzerPage() {
   const [requestedStrategy, setRequestedStrategy] = useState<string | null>(null);
   const [allowedStrategyIds, setAllowedStrategyIds] = useState<string[]>(["vaulttradesNexus"]);
   const [riskManagerAccess, setRiskManagerAccess] = useState(false);
-  const [journalAccess, setJournalAccess] = useState(false);
   const [marketType, setMarketType] = useState<MarketType>("FOREX");
   const [symbol, setSymbol] = useState("XAU/USD");
   const [timeframe, setTimeframe] = useState<Timeframe>("15m");
@@ -299,7 +298,7 @@ export default function AnalyzerPage() {
       .then(response => response.ok ? response.json() : null)
       .then(data => {
         if (!cancelled && Array.isArray(data?.allowedStrategyIds)) setAllowedStrategyIds(data.allowedStrategyIds);
-        if (!cancelled) { setRiskManagerAccess(data?.riskManagerAccess === true); setJournalAccess(data?.journalAccess === true); }
+        if (!cancelled) setRiskManagerAccess(data?.riskManagerAccess === true);
       })
       .catch(() => undefined);
     return () => { cancelled = true; };
