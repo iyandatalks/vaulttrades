@@ -102,7 +102,9 @@ export default function PartnerPortalClient({ memberName, memberEmail, referralC
   const [profilePhoto, setProfilePhoto] = useState<File | null>(null);
   const [paymentLinks, setPaymentLinks] = useState<Record<string, string>>({ nexus: "", nexus_plus: "", vortex: "" });
   const [paymentMessage, setPaymentMessage] = useState("");
-  const [paymentBusy, setPaymentBusy] = useState(false);\n  const [domainVerification, setDomainVerification] = useState<{requestId:string;recordHost:string;recordValue:string}|null>(null);\n  const [domainVerifyMessage, setDomainVerifyMessage] = useState("");
+  const [paymentBusy, setPaymentBusy] = useState(false);
+  const [domainVerification, setDomainVerification] = useState<{requestId:string;recordHost:string;recordValue:string}|null>(null);
+  const [domainVerifyMessage, setDomainVerifyMessage] = useState("");
   const [websiteRows, setWebsiteRows] = useState(websiteRequests);
   const [submitting, setSubmitting] = useState(false);
   const [websiteMessage, setWebsiteMessage] = useState("");
@@ -229,7 +231,8 @@ export default function PartnerPortalClient({ memberName, memberEmail, referralC
       setDomainVerifyMessage(error instanceof Error ? error.message : "Domain verification could not be completed.");
     }
   }
-\n  async function savePaymentLinks(event: FormEvent<HTMLFormElement>) {
+
+  async function savePaymentLinks(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setPaymentBusy(true); setPaymentMessage("");
     try {
