@@ -163,7 +163,7 @@ export default function CommunityWorkspace() {
     </header>
 
     <nav className="vt-cw-tabs">
-      {[[ "feed", "Community Feed" ],[ "discussions", "Member Discussions" ],...(isPartner || isAdmin ? [[ "deals", "New Business Deals" ]] : []),[ "leaderboard", "Business Leaderboard" ],...(isPartner || isAdmin ? [[ "members", "Members" ],[ "sessions", "Sessions & Calendar" ],[ "classroom", "Classroom" ]] : []),...(isAdmin ? [[ "admin", "Administration" ]] : [])].map(([value,label]) => <button key={value} className={tab === value ? "active" : ""} onClick={() => setTab(value)}>{label}</button>)}
+      {[[ "feed", "Community Feed" ],[ "discussions", "Member Discussions" ],...(isPartner || isAdmin ? [[ "deals", "New Business Deals" ]] : []),[ "leaderboard", "Community Leaderboard" ],...(isPartner || isAdmin ? [[ "members", "Members" ],[ "sessions", "Sessions & Calendar" ],[ "classroom", "Classroom" ]] : []),...(isAdmin ? [[ "admin", "Administration" ]] : [])].map(([value,label]) => <button key={value} className={tab === value ? "active" : ""} onClick={() => setTab(value)}>{label}</button>)}
     </nav>
 
     {message && <p className="vt-cw-message">{message}</p>}{error && <p className="vt-cw-error">{error}</p>}
@@ -175,7 +175,7 @@ export default function CommunityWorkspace() {
         <div className="vt-cw-section-heading"><div><span>READ-ONLY COMMUNITY POSTS</span><h2>General discussion</h2><p>These posts are published by the Community team for everyone to read. Member replies are kept in the separate discussion area.</p></div></div>
         {generalPosts.length ? generalPosts.map(renderPost) : <div className="vt-cw-empty">No general discussion posts yet.</div>}
       </div>
-      <aside className="vt-cw-side"><div className="vt-cw-panel"><span>YOUR COMMUNITY</span><h3>Trade with structure.</h3><p>Keep member discussion constructive. Protect private information and avoid posting account credentials, customer details or personal financial data.</p><button onClick={() => setTab("discussions")}>Join member discussions</button></div><div className="vt-cw-panel"><span>BUSINESS LEADERBOARD</span><h3>Verified progress</h3>{(data.leaderboard || []).slice(0,5).map((row: Leader) => <div className="vt-cw-mini-rank" key={row.rank}><b>#{row.rank} {row.display_name}</b><small>{row.converted} converted · {row.qualified} qualified</small></div>)}{!data.leaderboard?.length && <p>No verified deals yet.</p>}<button className="ghost" onClick={() => setTab("leaderboard")}>View leaderboard</button></div></aside>
+      <aside className="vt-cw-side"><div className="vt-cw-panel"><span>YOUR COMMUNITY</span><h3>Trade with structure.</h3><p>Keep member discussion constructive. Protect private information and avoid posting account credentials, customer details or personal financial data.</p><button onClick={() => setTab("discussions")}>Join member discussions</button></div><div className="vt-cw-panel"><span>COMMUNITY LEADERBOARD</span><h3>Verified progress</h3>{(data.leaderboard || []).slice(0,5).map((row: Leader) => <div className="vt-cw-mini-rank" key={row.rank}><b>#{row.rank} {row.display_name}</b><small>{row.converted} converted · {row.qualified} qualified</small></div>)}{!data.leaderboard?.length && <p>No verified deals yet.</p>}<button className="ghost" onClick={() => setTab("leaderboard")}>View leaderboard</button></div></aside>
     </section>}
 
     {tab === "discussions" && <section className="vt-cw-column"><div className="vt-cw-section-heading"><div><span>APPROVED MEMBERS</span><h2>Member discussions</h2><p>Posts and comments are moderated before appearing to the Community. General discussion posts remain read-only.</p></div></div>
@@ -189,7 +189,7 @@ export default function CommunityWorkspace() {
       {posts.filter(post => post.category === "new_business_deal").map(renderPost)}
     </section>}
 
-    {tab === "leaderboard" && <section className="vt-cw-column"><div className="vt-cw-section-heading"><div><span>VERIFIED NEW BUSINESS DEALS</span><h2>Business leaderboard</h2><p>Rankings use administrator-verified New Business Deal stages, ordered by Converted, then Qualified, Contacted and New. General discussions, comments and journal/P&amp;L activity do not contribute to the business ranking.</p></div></div>
+    {tab === "leaderboard" && <section className="vt-cw-column"><div className="vt-cw-section-heading"><div><span>VERIFIED NEW BUSINESS DEALS</span><h2>Community leaderboard</h2><p>Rankings use administrator-verified New Business Deal stages, ordered by Converted, then Qualified, Contacted and New. General discussions, comments and journal/P&amp;L activity do not contribute to the business ranking.</p></div></div>
       <div className="vt-cw-rank-list">{(data.leaderboard || []).map((row: Leader) => <div key={row.rank}><b>#{row.rank}</b><strong>{row.display_name}</strong><span>{row.converted} converted · {row.qualified} qualified · {row.contacted} contacted · {row.new} new</span></div>)}</div>
       {!data.leaderboard?.length && <div className="vt-cw-empty">The leaderboard will populate when the first New Business Deal stage has been verified by an administrator.</div>}
     </section>}
