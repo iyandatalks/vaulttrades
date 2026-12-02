@@ -16,6 +16,35 @@ const SUBSCRIPTION_EVENTS: Record<string, string> = {
   "BILLING.SUBSCRIPTION.PAYMENT.FAILED": "past_due",
 };
 
+async function alignInitialPartnerServicePeriod(admin: any, authUserId: string) {
+  const { data: rows, error } = await admin.from("partner_service_entitlements")
+    .select("service_code,status,start_at,end_at")
+    .eq("auth_user_id", authUserId);
+  if (error) throw new Error("Unable to verify both annual partner services.");
+  const domain = (rows ?? []).find((row: any) => row.service_code === "domain_setup");
+  const website = (rows ?? []).find((row: any) => row.service_code === "website_setup");
+  const now = Date.now();
+  const isActive = (row: any) => {
+    const start = row?.start_at ? new Date(row.start_at).getTime() : 0;
+    const end = row?.end_at ? new Date(row.end_at).getTime() : 0;
+    return row?.status === "active" && start <= now && end > now;
+  };
+  if (!isActive(domain) || !isActive(website)) return;
+  const domainStart = new Date(domain.start_at).getTime();
+  const websiteStart = new Date(website.start_at).getTime();
+  // On first activation (or after an expired period), both annual terms begin
+  // when the second service is paid. For early renewals, the existing shared
+  // start date is retained and each service must still be renewed separately.
+  if (domainStart === websiteStart) return;
+  const commonStart = new Date(Math.max(domainStart, websiteStart)).toISOString();
+  const commonEnd = new Date(Math.max(new Date(domain.end_at).getTime(), new Date(website.end_at).getTime())).toISOString();
+  const { error: alignmentError } = await admin.from("partner_service_entitlements")
+    .update({ start_at: commonStart, end_at: commonEnd, updated_at: new Date().toISOString() })
+    .eq("auth_user_id", authUserId)
+    .in("service_code", ["domain_setup", "website_setup"]);
+  if (alignmentError) throw new Error("Unable to align the annual partner service period.");
+}
+
 async function grantFeature(admin: any, userId: string, feature: string, start: string, end: string | null, status: string) {
   const { data: existing } = await admin.from("user_feature_access").select("id").eq("user_id", userId).eq("feature_code", feature).eq("status", "active").order("created_at", { ascending: false }).limit(1).maybeSingle();
   if (status === "active") {
@@ -51,11 +80,54 @@ export async function POST(request: Request) {
       if (!orderId || !captureId) return NextResponse.json({ received: true, ignored: true, reason: "Capture is missing its order reference" }, { status: 200 });
 
       const { data: duplicateCapture } = await admin.from("payment_transactions")
-        .select("id")
+        .select("id,auth_user_id,payment_method,raw_event,verified_at")
         .eq("provider", "paypal")
         .eq("provider_capture_id", captureId)
         .maybeSingle();
-      if (duplicateCapture) return NextResponse.json({ received: true, duplicate: true }, { status: 200 });
+      if (duplicateCapture) {
+        // If a verified partner payment was recorded but the entitlement write failed,
+        // safely complete that write on PayPal's webhook retry without extending twice.
+        if (duplicateCapture.raw_event?.order_type === "partner_annual_service") {
+          const serviceCode = String(duplicateCapture.raw_event?.service_code || "");
+          if ((serviceCode === "domain_setup" || serviceCode === "website_setup") && duplicateCapture.auth_user_id) {
+            const { data: currentService } = await admin.from("partner_service_entitlements")
+              .select("status,start_at,end_at,last_payment_transaction_id")
+              .eq("auth_user_id", duplicateCapture.auth_user_id)
+              .eq("service_code", serviceCode)
+              .maybeSingle();
+            if (currentService?.last_payment_transaction_id !== duplicateCapture.id) {
+              const verifiedAt = duplicateCapture.verified_at || new Date().toISOString();
+              const currentEnd = currentService?.end_at ? new Date(currentService.end_at) : null;
+              const canExtend = currentService?.status === "active" && currentEnd && currentEnd.getTime() > Date.now();
+              const startAt = canExtend && currentService?.start_at ? new Date(currentService.start_at) : new Date(verifiedAt);
+              const renewalBase = canExtend ? currentEnd! : new Date(verifiedAt);
+              const endAt = new Date(renewalBase);
+              endAt.setUTCFullYear(endAt.getUTCFullYear() + 1);
+              const { error: retryEntitlementError } = await admin.from("partner_service_entitlements").upsert({
+                auth_user_id: duplicateCapture.auth_user_id,
+                service_code: serviceCode,
+                status: "active",
+                start_at: startAt.toISOString(),
+                end_at: endAt.toISOString(),
+                grandfathered: false,
+                last_payment_transaction_id: duplicateCapture.id,
+                updated_at: new Date().toISOString(),
+              }, { onConflict: "auth_user_id,service_code" });
+              if (retryEntitlementError) {
+                console.error("Unable to recover annual partner service activation on webhook retry", retryEntitlementError);
+                return NextResponse.json({ error: "Unable to complete partner service activation." }, { status: 500 });
+              }
+            }
+            try {
+              await alignInitialPartnerServicePeriod(admin, duplicateCapture.auth_user_id);
+            } catch (alignmentError) {
+              console.error("Unable to align partner service periods on webhook retry", alignmentError);
+              return NextResponse.json({ error: "Unable to complete partner service activation." }, { status: 500 });
+            }
+          }
+        }
+        return NextResponse.json({ received: true, duplicate: true }, { status: 200 });
+      }
 
       const captureAmount = Number(resource.amount?.value);
       const captureCurrency = String(resource.amount?.currency_code || "");
@@ -195,7 +267,7 @@ export async function POST(request: Request) {
       }
 
       const { data: customer } = await admin.from("users")
-        .select("id,auth_user_id,email,referred_by")
+        .select("id,auth_user_id,email,referred_by,role")
         .ilike("email", payerEmail)
         .maybeSingle();
       if (!customer?.id || !customer.auth_user_id) {
@@ -261,6 +333,80 @@ export async function POST(request: Request) {
           }
         }
         return NextResponse.json({ received: true, verified: true, product: "community_once_off", access: "awaiting_admin_approval", commissionUsd: intent.referrer_user_id ? 2 : 0 }, { status: 200 });
+      }
+
+      if ((component === "domain_setup" || component === "website_setup") && (customer.role === "partner" || customer.role === "reseller")) {
+        const verifiedAt = new Date().toISOString();
+        const serviceCode = component;
+        const paymentMethod = component === "domain_setup" ? "paypal_membership_domain_setup" : "paypal_membership_website_setup";
+        const { data: recorded, error: recordError } = await admin.from("payment_transactions").insert({
+          auth_user_id: customer.auth_user_id,
+          user_id: customer.id,
+          provider: "paypal",
+          provider_order_id: orderId,
+          provider_capture_id: captureId,
+          amount: captureAmount,
+          currency: "USD",
+          status: "verified",
+          payment_method: paymentMethod,
+          membership_months: 12,
+          raw_event: {
+            order_type: "partner_annual_service",
+            component,
+            service_code: serviceCode,
+            payer_email: payerEmail,
+            annual_term_months: 12,
+            webhook_event_id: event.id || null,
+          },
+          verified_at: verifiedAt,
+        }).select("id").single();
+        if (recordError || !recorded) {
+          console.error("Unable to record annual partner service payment", recordError);
+          return NextResponse.json({ error: "Unable to record the verified partner service payment." }, { status: 500 });
+        }
+
+        const { data: currentService } = await admin.from("partner_service_entitlements")
+          .select("status,start_at,end_at")
+          .eq("auth_user_id", customer.auth_user_id)
+          .eq("service_code", serviceCode)
+          .maybeSingle();
+        const currentEnd = currentService?.end_at ? new Date(currentService.end_at) : null;
+        const renewalBase = currentService?.status === "active" && currentEnd && currentEnd.getTime() > Date.now()
+          ? currentEnd
+          : new Date(verifiedAt);
+        const startAt = currentService?.status === "active" && currentService.start_at && currentEnd && currentEnd.getTime() > Date.now()
+          ? new Date(currentService.start_at)
+          : new Date(verifiedAt);
+        const endAt = new Date(renewalBase);
+        endAt.setUTCFullYear(endAt.getUTCFullYear() + 1);
+        const { error: entitlementError } = await admin.from("partner_service_entitlements").upsert({
+          auth_user_id: customer.auth_user_id,
+          service_code: serviceCode,
+          status: "active",
+          start_at: startAt.toISOString(),
+          end_at: endAt.toISOString(),
+          grandfathered: false,
+          last_payment_transaction_id: recorded.id,
+          updated_at: verifiedAt,
+        }, { onConflict: "auth_user_id,service_code" });
+        if (entitlementError) {
+          console.error("Unable to activate annual partner service", entitlementError);
+          return NextResponse.json({ error: "Payment was recorded, but the annual service could not be activated." }, { status: 500 });
+        }
+        try {
+          await alignInitialPartnerServicePeriod(admin, customer.auth_user_id);
+        } catch (alignmentError) {
+          console.error("Unable to align annual partner service periods", alignmentError);
+          return NextResponse.json({ error: "Payments were recorded, but partner access could not be finalized." }, { status: 500 });
+        }
+
+        return NextResponse.json({
+          received: true,
+          verified: true,
+          component,
+          annualServiceActive: true,
+          renewalAt: endAt.toISOString(),
+        }, { status: 200 });
       }
 
       if (component === "domain_setup" || component === "website_setup") {

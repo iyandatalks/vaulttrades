@@ -167,7 +167,8 @@ export async function middleware(request: NextRequest) {
     // The override table is service-role-only, so read it with a server-side client
     // after verifying the signed-in user's partner/reseller role above.
     const isPartnerRole = profile.role === "partner" || profile.role === "reseller";
-    if (isPartnerRole && process.env.SUPABASE_SERVICE_ROLE_KEY) {
+    if (isPartnerRole) {
+      if (!process.env.SUPABASE_SERVICE_ROLE_KEY) return new NextResponse(null, { status: 404 });
       const adminDb = accessDb;
       const { data: portalOverride } = await adminDb
         .from("partner_portal_access_overrides")
@@ -175,8 +176,19 @@ export async function middleware(request: NextRequest) {
         .eq("auth_user_id", user.id)
         .maybeSingle();
 
-      if (portalOverride?.decision === "grant") return response;
       if (portalOverride?.decision === "revoke") return new NextResponse(null, { status: 404 });
+      const { data: partnerServices } = await adminDb
+        .from("partner_service_entitlements")
+        .select("service_code,status,start_at,end_at")
+        .eq("auth_user_id", user.id);
+      const now = Date.now();
+      const serviceActive = (code: string) => (partnerServices ?? []).some((row: any) => {
+        const start = row.start_at ? new Date(row.start_at).getTime() : 0;
+        const end = row.end_at ? new Date(row.end_at).getTime() : 0;
+        return row.service_code === code && row.status === "active" && start <= now && end > now;
+      });
+      if (serviceActive("domain_setup") && serviceActive("website_setup")) return response;
+      return new NextResponse(null, { status: 404 });
     }
 
     // Preserve the existing automatic access path for active commercial memberships.
@@ -216,10 +228,27 @@ export async function middleware(request: NextRequest) {
         p_auth_user_id: user.id,
         p_feature_code: "community",
       });
-      allowed = isPartnerRole || featureAccess === true;
+      if (isPartnerRole) {
+        if (!process.env.SUPABASE_SERVICE_ROLE_KEY) {
+          allowed = false;
+        } else {
+        const { data: partnerServices } = await accessDb.from("partner_service_entitlements")
+          .select("service_code,status,start_at,end_at")
+          .eq("auth_user_id", user.id);
+        const now = Date.now();
+        const activeService = (code: string) => (partnerServices ?? []).some((row: any) => {
+          const start = row.start_at ? new Date(row.start_at).getTime() : 0;
+          const end = row.end_at ? new Date(row.end_at).getTime() : 0;
+          return row.service_code === code && row.status === "active" && start <= now && end > now;
+        });
+        allowed = activeService("domain_setup") && activeService("website_setup");
+        }
+      } else {
+        allowed = featureAccess === true;
+      }
 
       // Existing community/mentorship licences are also accepted as the entitlement source.
-      if (!allowed && profile?.id) {
+      if (!allowed && profile?.id && !isPartnerRole) {
         const { data: licences } = await supabase
           .from("product_licenses")
           .select("entitlement_code,status,start_at,end_at")
