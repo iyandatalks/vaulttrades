@@ -312,8 +312,8 @@ export async function POST(request: Request) {
         status:active ? "ACTIVE" : hitCount > 0 ? "TP_HIT" : "SL_HIT",
         orderBlock:Number.isFinite(orderBlockTop) && Number.isFinite(orderBlockBottom)
           ? {direction,top:orderBlockTop,bottom:orderBlockBottom}
-          : {direction,top:entry,bottom:entry},
-        liquidityTarget:Number.isFinite(liquidityTargetRaw) ? liquidityTargetRaw : (targets[0] ?? entry)
+          : null,
+        liquidityTarget:Number.isFinite(liquidityTargetRaw) ? liquidityTargetRaw : null
       } : null;
       const openTrade = active ? commonTrade : null;
       const latestClosedTrade = closed ? {
