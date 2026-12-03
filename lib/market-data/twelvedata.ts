@@ -15,7 +15,7 @@ async function twelveDataJson(path: string, params: Record<string, string>) {
   const url = new URL(`${BASE_URL}/${path}`);
   for (const [key, value] of Object.entries(params)) url.searchParams.set(key, value);
   url.searchParams.set("apikey", apiKey);
-  const response = await fetch(url, { method: "GET", headers: { Accept: "application/json" }, cache: "no-store" });
+  const response = await fetch(url, { method: "GET", headers: { Accept: "application/json" }, next: { revalidate: 60 } });
   const payload = await response.json().catch(() => null);
   if (!response.ok || payload?.status === "error") {
     const message = typeof payload?.message === "string" ? payload.message : `Twelve Data request failed with HTTP ${response.status}.`;
@@ -67,7 +67,7 @@ export async function getTwelveDataInstruments(marketType: "FOREX" | "INDICES" |
   return Array.from(unique.values());
 }
 
-export async function getTwelveDataTimeSeries({ symbol, timeframe, outputsize = 120, normalizeToUtc = false }: { symbol: string; timeframe: string; outputsize?: number; normalizeToUtc?: boolean }): Promise<MarketDataSnapshot> {
+export async function getTwelveDataTimeSeries({ symbol, timeframe, outputsize = 120, normalizeToUtc = false, includeLivePrice = true }: { symbol: string; timeframe: string; outputsize?: number; normalizeToUtc?: boolean; includeLivePrice?: boolean }): Promise<MarketDataSnapshot> {
   const interval = timeframe === "10m" ? "10min" : toTwelveDataInterval(timeframe);
   if (!interval) throw new Error(`Unsupported Twelve Data timeframe: ${timeframe}`);
   // Twelve Data has no native 10-minute interval. Build completed M10 bars
@@ -132,7 +132,7 @@ export async function getTwelveDataTimeSeries({ symbol, timeframe, outputsize = 
   // The latest-quote endpoint is supplementary. If it is unavailable or the
   // account has exhausted quote credits, keep the valid time-series snapshot
   // usable and fall back to the latest candle close.
-  const live = await getTwelveDataLatestPrice(normalizedSymbol).catch(() => ({ price: null, timestamp: null }));
+  const live = includeLivePrice ? await getTwelveDataLatestPrice(normalizedSymbol).catch(() => ({ price: null, timestamp: null })) : { price: null, timestamp: null };
   const latestClose = candles.at(-1)?.close ?? null;
   const exchangeTimezone = typeof payload?.meta?.exchange_timezone === "string" && payload.meta.exchange_timezone
     ? payload.meta.exchange_timezone
