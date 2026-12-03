@@ -1,5 +1,4 @@
 import { createClient } from "../../../lib/supabase/server";
-import { createServiceClient } from "../../../lib/supabase/service";
 import { getProductAccess } from "../../../lib/product-access";
 import { ANALYZER_STRATEGY_MAP } from "../../../lib/strategies/analyzerProfiles";
 import { getStrategyRules, type StrategyId } from "../../../lib/strategies";
@@ -76,10 +75,22 @@ async function getOandaCandles(symbol: string, timeframe: string, count: number)
   });
 }
 
-async function getVortexFeed(_symbol: string, timeframe: Timeframe, _oandaConfigured: boolean) {
-  // Vortex market candles/signals are delivered by the authenticated TradingView webhook.
-  // Never fall back to Twelve Data or another candle provider for this strategy.
-  return { candles: [], source: "TradingView webhook", error: `No stored TradingView ${timeframe} snapshot is available.` as string | null };
+async function getVortexFeed(symbol: string, timeframe: Timeframe, oandaConfigured: boolean) {
+  // Vortex is evaluated internally from completed OHLC candles, like Nexus/Nexus Plus.
+  // Prefer the configured OANDA feed; use the same market-data fallback as the Analyzer
+  // when OANDA is not configured or temporarily unavailable.
+  if (oandaConfigured) {
+    const oandaCandles = await getOandaCandles(symbol, timeframe, 5000).catch(() => null);
+    if (oandaCandles?.length) {
+      return { candles: oandaCandles, source: `OANDA v20 (${getOandaPriceComponent()})`, error: null as string | null };
+    }
+  }
+  try {
+    const fallback = await getTwelveDataTimeSeries({ symbol, timeframe, outputsize: 5000, normalizeToUtc: true });
+    return { candles: fallback.candles, source: "Twelve Data", error: null as string | null };
+  } catch (error) {
+    return { candles: [], source: "Unavailable", error: error instanceof Error ? error.message : `Unable to retrieve ${timeframe} candles.` };
+  }
 }
 
 function completedEma20Candles(candles: MarketDataCandle[], timeframe: string) {
@@ -247,148 +258,6 @@ export async function POST(request: Request) {
     }
     if (!symbol) return Response.json({ error: "Select or enter a market symbol." }, { status: 400 });
 
-    if (strategyId === "vortex") {
-      // TradingView Pine is the Vortex source of truth. Return before any OANDA/Twelve Data call.
-      const db = createServiceClient();
-      const { data: signalRows, error: signalError } = await db
-        .from("automation_signals")
-        .select("signal_id,strategy_id,symbol,direction,timeframe,entry_price,stop_loss,tp1,tp2,tp3,tp4,tp5,rr,generated_at,received_at,last_update_at,status,payload")
-        .eq("strategy_id", "vaulttrades-vortex")
-        .order("generated_at", { ascending: false })
-        .limit(100);
-      if (signalError) {
-        console.error("[Vortex TradingView feed] Supabase read failed:", signalError.message);
-        return Response.json({ error: "The Vortex strategy feed is temporarily unavailable. Please try again shortly." }, { status: 503 });
-      }
-      const normalizeSymbol = (value: unknown) => clean(value).toUpperCase().replace(/[^A-Z0-9]/g, "");
-      const normalizeTf = (value: unknown): string => {
-        const raw = clean(value);
-        const map: Record<string, string> = {
-          "1":"1m","1m":"1m","5":"5m","5m":"5m","10":"10m","10m":"10m",
-          "15":"15m","15m":"15m","30":"30m","30m":"30m",
-          "60":"1H","1H":"1H","240":"4H","4H":"4H","D":"1D","1D":"1D",
-          "W":"1W","1W":"1W","M":"1M","1M":"1M"
-        };
-        return map[raw] ?? raw;
-      };
-      const requestedSymbol = normalizeSymbol(symbol);
-      const selectedTf = normalizeTf(timeframe);
-      const record = (signalRows ?? []).find((row: any) =>
-        normalizeSymbol(row.symbol) === requestedSymbol && normalizeTf(row.timeframe) === selectedTf
-      ) as any | undefined;
-      const payload = record?.payload && typeof record.payload === "object" ? record.payload as Record<string, unknown> : {};
-      const status = clean(record?.status).toUpperCase();
-      const activeStatuses = ["OPEN","TP1_HIT","TP2_HIT","TP3_HIT","TP4_HIT","EXECUTED"];
-      const closedStatuses = ["TP5_HIT","STOPPED","CLOSED"];
-      const signalTime = record?.generated_at ?? record?.received_at ?? null;
-      const lastUpdateAt = record?.last_update_at ?? record?.received_at ?? record?.generated_at ?? null;
-      const lastUpdateMs = lastUpdateAt ? Date.parse(lastUpdateAt) : NaN;
-      const freshnessMs: Record<string, number> = {
-        "1m":180000,"5m":900000,"10m":1800000,"15m":2700000,"30m":5400000,
-        "1H":10800000,"4H":43200000,"1D":259200000,"1W":1814400000,"1M":5356800000
-      };
-      const hasSignal = Boolean(record);
-      const fresh = hasSignal && Number.isFinite(lastUpdateMs) && Date.now()-lastUpdateMs <= (freshnessMs[selectedTf] ?? 900000);
-      const active = fresh && activeStatuses.includes(status);
-      const closed = fresh && closedStatuses.includes(status);
-      const direction = record?.direction === "BUY" || record?.direction === "SELL" ? record.direction : null;
-      const entry = Number(record?.entry_price);
-      const stopLoss = Number(record?.stop_loss);
-      const targets = [record?.tp1,record?.tp2,record?.tp3,record?.tp4,record?.tp5].map((v: unknown) => v == null ? null : Number(v));
-      const hitMatch = status.match(/^TP([1-5])_HIT$/);
-      const hitCount = status === "TP5_HIT" ? 5 : hitMatch ? Number(hitMatch[1]) : 0;
-      const targetHits = [1,2,3,4,5].map(n => n <= hitCount);
-      const currentPriceRaw = payload.current_price;
-      const currentPrice = fresh && currentPriceRaw != null && Number.isFinite(Number(currentPriceRaw)) ? Number(currentPriceRaw) : null;
-      const fibLevel = typeof payload.fib_level === "number" ? payload.fib_level : 68.1;
-      const orderBlockTop = Number(payload.order_block_top);
-      const orderBlockBottom = Number(payload.order_block_bottom);
-      const liquidityTargetRaw = Number(payload.liquidity_target);
-      const validLevels = Boolean(direction) && Number.isFinite(entry) && Number.isFinite(stopLoss);
-      const commonTrade = validLevels ? {
-        timeframe:selectedTf,direction,entry,stopLoss,
-        tp1:targets[0],tp2:targets[1],tp3:targets[2],tp4:targets[3],tp5:targets[4],
-        fibLevel,entryTime:signalTime,confirmationTime:signalTime,targetHits,
-        status:active ? "ACTIVE" : hitCount > 0 ? "TP_HIT" : "SL_HIT",
-        orderBlock:Number.isFinite(orderBlockTop) && Number.isFinite(orderBlockBottom)
-          ? {direction,top:orderBlockTop,bottom:orderBlockBottom}
-          : null,
-        liquidityTarget:Number.isFinite(liquidityTargetRaw) ? liquidityTargetRaw : null
-      } : null;
-      const openTrade = active ? commonTrade : null;
-      const latestClosedTrade = closed ? {
-        ...commonTrade,status:status === "TP5_HIT" ? "TP_HIT" : "SL_HIT",
-        exitTime:lastUpdateAt,exitPrice:currentPrice ?? (status === "TP5_HIT" ? targets[4] : stopLoss)
-      } : null;
-      const waitingReason = !hasSignal
-        ? "Waiting for the TradingView Vortex strategy to publish a confirmed entry."
-        : !fresh
-          ? "The last TradingView update is stale. Waiting for the next confirmed update; no live trade decision is being shown."
-          : "Waiting for the next confirmed TradingView Vortex event.";
-      const engineState = active ? "TRADE ACTIVE" : closed ? (status === "TP5_HIT" ? "TP HIT" : "SL HIT") : "WAITING";
-      const engine = {
-        source:"TRADINGVIEW_VAULTTRADES_VORTEX_PINE_V6",timeframe:selectedTf,state:engineState,
-        direction:active && direction ? direction : "NO TRADE",plannedDirection:direction,
-        structuralDirection:direction ?? "NEUTRAL",entryConfirmed:active,htfConfirmation:null,
-        entry:active ? entry : null,stopLoss:active ? stopLoss : null,
-        tp1:active ? targets[0] : null,tp2:active ? targets[1] : null,tp3:active ? targets[2] : null,
-        tp4:active ? targets[3] : null,tp5:active ? targets[4] : null,fibLevel:active ? fibLevel : null,
-        score:Number(payload.confidence ?? 0),buyConfluence:Number(payload.buy_confluence ?? 0),sellConfluence:Number(payload.sell_confluence ?? 0),
-        liquidityTarget:Number.isFinite(liquidityTargetRaw) ? liquidityTargetRaw : null,
-        orderBlock:commonTrade?.orderBlock ?? null,entryTime:signalTime,confirmationTime:signalTime,
-        targetHits,openTrade,latestClosedTrade,evidence:active ? ["Confirmed TradingView Pine v6 Vortex entry","Source-defined M5 confirmation"] : [],
-        missingConditions:active || closed ? [] : [waitingReason],
-        invalidation:"TradingView Pine v6 owns the entry, stop and target lifecycle. VaultTrades displays received strategy events and does not recalculate or move levels.",
-        statusReason:active ? "TradingView-confirmed " + direction + " trade. Last strategy update: " + (lastUpdateAt ?? "unknown") + "." : closed ? "TradingView reported " + status + "." : waitingReason,
-        riskReward:Number.isFinite(Number(record?.rr)) ? Number(record.rr) : null,
-        silver:{available:false,close:null,flow:"Not supplied by TradingView alert",ma:null},vwap:null,
-        latestSignal:hasSignal ? {signalId:record.signal_id,status,generatedAt:signalTime,lastUpdateAt,stale:!fresh} : null
-      };
-      const timeframeEngines: Record<string, unknown> = {};
-      for (const tf of ["5m","15m","30m","1H","4H"]) {
-        timeframeEngines[tf] = tf === selectedTf ? engine : {
-          state:"WAITING",direction:"NO TRADE",plannedDirection:null,openTrade:null,latestClosedTrade:null,
-          statusReason:"No TradingView alert is configured for this timeframe in the current feed."
-        };
-      }
-      const scannerState = active ? "ACTIVE" : closed ? "COMPLETED" : "WAITING";
-      const scanner = {
-        projectedDirection:active && direction ? direction : "NO TRADE",analysisState:scannerState,statusMessage:engine.statusReason,
-        cycleStatus:active ? "ACTIVE" : closed ? (status === "TP5_HIT" ? "TP_HIT" : "SL_HIT") : "WAITING",
-        actualEntry:active ? entry : null,projectedEntry:active ? entry : null,projectedStopLoss:active ? stopLoss : null,
-        projectedTp1:active ? targets[0] : null,projectedTp2:active ? targets[1] : null,
-        projectedTp3:active ? targets[2] : null,projectedTp4:active ? targets[3] : null,
-        projectedTp5:active ? targets[4] : null,projectedFinalTp:active ? targets[4] : null,
-        stopHit:closed && status !== "TP5_HIT",entryConfirmation:active,strategyConditionsMet:active,
-        isExecutable:active,waitReason:engine.statusReason,tradeReason:engine.statusReason,tp1Hit:targetHits[0]
-      };
-      return Response.json({
-        dataSource:"TradingView Vortex strategy webhook",
-        marketDataAudit:{symbol,selectedTimeframe:selectedTf,provider:"TradingView",currentPrice,currentPriceTimestamp:lastUpdateAt,
-          lastCompletedCandle:null,fetchedAt:lastUpdateAt,supplementalFeedErrors:[],stale:hasSignal && !fresh},
-        market:{type:marketType,asset:symbol,timeframe:selectedTf,currentPrice,directionalBias:active ? direction : "NEUTRAL",session:"TradingView strategy feed"},
-        strategy:{id:strategyId,name:profileStrategy.name,category:profileStrategy.category},
-        sourceIndicators:profileStrategy.indicatorSpecs,indicatorReadings:[],
-        chart:{candles:[],channel20:{upper:null,lower:null,middle:null},orderBlocks:commonTrade?.orderBlock ? [{...commonTrade.orderBlock,label:"VORTEX SOURCE ORDER BLOCK",state:"ACTIVE"}] : []},
-        liquidityTargets:{referencePrice:currentPrice ?? (Number.isFinite(entry) ? entry : 0),buySide:null,sellSide:null,
-          definition:"Liquidity values are displayed only when supplied by the TradingView Vortex alert.",pivotLength:0,lookback:0},
-        timeframeEngines,structure:{trend:active ? direction : "NEUTRAL"},volatility:null,vortexStructureByTimeframe:{},
-        strategyEngine:engine,scanner,decision:active ? "TRADE" : "NO TRADE",direction:active && direction ? direction : "NO TRADE",
-        confidence:active ? Math.min(100,Math.max(0,Number(payload.confidence ?? 80))) : 0,
-        setup:active ? "TradingView-confirmed Vortex entry." : waitingReason,marketCondition:"TradingView strategy feed",
-        marketStructure:active ? direction + " — source-defined Vortex structure" : "Waiting for the next source-defined structure event.",
-        recentPriceAction:currentPrice !== null ? "Last TradingView confirmed-bar price: " + currentPrice + "." : "No fresh TradingView price update is available.",
-        confirmedConditions:engine.evidence,missingConditions:engine.missingConditions,
-        smcScores:{BOS:0,CHoCH:0,OrderBlock:0,FVG:0,LiquiditySweep:0,Displacement:0},pipeline:engine.evidence,
-        nextZone:"TradingView Pine v6 owns the source-defined Fib and order-block zones.",invalidation:engine.invalidation,
-        entry:active ? entry : null,stopLoss:active ? stopLoss : null,tp1:active ? targets[0] : null,
-        tp2:active ? targets[1] : null,tp3:active ? targets[2] : null,tp4:active ? targets[3] : null,tp5:active ? targets[4] : null,
-        finalTp:active ? targets[4] : null,rr:engine.riskReward,
-        nextAction:active ? "Monitor the source-defined TP1–TP5 and stop-loss events." : "WAIT FOR TRADINGVIEW VORTEX UPDATE",
-        educationalNote:"The Analyzer consumes TradingView Vortex events as the source of truth. It does not request Twelve Data candles or recalculate Pine entry/SL/TP logic.",
-        qualityChecks:{source:"TradingView Pine v6",signalFresh:fresh,webhookReceived:hasSignal}
-      },{headers:{"Cache-Control":"no-store"}});
-    }
     if (marketType === "SYNTHETIC") return Response.json({ error: "Synthetic indices require the Synthetic/Broker provider connection." }, { status: 400 });
     const oandaConfigured = Boolean(process.env.OANDA_ACCESS_TOKEN && process.env.OANDA_ACCOUNT_ID);
     const providerRoute = getMarketProviderRoute(marketType);
