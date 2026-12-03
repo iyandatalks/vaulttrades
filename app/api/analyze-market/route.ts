@@ -238,6 +238,10 @@ export async function POST(request: Request) {
     const strategyId = clean(body.strategy);
     const timeframe = requestedTimeframe;
     const symbol = clean(body.symbol).toUpperCase();
+    const requestedVortexLotSize = Number(body.lotSize);
+    if (strategyId === "vortex" && (!Number.isFinite(requestedVortexLotSize) || requestedVortexLotSize < 0.01)) {
+      return Response.json({ error: "Enter a lot size of at least 0.01 before analyzing." }, { status: 400 });
+    }
     const profileStrategy = ANALYZER_STRATEGY_MAP[strategyId];
     if (!profileStrategy) return Response.json({ error: "Invalid strategy selected." }, { status: 400 });
     const memberPlan = productAccess?.membershipPlan ?? null;
@@ -367,7 +371,7 @@ export async function POST(request: Request) {
     const toVortexCandles = (candles: MarketDataCandle[], tf: Timeframe) => completedEma20Candles(candles, tf).map(c => ({
       time: Date.parse(c.datetime), open: c.open, high: c.high, low: c.low, close: c.close, volume: c.volume ?? undefined,
     }));
-    const vortexLotSize = Number.isFinite(Number(body.lotSize)) && Number(body.lotSize) >= 0.01 ? Math.floor(Number(body.lotSize) * 100) / 100 : 0.05;
+    const vortexLotSize = Math.floor(requestedVortexLotSize * 100) / 100;
     const vortexTickSize = /XAU|XAG/.test(symbol.replace(/[^A-Z]/g, "")) ? 0.01 : /JPY/.test(symbol.replace(/[^A-Z]/g, "")) ? 0.001 : marketType === "FOREX" ? 0.00001 : 0.01;
     const vortexSelectedFeeds: Record<string, { candles: MarketDataCandle[]; source?: string }> = {
       "5m": vortexM5Feed ?? { candles: [] },
