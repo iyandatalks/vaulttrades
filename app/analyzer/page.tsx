@@ -545,6 +545,7 @@ export default function AnalyzerPage() {
         <label className="muted">Symbol<input value={symbol} disabled={loading || marketType === "SYNTHETIC"} onChange={e => setSymbol(e.target.value)} list="symbols" placeholder="e.g. XAU/USD" style={{ width: "100%", marginTop: 7, padding: 13, borderRadius: 10, background: "#050812", color: "#f4f6fb", border: "1px solid rgba(212,166,55,.35)" }}/><datalist id="symbols">{DEFAULT_SYMBOLS[marketType].map(s => <option key={s} value={s}/>)}</datalist></label>
         <label className="muted">Timeframe<select value={timeframe} disabled={loading || strategy === "vortex"} onChange={e => { setTimeframe(e.target.value as Timeframe); setResult(null); setLockedTrade(null); }} style={{ width: "100%", marginTop: 7, padding: 13, borderRadius: 10, background: "#050812", color: "#f4f6fb", border: "1px solid rgba(212,166,55,.35)" }}>{TIMEFRAMES.map(tf => <option key={tf} value={tf}>{tf}</option>)}</select></label>
       </div>
+      {strategy === "vortex" && <p className="muted" style={{ marginBottom: 0 }}>Vortex uses M1 execution with M5 confirmation. The Analyzer reads the authenticated TradingView Vortex alert feed.</p>}
     </section>
 
     <section className="card">
