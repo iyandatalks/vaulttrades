@@ -151,6 +151,19 @@ export async function POST(request: Request) {
 
   const db = createServiceClient();
 
+
+  if (event === "MARKET_UPDATE") {
+    const updates = { last_update_at: receivedAt, updated_at: receivedAt, payload: body };
+    const { data, error } = await db.from("automation_signals")
+      .update(updates)
+      .eq("signal_id", signalId)
+      .select("id,signal_id,status,last_update_at")
+      .maybeSingle();
+    if (error) return NextResponse.json({ ok: false, request_id: requestId, error: "PERSISTENCE_FAILED", detail: error.message }, { status: 500 });
+    if (!data) return NextResponse.json({ ok: false, request_id: requestId, error: "SIGNAL_NOT_FOUND", signal_id: signalId }, { status: 404 });
+    return NextResponse.json({ ok: true, request_id: requestId, event, signal: data });
+  }
+
   if (event !== "CONFIRMED_ENTRY" && allowedEventStatus[event]) {
     const updates: Record<string, unknown> = { status: allowedEventStatus[event], last_update_at: receivedAt, updated_at: receivedAt, payload: body };
     if (/^TP[1-5]_HIT$/.test(event)) updates[event.toLowerCase().replace("_hit","_hit_at")] = receivedAt;
