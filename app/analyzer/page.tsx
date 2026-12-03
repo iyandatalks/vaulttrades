@@ -484,15 +484,18 @@ export default function AnalyzerPage() {
     ? {
         direction: vortexActiveStreams[0][1]?.openTrade?.direction ?? "MULTI",
         levels: vortexActiveStreams.flatMap(([tf, engine]) => {
-          const trade = engine?.openTrade;
+          const trade = engine?.openTrade ?? engine?.latestClosedTrade;
           if (!trade) return [];
           const hits = trade.targetHits ?? [];
+          const direction = trade.direction;
           return [
             { label: `${tf.toUpperCase()} ENTRY`, price: trade.entry, kind: "ENTRY" as const },
             { label: `${tf.toUpperCase()} SL`, price: trade.stopLoss, kind: "SL" as const },
-            { label: `${tf.toUpperCase()} TP1 CLOSE${hits[0] ? " HIT" : ""}`, price: trade.tp1, kind: "TP" as const },
+            { label: `${tf.toUpperCase()} TP1 CLOSE${hits[0] || trade.status === "TP_HIT" ? " HIT" : ""}`, price: trade.tp1, kind: "TP" as const },
             { label: `${tf.toUpperCase()} TP2 FIB REF`, price: trade.tp2, kind: "TP" as const },
             { label: `${tf.toUpperCase()} TP3 FIB REF`, price: trade.tp3, kind: "TP" as const },
+            { label: `${tf.toUpperCase()} TP4 1.50%`, price: trade.entry * (direction === "BUY" ? 1.015 : 0.985), kind: "TP" as const },
+            { label: `${tf.toUpperCase()} TP5 1.81% FINAL`, price: trade.entry * (direction === "BUY" ? 1.0181 : 0.9819), kind: "TP" as const },
           ];
         }).filter((level) => Number.isFinite(level.price)),
       }
