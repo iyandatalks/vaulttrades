@@ -321,16 +321,16 @@ export async function POST(request: Request) {
       : null;
     const [vortexM1Feed, vortexM5Feed, vortexM15Feed, vortexM30Feed] = strategyId === "vortex"
       ? await Promise.all([
-          timeframe === "1m" ? Promise.resolve({ candles: market.candles, source: marketDataSource }) : getVortexFeed(symbol, "1m", oandaConfigured),
-          timeframe === "5m" ? Promise.resolve({ candles: market.candles, source: marketDataSource }) : getVortexFeed(symbol, "5m", oandaConfigured),
-          timeframe === "15m" ? Promise.resolve({ candles: market.candles, source: marketDataSource }) : getVortexFeed(symbol, "15m", oandaConfigured),
-          timeframe === "30m" ? Promise.resolve({ candles: market.candles, source: marketDataSource }) : getVortexFeed(symbol, "30m", oandaConfigured),
+          timeframe === "1m" ? Promise.resolve({ candles: market.candles, source: marketDataSource, error: null as string | null }) : getVortexFeed(symbol, "1m", oandaConfigured),
+          timeframe === "5m" ? Promise.resolve({ candles: market.candles, source: marketDataSource, error: null as string | null }) : getVortexFeed(symbol, "5m", oandaConfigured),
+          timeframe === "15m" ? Promise.resolve({ candles: market.candles, source: marketDataSource, error: null as string | null }) : getVortexFeed(symbol, "15m", oandaConfigured),
+          timeframe === "30m" ? Promise.resolve({ candles: market.candles, source: marketDataSource, error: null as string | null }) : getVortexFeed(symbol, "30m", oandaConfigured),
         ])
       : [null, null, null, null];
     const [vortexH4Feed, vortexH1Feed] = strategyId === "vortex"
       ? await Promise.all([
-          timeframe === "4H" ? Promise.resolve({ candles: market.candles, source: marketDataSource }) : getVortexFeed(symbol, "4H", oandaConfigured),
-          timeframe === "1H" ? Promise.resolve({ candles: market.candles, source: marketDataSource }) : getVortexFeed(symbol, "1H", oandaConfigured),
+          timeframe === "4H" ? Promise.resolve({ candles: market.candles, source: marketDataSource, error: null as string | null }) : getVortexFeed(symbol, "4H", oandaConfigured),
+          timeframe === "1H" ? Promise.resolve({ candles: market.candles, source: marketDataSource, error: null as string | null }) : getVortexFeed(symbol, "1H", oandaConfigured),
         ])
       : [null, null];
     const vortexSilverSelectedFeed = strategyId === "vortex" && isGoldInstrument
@@ -404,10 +404,10 @@ export async function POST(request: Request) {
     const vortexEngine = strategyId === "vortex"
       ? (vortexEngines?.[timeframe] ?? evaluateVortexStream(timeframe as VortexTimeframe, market.candles, toVortexCandles(vortexSilverSelectedFeed?.candles ?? [], timeframe)))
       : null;
-    const vortexFeedDiagnostics = strategyId === "vortex" ? [
+    const vortexFeedDiagnostics = strategyId === "vortex" ? ([
       ["1m", vortexM1Feed], ["5m", vortexM5Feed], ["15m", vortexM15Feed],
       ["30m", vortexM30Feed], ["1H", vortexH1Feed], ["4H", vortexH4Feed],
-    ].filter(([, feed]) => feed && feed.error).map(([tf, feed]) => ({ timeframe: tf, error: feed!.error })) : [];
+    ] as const).flatMap(([tf, feed]) => feed?.error ? [{ timeframe: tf, error: feed.error }] : []) : [];
     const vortexStructureByTimeframe: Record<string, VortexStructureDetection> | null = strategyId === "vortex" ? {
       "1m": detectVortexInstitutionalStructure(toVortexCandles(vortexM1Feed?.candles ?? [], "1m"), "1m"),
       "5m": detectVortexInstitutionalStructure(toVortexCandles(vortexM5Feed?.candles ?? [], "5m"), "5m"),
