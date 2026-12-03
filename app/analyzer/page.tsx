@@ -736,10 +736,11 @@ export default function AnalyzerPage() {
             const status = trade ? "TRADE ACTIVE" : closedTrade ? (closedTrade.status === "TP_HIT" ? "TAKE PROFIT HIT" : "STOP LOSS HIT") : engine?.state ?? "WAITING";
             const direction = trade?.direction ?? closedTrade?.direction;
             const mtfEntry = trade?.entry ?? closedTrade?.entry;
-            const mtfTargets = trade && direction ? [
-              { label: "TP1 · 38.2% FIB", value: trade.tp1 },
-              { label: "TP2 · 0.0% FIB", value: trade.tp2 },
-              { label: "TP3 · -23.6% FIB", value: trade.tp3 },
+            const mtfRecord = trade ?? (closedTrade?.status === "TP_HIT" ? closedTrade : null);
+            const mtfTargets = mtfRecord && direction ? [
+              { label: "TP1 · 38.2% FIB", value: mtfRecord.tp1 },
+              { label: "TP2 · 0.0% FIB", value: mtfRecord.tp2 },
+              { label: "TP3 · -23.6% FIB", value: mtfRecord.tp3 },
               { label: "TP4 · 1.50%", value: mtfEntry! * (direction === "BUY" ? 1.015 : 0.985) },
               { label: "TP5 · 1.81% FINAL", value: mtfEntry! * (direction === "BUY" ? 1.0181 : 0.9819) },
             ] : [];
@@ -755,6 +756,9 @@ export default function AnalyzerPage() {
               </div>}
               {!trade && closedTrade && <div style={{ marginTop: 8, fontSize: 12 }}>
                 {direction} · TRADE CLOSED · Entry {fmt(closedTrade.entry, symbol)} · Exit {fmt(closedTrade.exitPrice, symbol)}
+                {closedTrade.status === "TP_HIT" && <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(125px,1fr))", gap: 6, marginTop: 8 }}>
+                  {mtfTargets.map((level) => <PriceLevel key={level.label} label={level.label} value={level.value} kind="tp" symbol={symbol} />)}
+                </div>}
               </div>}
               {!trade && !closedTrade && <div className="muted" style={{ marginTop: 8, fontSize: 12 }}>{engine?.statusReason ?? "Waiting for a qualifying setup."}</div>}
             </div>;
