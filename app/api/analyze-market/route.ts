@@ -86,7 +86,7 @@ async function getVortexFeed(symbol: string, timeframe: Timeframe, oandaConfigur
     }
   }
   try {
-    const fallback = await getTwelveDataTimeSeries({ symbol, timeframe, outputsize: 5000, normalizeToUtc: true });
+    const fallback = await getTwelveDataTimeSeries({ symbol, timeframe, outputsize: 5000, normalizeToUtc: true, includeLivePrice: false });
     return { candles: fallback.candles, source: "Twelve Data", error: null as string | null };
   } catch (error) {
     return { candles: [], source: "Unavailable", error: error instanceof Error ? error.message : `Unable to retrieve ${timeframe} candles.` };
@@ -281,7 +281,7 @@ export async function POST(request: Request) {
           candles: oandaPrimaryCandles,
           exchangeTimezone: "America/New_York",
         } as Awaited<ReturnType<typeof getTwelveDataTimeSeries>>)
-      : await getTwelveDataTimeSeries({ symbol, timeframe, outputsize: strategyId === "ema20" || strategyId === "vaulttradesNexus" || strategyId === "vortex" ? 5000 : 250, normalizeToUtc: strategyId === "vaulttradesNexus" || strategyId === "ema20" || strategyId === "vortex" });
+      : await getTwelveDataTimeSeries({ symbol, timeframe, outputsize: strategyId === "ema20" || strategyId === "vaulttradesNexus" || strategyId === "vortex" ? 5000 : 250, normalizeToUtc: strategyId === "vaulttradesNexus" || strategyId === "ema20" || strategyId === "vortex", includeLivePrice: strategyId !== "vortex" });
     if (market.candles.length < 40) return Response.json({ error: "Not enough live market history was returned for this symbol/timeframe." }, { status: 422 });
     if (strategyId === "vortex") {
       const completedSelectedCandles = completedEma20Candles(market.candles, timeframe);
