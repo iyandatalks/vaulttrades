@@ -35,7 +35,7 @@ export type VortexTrade = {
   timeframe: VortexTimeframe; direction: VortexDirection; entry: number; stopLoss: number;
   tp1: number; tp2: number; tp3: number; tp4: null; tp5: null;
   fibLevel: number; entryTime: string; confirmationTime: string;
-  lotSize: number; targetHits: boolean[]; status: "ACTIVE" | "TP_HIT" | "SL_HIT";
+  targetHits: boolean[]; status: "ACTIVE" | "TP_HIT" | "SL_HIT";
   orderBlock: VortexOrderBlock; liquidityTarget: number;
   exitTime?: string; exitPrice?: number;
 };
@@ -46,13 +46,13 @@ export type VortexResult = {
   tp1: number | null; tp2: number | null; tp3: number | null; tp4: number | null; tp5: number | null;
   fibLevel: number | null; score: number; buyConfluence: number; sellConfluence: number;
   liquidityTarget: number | null; orderBlock: VortexOrderBlock | null;
-  entryTime: string | null; confirmationTime: string | null; lotSize: number; lotModel: string;
+  entryTime: string | null; confirmationTime: string | null;
   targetHits: boolean[]; openTrade: VortexTrade | null; latestClosedTrade: VortexTrade | null;
   evidence: string[]; missingConditions: string[]; invalidation: string; statusReason: string;
   riskReward: number | null; silver: { available: boolean; close: number | null; flow: string; ma: number | null };
   vwap: VortexVwap | null;
 };
-export type EvaluateVortexInput = { m1Candles: VortexCandle[]; m5Candles: VortexCandle[]; h4Candles?: VortexCandle[]; h1Candles?: VortexCandle[]; silverCandles?: VortexCandle[]; timeframe?: VortexTimeframe; confirmationTimeframe?: "5m"; tickSize?: number; lotSize?: number };
+export type EvaluateVortexInput = { m1Candles: VortexCandle[]; m5Candles: VortexCandle[]; h4Candles?: VortexCandle[]; h1Candles?: VortexCandle[]; silverCandles?: VortexCandle[]; timeframe?: VortexTimeframe; confirmationTimeframe?: "5m"; tickSize?: number };
 
 const ENTRY_FIBS = [68.1, 78.6, 88.0];
 const TP_FIBS = [38.2, 0, -23.6];
@@ -471,7 +471,7 @@ export function evaluateVortex(input: EvaluateVortexInput): VortexResult {
   const c = [...input.m1Candles].sort((a, b) => a.time - b.time), m5 = [...input.m5Candles].sort((a, b) => a.time - b.time);
   const silver = [...(input.silverCandles ?? [])].sort((a, b) => a.time - b.time);
   const baseHtf = evaluateH4H1Confirmation(input.h4Candles ?? [], input.h1Candles ?? []);
-  const lotSize = input.lotSize ?? 0.05, tick = input.tickSize ?? 0.01;
+  const tick = input.tickSize ?? 0.01;
   const timeframe = input.timeframe ?? "1m";
   // M15/M30 must independently retest the H4 body boundary after the H1 break.
   // An H1 retest alone is not accepted as the lower-timeframe entry confirmation.
@@ -503,7 +503,7 @@ export function evaluateVortex(input: EvaluateVortexInput): VortexResult {
     structuralDirection: "NEUTRAL", entryConfirmed: false, htfConfirmation: htf,
     entry: null, stopLoss: null, tp1: null, tp2: null, tp3: null, tp4: null, tp5: null, fibLevel: null,
     score: 0, buyConfluence: 0, sellConfluence: 0, liquidityTarget: null, orderBlock: null,
-    entryTime: null, confirmationTime: null, lotSize, lotModel: "FULL CLOSE AT TP1; TP2/TP3 FIBONACCI REFERENCES ONLY",
+    entryTime: null, confirmationTime: null,
     targetHits: [false, false, false], openTrade: null, latestClosedTrade: null,
     evidence: [], missingConditions: [reason], invalidation: `The setup expires after 8 ${timeframe.toUpperCase()} bars or when its structure is invalidated.`,
     statusReason: reason, riskReward: null, silver: { available: silver.length > 51, close: silver.at(-1)?.close ?? null, flow: "UNAVAILABLE", ma: null },
@@ -728,7 +728,7 @@ export function evaluateVortex(input: EvaluateVortexInput): VortexResult {
       const tps = fibTps;
       const targetsValid = tps.every(x => isBuy ? x > entry : x < entry);
       if (targetsValid && (isBuy ? sl < entry : sl > entry)) {
-        active = { timeframe, direction: dir, entry, stopLoss: sl, tp1: tps[0], tp2: tps[1], tp3: tps[2], tp4: null, tp5: null, fibLevel: pct, entryTime: new Date(closeTime).toISOString(), confirmationTime: m5b ? new Date(m5b.time + TIMEFRAME_MS["5m"]).toISOString() : new Date(closeTime).toISOString(), lotSize, targetHits: [false, false, false], status: "ACTIVE", orderBlock: ob, liquidityTarget: isBuy ? buySetup.liquidityTarget! : sellSetup.liquidityTarget! };
+        active = { timeframe, direction: dir, entry, stopLoss: sl, tp1: tps[0], tp2: tps[1], tp3: tps[2], tp4: null, tp5: null, fibLevel: pct, entryTime: new Date(closeTime).toISOString(), confirmationTime: m5b ? new Date(m5b.time + TIMEFRAME_MS["5m"]).toISOString() : new Date(closeTime).toISOString(), targetHits: [false, false, false], status: "ACTIVE", orderBlock: ob, liquidityTarget: isBuy ? buySetup.liquidityTarget! : sellSetup.liquidityTarget! };
         lastOb = ob; lastLiq = isBuy ? targetHigher : targetLower; lastScore = isBuy ? bScore : sScore; lastFib = pct;
         evidence = [isBuy ? "Bullish CHOCH confirmed" : "Bearish CHOCH confirmed", isBuy ? "Bullish institutional-order candle confirmed" : "Bearish institutional-order candle confirmed", "Fib pullback selected at " + pct + "%", `${timeframe.toUpperCase()} retest and directional candle confirmation completed`, `${confirmationTimeframe.toUpperCase()} displacement confirmation passed`, "External liquidity target and opposing target OB aligned", "OB-wick stop geometry passed", "Normalized confluence score " + lastScore + "/100 passed"];
         missing = [];
@@ -798,8 +798,7 @@ export function evaluateVortex(input: EvaluateVortexInput): VortexResult {
     tp3: trade?.tp3 ?? projectedFibTargets[2], tp4: null, tp5: null,
     fibLevel: trade?.fibLevel ?? buySetup.pct ?? sellSetup.pct ?? (projectionDirection ? 68.1 : lastFib),
     score: active ? lastScore : Math.max(buyScore, sellScore), buyConfluence: buyScore, sellConfluence: sellScore, liquidityTarget: trade?.liquidityTarget ?? lastLiq, orderBlock: trade?.orderBlock ?? lastOb,
-    entryTime: trade?.entryTime ?? null, confirmationTime: trade?.confirmationTime ?? lastM5Time, lotSize,
-    lotModel: "FULL CLOSE AT TP1; TP2/TP3 FIBONACCI REFERENCES ONLY",
+    entryTime: trade?.entryTime ?? null, confirmationTime: trade?.confirmationTime ?? lastM5Time,
     targetHits: trade?.targetHits ?? [false, false, false], openTrade: active, latestClosedTrade: recentClosed,
     evidence, missingConditions: active ? [] : [...missing, ...(!htf.confirmed ? [htf.reason] : [])],
     invalidation: `The ${timeframe.toUpperCase()} setup expires after 8 bars or when its structure is invalidated. SL is anchored to the opposing target-OB wick.`,

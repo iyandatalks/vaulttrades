@@ -62,7 +62,7 @@ type LockedTrade = {
   liquidityTarget: number | null;
 };
 
-type VortexEngineView = { timeframe?: string; state?: string; direction?: string; plannedDirection?: "BUY" | "SELL" | null; entry?: number | null; stopLoss?: number | null; tp1?: number | null; tp2?: number | null; tp3?: number | null; tp4?: number | null; tp5?: number | null; entryTime?: string | null; exitTime?: string; exitPrice?: number; score?: number; fibLevel?: number | null; lotSize?: number; lotModel?: string; targetHits?: boolean[]; orderBlock?: { direction: string; top: number; bottom: number } | null; statusReason?: string; missingConditions?: string[]; latestClosedTrade?: { direction: string; entry: number; stopLoss: number; fibLevel?: number; tp1: number; tp2: number; tp3: number; tp4?: number | null; tp5?: number | null; entryTime: string; exitTime?: string; exitPrice?: number; status: string } | null; openTrade?: { direction: string; entry: number; stopLoss: number; tp1: number; tp2: number; tp3: number; tp4?: number | null; tp5?: number | null; entryTime: string; targetHits: boolean[]; lotSize: number } | null; };
+type VortexEngineView = { timeframe?: string; state?: string; direction?: string; plannedDirection?: "BUY" | "SELL" | null; entry?: number | null; stopLoss?: number | null; tp1?: number | null; tp2?: number | null; tp3?: number | null; tp4?: number | null; tp5?: number | null; entryTime?: string | null; exitTime?: string; exitPrice?: number; score?: number; fibLevel?: number | null;  targetHits?: boolean[]; orderBlock?: { direction: string; top: number; bottom: number } | null; statusReason?: string; missingConditions?: string[]; latestClosedTrade?: { direction: string; entry: number; stopLoss: number; fibLevel?: number; tp1: number; tp2: number; tp3: number; tp4?: number | null; tp5?: number | null; entryTime: string; exitTime?: string; exitPrice?: number; status: string } | null; openTrade?: { direction: string; entry: number; stopLoss: number; tp1: number; tp2: number; tp3: number; tp4?: number | null; tp5?: number | null; entryTime: string; targetHits: boolean[]; } | null; };
 
 type Result = {
   dataSource?: string;
@@ -113,7 +113,7 @@ type Result = {
     swingLength: number;
     displacementAtr: number;
   }>>;
-  strategyEngine?: { source?: string; timeframe?: string; state?: string; signal?: string; direction?: string; closedDirection?: "BUY" | "SELL" | null; plannedDirection?: "BUY" | "SELL" | null; entryTime?: string | null; lifecycleReason?: string; tp1?: number | null; tp2?: number | null; tp3?: number | null; tp4?: number | null; tp5?: number | null; lotSize?: number; lotModel?: string; targetHits?: boolean[]; performance?: { tradesTaken: number; closedTrades: number; openTrades: number; winners: number; losers: number; winRate: number; profitFactor: number | null; totalR: number }; openTrades?: Array<{ direction: "BUY" | "SELL"; entry: number; stopLoss: number; takeProfit: number; entryTime: string; entryDay: string; status: string }>; closedTrades?: Array<{ direction: "BUY" | "SELL"; entry: number; stopLoss: number; takeProfit: number; entryTime: string; entryDay: string; status: string; exitTime?: string; exitPrice?: number }>; latestClosedTrade?: { direction: "BUY" | "SELL"; entry: number; stopLoss: number; fibLevel?: number; takeProfit?: number; tp1?: number; tp2?: number; tp3?: number; tp4?: number; tp5?: number; entryTime?: string; entryDay?: string; status: string; exitTime?: string; exitPrice?: number } | null; openTrade?: { direction: "BUY" | "SELL"; entry: number; stopLoss: number; tp1: number; tp2: number; tp3: number; tp4?: number | null; tp5?: number | null; fibLevel: number; entryTime: string; confirmationTime: string; lotSize: number; targetHits: boolean[]; status: string } | null; statusReason?: string; buyConfluence?: number; sellConfluence?: number; silverDataAvailable?: boolean; silver?: { available?: boolean; close?: number | null; ma?: number | null; maSlope?: string; flow?: string; structure?: string; volumeExpansion?: boolean; flowSupportsBuy?: boolean; flowSupportsSell?: boolean; structureSupportsBuy?: boolean; structureSupportsSell?: boolean; volumeSupportsBuy?: boolean; volumeSupportsSell?: boolean }; confluenceBreakdown?: { buy: Record<string, { available: boolean; passed: boolean; points: number; weight: number }>; sell: Record<string, { available: boolean; passed: boolean; points: number; weight: number }>; buyPenalty: number; sellPenalty: number }; trend?: string; sweptLiquidity?: number | null; rejectionExtreme?: number | null; sweepTime?: string | null; mssTime?: string | null; confirmationTime?: string | null; entry?: number | null; stopLoss?: number | null; finalTp?: number | null; rangeHigh?: number | null; rangeLow?: number | null; window?: string | null; fibLevel?: number | null; score?: number; breakoutPrice?: number | null; breakoutTime?: string | null; breakoutDirection?: "BUY" | "SELL" | null; confluence?: { macroTrend: string; fastTrend: string; rsi: number | null; rsiAligned: boolean | null; volumeRatio: number | null; volumeGood: boolean; rangeSize: number; rangeAtrRatio: number | null; longScore: number; shortScore: number; dxy: string; silver: string; gate: string }; evidence?: string[]; missingConditions?: string[]; liquidityTarget?: number | null; orderBlock?: { direction: string; top: number; bottom: number } | null; riskReward?: number | null; invalidation?: string; ema20?: number | null; slowEMA?: number | null; atr?: number | null; bullStructure?: boolean; bearStructure?: boolean; bullTouch?: boolean; bearTouch?: boolean; bullReject?: boolean; bearReject?: boolean; bullMABreak?: boolean; bearMABreak?: boolean; utBull?: boolean; utBear?: boolean; smiBull?: boolean; smiBear?: boolean; confirmation?: { long: number; short: number } };
+  strategyEngine?: { source?: string; timeframe?: string; state?: string; signal?: string; direction?: string; closedDirection?: "BUY" | "SELL" | null; plannedDirection?: "BUY" | "SELL" | null; entryTime?: string | null; lifecycleReason?: string; tp1?: number | null; tp2?: number | null; tp3?: number | null; tp4?: number | null; tp5?: number | null;  targetHits?: boolean[]; performance?: { tradesTaken: number; closedTrades: number; openTrades: number; winners: number; losers: number; winRate: number; profitFactor: number | null; totalR: number }; openTrades?: Array<{ direction: "BUY" | "SELL"; entry: number; stopLoss: number; takeProfit: number; entryTime: string; entryDay: string; status: string }>; closedTrades?: Array<{ direction: "BUY" | "SELL"; entry: number; stopLoss: number; takeProfit: number; entryTime: string; entryDay: string; status: string; exitTime?: string; exitPrice?: number }>; latestClosedTrade?: { direction: "BUY" | "SELL"; entry: number; stopLoss: number; fibLevel?: number; takeProfit?: number; tp1?: number; tp2?: number; tp3?: number; tp4?: number; tp5?: number; entryTime?: string; entryDay?: string; status: string; exitTime?: string; exitPrice?: number } | null; openTrade?: { direction: "BUY" | "SELL"; entry: number; stopLoss: number; tp1: number; tp2: number; tp3: number; tp4?: number | null; tp5?: number | null; fibLevel: number; entryTime: string; confirmationTime: string;  targetHits: boolean[]; status: string } | null; statusReason?: string; buyConfluence?: number; sellConfluence?: number; silverDataAvailable?: boolean; silver?: { available?: boolean; close?: number | null; ma?: number | null; maSlope?: string; flow?: string; structure?: string; volumeExpansion?: boolean; flowSupportsBuy?: boolean; flowSupportsSell?: boolean; structureSupportsBuy?: boolean; structureSupportsSell?: boolean; volumeSupportsBuy?: boolean; volumeSupportsSell?: boolean }; confluenceBreakdown?: { buy: Record<string, { available: boolean; passed: boolean; points: number; weight: number }>; sell: Record<string, { available: boolean; passed: boolean; points: number; weight: number }>; buyPenalty: number; sellPenalty: number }; trend?: string; sweptLiquidity?: number | null; rejectionExtreme?: number | null; sweepTime?: string | null; mssTime?: string | null; confirmationTime?: string | null; entry?: number | null; stopLoss?: number | null; finalTp?: number | null; rangeHigh?: number | null; rangeLow?: number | null; window?: string | null; fibLevel?: number | null; score?: number; breakoutPrice?: number | null; breakoutTime?: string | null; breakoutDirection?: "BUY" | "SELL" | null; confluence?: { macroTrend: string; fastTrend: string; rsi: number | null; rsiAligned: boolean | null; volumeRatio: number | null; volumeGood: boolean; rangeSize: number; rangeAtrRatio: number | null; longScore: number; shortScore: number; dxy: string; silver: string; gate: string }; evidence?: string[]; missingConditions?: string[]; liquidityTarget?: number | null; orderBlock?: { direction: string; top: number; bottom: number } | null; riskReward?: number | null; invalidation?: string; ema20?: number | null; slowEMA?: number | null; atr?: number | null; bullStructure?: boolean; bearStructure?: boolean; bullTouch?: boolean; bearTouch?: boolean; bullReject?: boolean; bearReject?: boolean; bullMABreak?: boolean; bearMABreak?: boolean; utBull?: boolean; utBear?: boolean; smiBull?: boolean; smiBear?: boolean; confirmation?: { long: number; short: number } };
 };
 
 const TIMEFRAMES: Timeframe[] = ["1m", "5m", "10m", "15m", "30m", "1H", "4H", "1D", "1W", "1M"];
@@ -479,20 +479,23 @@ export default function AnalyzerPage() {
   const scannerTp2 = (strategy === "srbOb" || strategy === "lsobr") ? null : projectedTp2;
   const vortexView = result?.strategyEngine;
   const vortexStreams = result?.timeframeEngines ?? {};
-  const vortexActiveStreams = Object.entries(vortexStreams).filter(([, engine]) => engine?.openTrade);
+  const vortexActiveStreams = Object.entries(vortexStreams).filter(([, engine]) => engine?.openTrade || engine?.latestClosedTrade);
   const vortexChartLevels = strategy === "vortex" && vortexActiveStreams.length
     ? {
         direction: vortexActiveStreams[0][1]?.openTrade?.direction ?? "MULTI",
         levels: vortexActiveStreams.flatMap(([tf, engine]) => {
-          const trade = engine?.openTrade;
+          const trade = engine?.openTrade ?? engine?.latestClosedTrade;
           if (!trade) return [];
           const hits = trade.targetHits ?? [];
+          const direction = trade.direction;
           return [
             { label: `${tf.toUpperCase()} ENTRY`, price: trade.entry, kind: "ENTRY" as const },
             { label: `${tf.toUpperCase()} SL`, price: trade.stopLoss, kind: "SL" as const },
-            { label: `${tf.toUpperCase()} TP1 CLOSE${hits[0] ? " HIT" : ""}`, price: trade.tp1, kind: "TP" as const },
+            { label: `${tf.toUpperCase()} TP1 CLOSE${hits[0] || trade.status === "TP_HIT" ? " HIT" : ""}`, price: trade.tp1, kind: "TP" as const },
             { label: `${tf.toUpperCase()} TP2 FIB REF`, price: trade.tp2, kind: "TP" as const },
             { label: `${tf.toUpperCase()} TP3 FIB REF`, price: trade.tp3, kind: "TP" as const },
+            { label: `${tf.toUpperCase()} TP4 1.50%`, price: trade.entry * (direction === "BUY" ? 1.015 : 0.985), kind: "TP" as const },
+            { label: `${tf.toUpperCase()} TP5 1.81% FINAL`, price: trade.entry * (direction === "BUY" ? 1.0181 : 0.9819), kind: "TP" as const },
           ];
         }).filter((level) => Number.isFinite(level.price)),
       }
@@ -706,7 +709,7 @@ export default function AnalyzerPage() {
                 <PriceLevel label="STOP LOSS" value={stop} kind="sl" symbol={symbol} />
                 <PriceLevel label={strategy === "vortex" ? "TP1 · 38.2% FIB" : "TAKE PROFIT · TP3"} value={target!} kind="tp" symbol={symbol} />
               </div>
-              {strategy === "vortex" && <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(145px,1fr))", gap: 8, marginTop: 10 }}>
+              {strategy === "vortex" && closed?.status === "TP_HIT" && <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(145px,1fr))", gap: 8, marginTop: 10 }}>
                 {vortexTpLevels.map((level) => <PriceLevel key={level.label} label={level.label} value={level.value} kind="tp" symbol={symbol} />)}
               </div>}
               <div className="muted" style={{ marginTop: 10, fontSize: 12 }}>Signal date: {entryTime ? new Date(entryTime).toLocaleDateString() : "—"} · Entry time: {entryTime ? new Date(entryTime).toLocaleString() : "—"}</div>
@@ -716,7 +719,7 @@ export default function AnalyzerPage() {
                 <div className="condition-box"><strong>DISTANCE TO TP</strong><div style={{ marginTop: 5 }}>{toTarget == null ? "—" : fmt(toTarget, symbol)}</div></div>
                 <div className="condition-box"><strong>DISTANCE TO SL</strong><div style={{ marginTop: 5 }}>{toStop == null ? "—" : fmt(toStop, symbol)}</div></div>
               </div>}
-              {active && <button className="primary" type="button" style={{ marginTop: 12, opacity: riskManagerAccess ? 1 : 0.42, cursor: riskManagerAccess ? "pointer" : "not-allowed" }} disabled={!riskManagerAccess} title={riskManagerAccess ? "Open Risk Management" : "Risk Management is included with Plan 3"} onClick={() => openRiskManager({ direction: direction as "BUY" | "SELL", entry: entry!, stopLoss: stop!, takeProfit: target! })}>Calculate Lot Size{!riskManagerAccess ? " · Plan 3" : ""}</button>}
+              {active && strategy !== "vortex" && <button className="primary" type="button" style={{ marginTop: 12, opacity: riskManagerAccess ? 1 : 0.42, cursor: riskManagerAccess ? "pointer" : "not-allowed" }} disabled={!riskManagerAccess} title={riskManagerAccess ? "Open Risk Management" : "Risk Management is included with Plan 3"} onClick={() => openRiskManager({ direction: direction as "BUY" | "SELL", entry: entry!, stopLoss: stop!, takeProfit: target! })}>Calculate Lot Size{!riskManagerAccess ? " · Plan 3" : ""}</button>}
             </>}
             {!active && !(strategy === "vortex" && closed) && strategy !== "vortex" && <p className="muted" style={{ marginBottom: 0 }}>No active position. {scannerReason[0]}</p>}
           </>;
@@ -733,10 +736,11 @@ export default function AnalyzerPage() {
             const status = trade ? "TRADE ACTIVE" : closedTrade ? (closedTrade.status === "TP_HIT" ? "TAKE PROFIT HIT" : "STOP LOSS HIT") : engine?.state ?? "WAITING";
             const direction = trade?.direction ?? closedTrade?.direction;
             const mtfEntry = trade?.entry ?? closedTrade?.entry;
-            const mtfTargets = trade && direction ? [
-              { label: "TP1 · 38.2% FIB", value: trade.tp1 },
-              { label: "TP2 · 0.0% FIB", value: trade.tp2 },
-              { label: "TP3 · -23.6% FIB", value: trade.tp3 },
+            const mtfRecord = trade ?? (closedTrade?.status === "TP_HIT" ? closedTrade : null);
+            const mtfTargets = mtfRecord && direction ? [
+              { label: "TP1 · 38.2% FIB", value: mtfRecord.tp1 },
+              { label: "TP2 · 0.0% FIB", value: mtfRecord.tp2 },
+              { label: "TP3 · -23.6% FIB", value: mtfRecord.tp3 },
               { label: "TP4 · 1.50%", value: mtfEntry! * (direction === "BUY" ? 1.015 : 0.985) },
               { label: "TP5 · 1.81% FINAL", value: mtfEntry! * (direction === "BUY" ? 1.0181 : 0.9819) },
             ] : [];
@@ -752,6 +756,9 @@ export default function AnalyzerPage() {
               </div>}
               {!trade && closedTrade && <div style={{ marginTop: 8, fontSize: 12 }}>
                 {direction} · TRADE CLOSED · Entry {fmt(closedTrade.entry, symbol)} · Exit {fmt(closedTrade.exitPrice, symbol)}
+                {closedTrade.status === "TP_HIT" && <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(125px,1fr))", gap: 6, marginTop: 8 }}>
+                  {mtfTargets.map((level) => <PriceLevel key={level.label} label={level.label} value={level.value} kind="tp" symbol={symbol} />)}
+                </div>}
               </div>}
               {!trade && !closedTrade && <div className="muted" style={{ marginTop: 8, fontSize: 12 }}>{engine?.statusReason ?? "Waiting for a qualifying setup."}</div>}
             </div>;
