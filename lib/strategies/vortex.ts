@@ -39,8 +39,9 @@ const rules: StrategyRuleSet = {
   ],
   executionRules: [
     "Entry is the selected 68.1%, 78.6% or 88.0% Fib level after the structural detection stage.",
-    "TP1, TP2 and TP3 use the 38.2%, 0% and -23.6% Fib levels.",
-    "TP4 is 1.50% from entry and TP5 is 1.81% from entry.",
+    "TP1 is the 38.2% Fibonacci level and closes 100% of the position.",
+    "TP2 (0.0%) and TP3 (-23.6%) remain Fibonacci reference levels only; they do not trigger exits or partial closes.",
+    "There is no TP4 or TP5 in the Vortex execution model.",
     "Default lot size is 0.05. All lot-size-specific execution behavior remains governed by the existing Vortex execution implementation.",
     "Do not add a generic SMC gate, generic 2R gate, or unrelated indicator confirmation.",
   ],

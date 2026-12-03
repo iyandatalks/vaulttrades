@@ -62,7 +62,7 @@ type LockedTrade = {
   liquidityTarget: number | null;
 };
 
-type VortexEngineView = { timeframe?: string; state?: string; direction?: string; plannedDirection?: "BUY" | "SELL" | null; entry?: number | null; stopLoss?: number | null; tp1?: number | null; tp2?: number | null; tp3?: number | null; tp4?: number | null; tp5?: number | null; entryTime?: string | null; exitTime?: string; exitPrice?: number; score?: number; fibLevel?: number | null; lotSize?: number; lotModel?: string; targetHits?: boolean[]; orderBlock?: { direction: string; top: number; bottom: number } | null; statusReason?: string; missingConditions?: string[]; latestClosedTrade?: { direction: string; entry: number; stopLoss: number; fibLevel?: number; tp1: number; tp2: number; tp3: number; tp4: number; tp5: number; entryTime: string; exitTime?: string; exitPrice?: number; status: string } | null; openTrade?: { direction: string; entry: number; stopLoss: number; tp1: number; tp2: number; tp3: number; tp4: number; tp5: number; entryTime: string; targetHits: boolean[]; lotSize: number } | null; };
+type VortexEngineView = { timeframe?: string; state?: string; direction?: string; plannedDirection?: "BUY" | "SELL" | null; entry?: number | null; stopLoss?: number | null; tp1?: number | null; tp2?: number | null; tp3?: number | null; tp4?: number | null; tp5?: number | null; entryTime?: string | null; exitTime?: string; exitPrice?: number; score?: number; fibLevel?: number | null; lotSize?: number; lotModel?: string; targetHits?: boolean[]; orderBlock?: { direction: string; top: number; bottom: number } | null; statusReason?: string; missingConditions?: string[]; latestClosedTrade?: { direction: string; entry: number; stopLoss: number; fibLevel?: number; tp1: number; tp2: number; tp3: number; tp4?: number | null; tp5?: number | null; entryTime: string; exitTime?: string; exitPrice?: number; status: string } | null; openTrade?: { direction: string; entry: number; stopLoss: number; tp1: number; tp2: number; tp3: number; tp4?: number | null; tp5?: number | null; entryTime: string; targetHits: boolean[]; lotSize: number } | null; };
 
 type Result = {
   dataSource?: string;
@@ -491,9 +491,9 @@ export default function AnalyzerPage() {
           return [
             { label: `${tf.toUpperCase()} ENTRY`, price: trade.entry, kind: "ENTRY" as const },
             { label: `${tf.toUpperCase()} SL`, price: trade.stopLoss, kind: "SL" as const },
-            { label: `${tf.toUpperCase()} TP1${hits[0] ? " HIT" : ""}`, price: trade.tp1, kind: "TP" as const },
-            { label: `${tf.toUpperCase()} TP2${hits[1] ? " HIT" : ""}`, price: trade.tp2, kind: "TP" as const },
-            { label: `${tf.toUpperCase()} TP3${hits[2] ? " HIT" : ""}`, price: trade.tp3, kind: "TP" as const },
+            { label: `${tf.toUpperCase()} TP1 CLOSE${hits[0] ? " HIT" : ""}`, price: trade.tp1, kind: "TP" as const },
+            { label: `${tf.toUpperCase()} TP2 FIB REF`, price: trade.tp2, kind: "TP" as const },
+            { label: `${tf.toUpperCase()} TP3 FIB REF`, price: trade.tp3, kind: "TP" as const },
           ];
         }).filter((level) => Number.isFinite(level.price)),
       }
@@ -667,9 +667,7 @@ export default function AnalyzerPage() {
           const entry = strategy === "vortex" ? (open?.entry ?? closed?.entry ?? scannerEntry) : scannerEntry;
           const stop = strategy === "vortex" ? (open?.stopLoss ?? closed?.stopLoss ?? scannerStop) : scannerStop;
           const fibLevel = strategy === "vortex" ? (open?.fibLevel ?? closed?.fibLevel ?? v?.fibLevel ?? null) : null;
-          const vortexTargets = strategy === "vortex" && open ? [open.tp1, open.tp2, open.tp3] : [];
-          const nextVortexTargetIndex = strategy === "vortex" && open ? (open.targetHits ?? []).findIndex((hit: boolean) => !hit) : -1;
-          const target = strategy === "vortex" ? (open && nextVortexTargetIndex >= 0 ? vortexTargets[nextVortexTargetIndex] : closed?.tp3 ?? v?.tp1) : scannerTp1;
+          const target = strategy === "vortex" ? (open?.tp1 ?? closed?.tp1 ?? v?.tp1) : scannerTp1;
           const current = Number(result.market?.currentPrice);
           const hasCurrent = Number.isFinite(current);
           const move = hasCurrent && entry != null && direction ? (direction === "BUY" ? current - entry : entry - current) : null;
@@ -702,7 +700,7 @@ export default function AnalyzerPage() {
               <div style={{ display: "grid", gridTemplateColumns: "repeat(3,minmax(0,1fr))", gap: 8, marginTop: 10 }}>
                 <PriceLevel label={strategy === "vortex" && !active && !closed ? `ENTRY · ${typeof fibLevel === "number" ? fibLevel : 68.1}% FIB` : "ENTRY"} value={entry} kind="entry" symbol={symbol} />
                 <PriceLevel label="STOP LOSS" value={stop} kind="sl" symbol={symbol} />
-                <PriceLevel label={strategy === "vortex" && active ? `TAKE PROFIT · TP${nextVortexTargetIndex + 1}` : "TAKE PROFIT · TP3"} value={target!} kind="tp" symbol={symbol} />
+                <PriceLevel label={strategy === "vortex" ? active ? "TAKE PROFIT · TP1 (FULL CLOSE)" : closed ? "CLOSED AT · TP1" : "TP1 TARGET" : "TAKE PROFIT · TP3"} value={target!} kind="tp" symbol={symbol} />
               </div>
               <div className="muted" style={{ marginTop: 10, fontSize: 12 }}>Signal date: {entryTime ? new Date(entryTime).toLocaleDateString() : "—"} · Entry time: {entryTime ? new Date(entryTime).toLocaleString() : "—"}</div>
               {active && <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(125px,1fr))", gap: 8, marginTop: 10 }}>
@@ -724,9 +722,7 @@ export default function AnalyzerPage() {
             const engine = result.timeframeEngines?.[tf];
             const trade = engine?.openTrade;
             const closedTrade = engine?.latestClosedTrade;
-            const targets = trade ? [trade.tp1, trade.tp2, trade.tp3] : [];
-            const nextIndex = trade ? (trade.targetHits ?? []).findIndex((hit) => !hit) : -1;
-            const nextTarget = trade && nextIndex >= 0 ? targets[nextIndex] : null;
+            const nextTarget = trade?.tp1 ?? null;
             const status = trade ? "TRADE ACTIVE" : closedTrade ? (closedTrade.status === "TP_HIT" ? "TAKE PROFIT HIT" : "STOP LOSS HIT") : engine?.state ?? "WAITING";
             const direction = trade?.direction ?? closedTrade?.direction;
             return <div className="condition-box" key={tf}>
@@ -736,7 +732,7 @@ export default function AnalyzerPage() {
                 <div style={{ display: "grid", gridTemplateColumns: "repeat(3,minmax(0,1fr))", gap: 6, marginTop: 8 }}>
                   <PriceLevel label="ENTRY" value={trade.entry} kind="entry" symbol={symbol} />
                   <PriceLevel label="STOP LOSS" value={trade.stopLoss} kind="sl" symbol={symbol} />
-                  <PriceLevel label={nextIndex >= 0 ? `TAKE PROFIT · TP${nextIndex + 1}` : "FINAL TP HIT"} value={nextTarget} kind="tp" symbol={symbol} />
+                  <PriceLevel label="TAKE PROFIT · TP1 (FULL CLOSE)" value={nextTarget} kind="tp" symbol={symbol} />
                 </div>
               </div>}
               {!trade && closedTrade && <div style={{ marginTop: 8, fontSize: 12 }}>
