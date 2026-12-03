@@ -62,7 +62,7 @@ type LockedTrade = {
   liquidityTarget: number | null;
 };
 
-type VortexEngineView = { timeframe?: string; state?: string; direction?: string; plannedDirection?: "BUY" | "SELL" | null; entry?: number | null; stopLoss?: number | null; tp1?: number | null; tp2?: number | null; tp3?: number | null; tp4?: number | null; tp5?: number | null; entryTime?: string | null; exitTime?: string; exitPrice?: number; score?: number; fibLevel?: number | null;  targetHits?: boolean[]; orderBlock?: { direction: string; top: number; bottom: number } | null; statusReason?: string; missingConditions?: string[]; latestClosedTrade?: { direction: string; entry: number; stopLoss: number; fibLevel?: number; tp1: number; tp2: number; tp3: number; tp4?: number | null; tp5?: number | null; entryTime: string; exitTime?: string; exitPrice?: number; status: string } | null; openTrade?: { direction: string; entry: number; stopLoss: number; tp1: number; tp2: number; tp3: number; tp4?: number | null; tp5?: number | null; entryTime: string; targetHits: boolean[]; lotSize: number } | null; };
+type VortexEngineView = { timeframe?: string; state?: string; direction?: string; plannedDirection?: "BUY" | "SELL" | null; entry?: number | null; stopLoss?: number | null; tp1?: number | null; tp2?: number | null; tp3?: number | null; tp4?: number | null; tp5?: number | null; entryTime?: string | null; exitTime?: string; exitPrice?: number; score?: number; fibLevel?: number | null;  targetHits?: boolean[]; orderBlock?: { direction: string; top: number; bottom: number } | null; statusReason?: string; missingConditions?: string[]; latestClosedTrade?: { direction: string; entry: number; stopLoss: number; fibLevel?: number; tp1: number; tp2: number; tp3: number; tp4?: number | null; tp5?: number | null; entryTime: string; exitTime?: string; exitPrice?: number; status: string } | null; openTrade?: { direction: string; entry: number; stopLoss: number; tp1: number; tp2: number; tp3: number; tp4?: number | null; tp5?: number | null; entryTime: string; targetHits: boolean[]; } | null; };
 
 type Result = {
   dataSource?: string;
@@ -479,7 +479,7 @@ export default function AnalyzerPage() {
   const scannerTp2 = (strategy === "srbOb" || strategy === "lsobr") ? null : projectedTp2;
   const vortexView = result?.strategyEngine;
   const vortexStreams = result?.timeframeEngines ?? {};
-  const vortexActiveStreams = Object.entries(vortexStreams).filter(([, engine]) => engine?.openTrade);
+  const vortexActiveStreams = Object.entries(vortexStreams).filter(([, engine]) => engine?.openTrade || engine?.latestClosedTrade);
   const vortexChartLevels = strategy === "vortex" && vortexActiveStreams.length
     ? {
         direction: vortexActiveStreams[0][1]?.openTrade?.direction ?? "MULTI",
