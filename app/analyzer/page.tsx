@@ -315,7 +315,6 @@ export default function AnalyzerPage() {
       setLockedTrade(null);
     }
   }, [requestedStrategy, allowedStrategyIds]);
-  const [vortexLotSize, setVortexLotSize] = useState("");
   const [result, setResult] = useState<Result | null>(null);
   const [loading, setLoading] = useState(false);
   const [scannerLoading, setScannerLoading] = useState(false);
@@ -350,7 +349,6 @@ export default function AnalyzerPage() {
   const strategyDisplayName = (id?: string, fallback?: string) => id && PUBLIC_STRATEGY_LABELS[id] ? PUBLIC_STRATEGY_LABELS[id] : fallback || "Strategy";
   const runAnalysis = async () => {
     if (!symbol.trim()) { setError("Select a market symbol first."); return; }
-    if (strategy === "vortex" && (!vortexLotSize.trim() || !Number.isFinite(Number(vortexLotSize)) || Number(vortexLotSize) < 0.01)) { setError("Enter a lot size of at least 0.01 before analyzing."); return; }
     if (marketType === "SYNTHETIC") { setError("Synthetic indices need the separate Synthetic/Broker data connection."); return; }
     setLoading(true); setError("");
     const priorScanner = result?.scanner;
@@ -375,7 +373,7 @@ export default function AnalyzerPage() {
     );
     if (!lifecycleLock) setResult(null);
     try {
-      const res = await fetch("/api/analyze-market", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ marketType, symbol, timeframe, strategy, lotSize: strategy === "vortex" ? Number(vortexLotSize) : undefined }) });
+      const res = await fetch("/api/analyze-market", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ marketType, symbol, timeframe, strategy }) });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Unable to analyze live market data.");
       setResult(data);
@@ -551,13 +549,9 @@ export default function AnalyzerPage() {
       <h2 className="title">Choose the strategy first</h2>
       <select value={strategy} disabled={loading} onChange={e => { if (!allowedStrategyIds.includes(e.target.value)) return; setStrategy(e.target.value); if (e.target.value === "vortex") setTimeframe("1m"); setResult(null); setLockedTrade(null); }} style={{ width: "100%", marginTop: 14, padding: 14, borderRadius: 10, background: "#050812", color: "#f4f6fb", border: "1px solid rgba(212,166,55,.35)" }}>{PUBLIC_STRATEGY_IDS.map(id => <option key={id} value={id} disabled={!allowedStrategyIds.includes(id)}>{PUBLIC_STRATEGY_LABELS[id]}{allowedStrategyIds.includes(id) ? "" : " · Locked on your plan"}</option>)}</select>
       <div className="condition-box" style={{ marginTop: 14 }}><strong>{strategyDisplayName(strategy)}</strong></div>
-      {strategy === "vortex" && <label className="muted" style={{ display: "block", marginTop: 14 }}>Vortex lot size
-        <input type="number" min="0.01" step="0.01" placeholder="Enter lot size" value={vortexLotSize} required disabled={loading} onChange={e => setVortexLotSize(e.target.value)} style={{ width: "100%", marginTop: 7, padding: 13, borderRadius: 10, background: "#050812", color: "#f4f6fb", border: "1px solid rgba(212,166,55,.35)" }} />
-        <span className="muted" style={{ display: "block", marginTop: 5, fontSize: 12 }}>All entered lot sizes close fully at TP1. TP2 and TP3 are Fibonacci reference levels only; no partial exits.</span>
-      </label>}
     </section>
 
-    <section className="card"><div className="actions"><button className="primary" type="button" disabled={loading || marketType === "SYNTHETIC"} onClick={() => void runAnalysis()}>{loading ? "Analyzing live market..." : "Analyze Live Market"}</button></div>{marketType === "SYNTHETIC" && <div className="condition-box" style={{ marginTop: 12 }}><strong>Market data unavailable</strong><p className="muted">Please select another market or try again later.</p></div>}{error && <div className="error-box" style={{ marginTop: 12 }}><strong>Market data unavailable</strong><p className="muted">Please try again later.</p></div>}</section>
+    <section className="card"><div className="actions"><button className="primary" type="button" disabled={loading || marketType === "SYNTHETIC"} onClick={() => void runAnalysis()}>{loading ? "Analyzing live market..." : "Analyze Live Market"}</button></div>{marketType === "SYNTHETIC" && <div className="condition-box" style={{ marginTop: 12 }}><strong>Market data unavailable</strong><p className="muted">Please select another market or try again later.</p></div>}{error && <div className="error-box" style={{ marginTop: 12 }}><strong>Market data unavailable</strong><p className="muted">{error}</p></div>}</section>
 
     {result && <>
       <section className="card"><div className="section-label">LIVE CHART</div><div style={{ display: "flex", justifyContent: "space-between", gap: 12, flexWrap: "wrap", marginBottom: 12 }}><div><h2 className="title" style={{ marginBottom: 3 }}>{result.market?.asset}</h2><div className="muted">{result.market?.timeframe} · Current price {fmt(result.market?.currentPrice, symbol)}</div></div><div className="condition-box" style={{ padding: "10px 14px" }}><strong>Strategy: {strategyDisplayName(result.strategy?.id, result.strategy?.name)}</strong></div></div><LiveMarketChart symbol={symbol} candles={result.chart?.candles || []} channel={strategy === "vortex" ? undefined : result.chart?.channel20} liquidityTargets={s?.liquidityTargets ?? result.liquidityTargets} orderBlocks={result.chart?.orderBlocks ?? []} orderBlock={strategy === "lsobr" ? result.strategyEngine?.orderBlock ?? null : null} tradeLevels={vortexChartLevels} /></section>
