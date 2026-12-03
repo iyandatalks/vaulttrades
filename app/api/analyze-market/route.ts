@@ -76,17 +76,10 @@ async function getOandaCandles(symbol: string, timeframe: string, count: number)
   });
 }
 
-async function getVortexFeed(symbol: string, timeframe: Timeframe, oandaConfigured: boolean) {
-  if (oandaConfigured) {
-    const oandaCandles = await getOandaCandles(symbol, timeframe, 5000).catch(() => null);
-    if (oandaCandles?.length) return { candles: oandaCandles, source: `OANDA v20 (${getOandaPriceComponent()})`, error: null as string | null };
-  }
-  try {
-    const fallback = await getTwelveDataTimeSeries({ symbol, timeframe, outputsize: 5000, normalizeToUtc: true });
-    return { candles: fallback.candles, source: "Twelve Data", error: null as string | null };
-  } catch (error) {
-    return { candles: [], source: "Unavailable", error: error instanceof Error ? error.message : `Unable to retrieve ${timeframe} candles.` };
-  }
+async function getVortexFeed(_symbol: string, timeframe: Timeframe, _oandaConfigured: boolean) {
+  // Vortex market candles/signals are delivered by the authenticated TradingView webhook.
+  // Never fall back to Twelve Data or another candle provider for this strategy.
+  return { candles: [], source: "TradingView webhook", error: `No stored TradingView ${timeframe} snapshot is available.` as string | null };
 }
 
 function completedEma20Candles(candles: MarketDataCandle[], timeframe: string) {
