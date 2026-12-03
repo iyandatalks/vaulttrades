@@ -78,10 +78,14 @@ async function getOandaCandles(symbol: string, timeframe: string, count: number)
 async function getVortexFeed(symbol: string, timeframe: Timeframe, oandaConfigured: boolean) {
   if (oandaConfigured) {
     const oandaCandles = await getOandaCandles(symbol, timeframe, 5000).catch(() => null);
-    if (oandaCandles?.length) return { candles: oandaCandles, source: `OANDA v20 (${getOandaPriceComponent()})` };
+    if (oandaCandles?.length) return { candles: oandaCandles, source: `OANDA v20 (${getOandaPriceComponent()})`, error: null as string | null };
   }
-  const fallback = await getTwelveDataTimeSeries({ symbol, timeframe, outputsize: 5000, normalizeToUtc: true });
-  return { candles: fallback.candles, source: "Twelve Data" };
+  try {
+    const fallback = await getTwelveDataTimeSeries({ symbol, timeframe, outputsize: 5000, normalizeToUtc: true });
+    return { candles: fallback.candles, source: "Twelve Data", error: null as string | null };
+  } catch (error) {
+    return { candles: [], source: "Unavailable", error: error instanceof Error ? error.message : `Unable to retrieve ${timeframe} candles.` };
+  }
 }
 
 function completedEma20Candles(candles: MarketDataCandle[], timeframe: string) {
@@ -367,8 +371,6 @@ export async function POST(request: Request) {
     const toVortexCandles = (candles: MarketDataCandle[], tf: Timeframe) => completedEma20Candles(candles, tf).map(c => ({
       time: Date.parse(c.datetime), open: c.open, high: c.high, low: c.low, close: c.close, volume: c.volume ?? undefined,
     }));
-    // Lot sizing is execution/account configuration, not a Vortex market-analysis input.
-    const vortexLotSize = 0.05;
     const vortexTickSize = /XAU|XAG/.test(symbol.replace(/[^A-Z]/g, "")) ? 0.01 : /JPY/.test(symbol.replace(/[^A-Z]/g, "")) ? 0.001 : marketType === "FOREX" ? 0.00001 : 0.01;
     const vortexSelectedFeeds: Record<string, { candles: MarketDataCandle[]; source?: string }> = {
       "5m": vortexM5Feed ?? { candles: [] },
@@ -390,7 +392,6 @@ export async function POST(request: Request) {
         silverCandles: silver,
         timeframe: tf,
         confirmationTimeframe: "5m",
-        lotSize: vortexLotSize,
         tickSize: vortexTickSize,
       });
     const vortexEngines: Record<string, ReturnType<typeof evaluateVortex>> | null = strategyId === "vortex" ? {
@@ -403,6 +404,10 @@ export async function POST(request: Request) {
     const vortexEngine = strategyId === "vortex"
       ? (vortexEngines?.[timeframe] ?? evaluateVortexStream(timeframe as VortexTimeframe, market.candles, toVortexCandles(vortexSilverSelectedFeed?.candles ?? [], timeframe)))
       : null;
+    const vortexFeedDiagnostics = strategyId === "vortex" ? [
+      ["1m", vortexM1Feed], ["5m", vortexM5Feed], ["15m", vortexM15Feed],
+      ["30m", vortexM30Feed], ["1H", vortexH1Feed], ["4H", vortexH4Feed],
+    ].filter(([, feed]) => feed && feed.error).map(([tf, feed]) => ({ timeframe: tf, error: feed!.error })) : [];
     const vortexStructureByTimeframe: Record<string, VortexStructureDetection> | null = strategyId === "vortex" ? {
       "1m": detectVortexInstitutionalStructure(toVortexCandles(vortexM1Feed?.candles ?? [], "1m"), "1m"),
       "5m": detectVortexInstitutionalStructure(toVortexCandles(vortexM5Feed?.candles ?? [], "5m"), "5m"),
@@ -789,6 +794,7 @@ Return JSON only.`;
         currentPriceTimestamp: market.currentPriceTimestamp,
         lastCompletedCandle: completedEma20Candles(market.candles, timeframe).at(-1)?.datetime ?? null,
         fetchedAt: market.fetchedAt,
+        supplementalFeedErrors: vortexFeedDiagnostics,
       } : undefined,
       market: { type: marketType, asset: market.symbol, timeframe, currentPrice: liveCurrentPrice, directionalBias: ai.directionalBias, session: ai.session },
       strategy: { id: strategyId, name: profileStrategy.name, category: profileStrategy.category },
