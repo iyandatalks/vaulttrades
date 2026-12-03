@@ -491,7 +491,7 @@ export default function AnalyzerPage() {
           return [
             { label: `${tf.toUpperCase()} ENTRY`, price: trade.entry, kind: "ENTRY" as const },
             { label: `${tf.toUpperCase()} SL`, price: trade.stopLoss, kind: "SL" as const },
-            { label: `${tf.toUpperCase()} TP1 CLOSE${hits[0] || trade.status === "TP_HIT" ? " HIT" : ""}`, price: trade.tp1, kind: "TP" as const },
+            { label: `${tf.toUpperCase()} TP1 CLOSE${hits[0] ? " HIT" : ""}`, price: trade.tp1, kind: "TP" as const },
             { label: `${tf.toUpperCase()} TP2 FIB REF`, price: trade.tp2, kind: "TP" as const },
             { label: `${tf.toUpperCase()} TP3 FIB REF`, price: trade.tp3, kind: "TP" as const },
             { label: `${tf.toUpperCase()} TP4 1.50%`, price: trade.entry * (direction === "BUY" ? 1.015 : 0.985), kind: "TP" as const },
@@ -737,7 +737,8 @@ export default function AnalyzerPage() {
             const direction = trade?.direction ?? closedTrade?.direction;
             const mtfEntry = trade?.entry ?? closedTrade?.entry;
             const mtfRecord = trade ?? (closedTrade?.status === "TP_HIT" ? closedTrade : null);
-            const mtfTargets = mtfRecord && direction ? [
+            const mtfTp1Hit = !!(mtfRecord?.targetHits?.[0] || closedTrade?.status === "TP_HIT");
+            const mtfTargets = mtfRecord && direction && mtfTp1Hit ? [
               { label: "TP1 · 38.2% FIB", value: mtfRecord.tp1 },
               { label: "TP2 · 0.0% FIB", value: mtfRecord.tp2 },
               { label: "TP3 · -23.6% FIB", value: mtfRecord.tp3 },
