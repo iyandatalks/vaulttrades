@@ -668,6 +668,15 @@ export default function AnalyzerPage() {
           const stop = strategy === "vortex" ? (open?.stopLoss ?? closed?.stopLoss ?? scannerStop) : scannerStop;
           const fibLevel = strategy === "vortex" ? (open?.fibLevel ?? closed?.fibLevel ?? v?.fibLevel ?? null) : null;
           const target = strategy === "vortex" ? (open?.tp1 ?? closed?.tp1 ?? v?.tp1) : scannerTp1;
+          // Display-only Vortex target labels and values. TP1-TP3 are supplied by the
+          // existing Fib engine; TP4/TP5 mirror the Pine display percentages from entry.
+          const vortexTpLevels = strategy === "vortex" && entry != null && direction ? [
+            { label: "TP1 · 38.2% FIB", value: open?.tp1 ?? closed?.tp1 ?? v?.tp1 },
+            { label: "TP2 · 0.0% FIB", value: open?.tp2 ?? closed?.tp2 ?? v?.tp2 },
+            { label: "TP3 · -23.6% FIB", value: open?.tp3 ?? closed?.tp3 ?? v?.tp3 },
+            { label: "TP4 · 1.50%", value: entry * (direction === "BUY" ? 1.015 : 0.985) },
+            { label: "TP5 · 1.81% FINAL", value: entry * (direction === "BUY" ? 1.0181 : 0.9819) },
+          ] : [];
           const current = Number(result.market?.currentPrice);
           const hasCurrent = Number.isFinite(current);
           const move = hasCurrent && entry != null && direction ? (direction === "BUY" ? current - entry : entry - current) : null;
@@ -700,8 +709,11 @@ export default function AnalyzerPage() {
               <div style={{ display: "grid", gridTemplateColumns: "repeat(3,minmax(0,1fr))", gap: 8, marginTop: 10 }}>
                 <PriceLevel label={strategy === "vortex" && !active && !closed ? `ENTRY · ${typeof fibLevel === "number" ? fibLevel : 68.1}% FIB` : "ENTRY"} value={entry} kind="entry" symbol={symbol} />
                 <PriceLevel label="STOP LOSS" value={stop} kind="sl" symbol={symbol} />
-                <PriceLevel label={strategy === "vortex" ? active ? "TAKE PROFIT · TP1 (FULL CLOSE)" : closed ? "CLOSED AT · TP1" : "TP1 TARGET" : "TAKE PROFIT · TP3"} value={target!} kind="tp" symbol={symbol} />
+                <PriceLevel label={strategy === "vortex" ? "TP1 · 38.2% FIB" : "TAKE PROFIT · TP3"} value={target!} kind="tp" symbol={symbol} />
               </div>
+              {strategy === "vortex" && <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(145px,1fr))", gap: 8, marginTop: 10 }}>
+                {vortexTpLevels.map((level) => <PriceLevel key={level.label} label={level.label} value={level.value} kind="tp" symbol={symbol} />)}
+              </div>}
               <div className="muted" style={{ marginTop: 10, fontSize: 12 }}>Signal date: {entryTime ? new Date(entryTime).toLocaleDateString() : "—"} · Entry time: {entryTime ? new Date(entryTime).toLocaleString() : "—"}</div>
               {active && <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(125px,1fr))", gap: 8, marginTop: 10 }}>
                 <div className="condition-box"><strong>CURRENT PRICE</strong><div style={{ marginTop: 5 }}>{hasCurrent ? fmt(current, symbol) : "Unavailable"}</div></div>
@@ -725,14 +737,22 @@ export default function AnalyzerPage() {
             const nextTarget = trade?.tp1 ?? null;
             const status = trade ? "TRADE ACTIVE" : closedTrade ? (closedTrade.status === "TP_HIT" ? "TAKE PROFIT HIT" : "STOP LOSS HIT") : engine?.state ?? "WAITING";
             const direction = trade?.direction ?? closedTrade?.direction;
+            const mtfEntry = trade?.entry ?? closedTrade?.entry;
+            const mtfTargets = trade && direction ? [
+              { label: "TP1 · 38.2% FIB", value: trade.tp1 },
+              { label: "TP2 · 0.0% FIB", value: trade.tp2 },
+              { label: "TP3 · -23.6% FIB", value: trade.tp3 },
+              { label: "TP4 · 1.50%", value: mtfEntry! * (direction === "BUY" ? 1.015 : 0.985) },
+              { label: "TP5 · 1.81% FINAL", value: mtfEntry! * (direction === "BUY" ? 1.0181 : 0.9819) },
+            ] : [];
             return <div className="condition-box" key={tf}>
               <strong>{tf.toUpperCase()} · {status}</strong>
               {trade && <div style={{ marginTop: 8 }}>
                 <div style={{ color: trade.direction === "BUY" ? "#35c98a" : "#f06b72", fontWeight: 800 }}>{trade.direction} · TRADE ACTIVE</div>
-                <div style={{ display: "grid", gridTemplateColumns: "repeat(3,minmax(0,1fr))", gap: 6, marginTop: 8 }}>
+                <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(125px,1fr))", gap: 6, marginTop: 8 }}>
                   <PriceLevel label="ENTRY" value={trade.entry} kind="entry" symbol={symbol} />
                   <PriceLevel label="STOP LOSS" value={trade.stopLoss} kind="sl" symbol={symbol} />
-                  <PriceLevel label="TAKE PROFIT · TP1 (FULL CLOSE)" value={nextTarget} kind="tp" symbol={symbol} />
+                  {mtfTargets.map((level) => <PriceLevel key={level.label} label={level.label} value={level.value} kind="tp" symbol={symbol} />)}
                 </div>
               </div>}
               {!trade && closedTrade && <div style={{ marginTop: 8, fontSize: 12 }}>
