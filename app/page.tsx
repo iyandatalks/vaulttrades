@@ -42,7 +42,7 @@ export default function HomePage() {
             <p>Purchase lifetime Master Reseller Rights, build your own branded digital-products business and promote the VaultTrades portfolio. Your plan determines your product access and commission eligibility.</p>
             <div className="vt-sales-actions">
               <Link className="vt-sales-btn gold" href="/plans">Compare membership plans <b>↘</b></Link>
-              <Link className="vt-sales-btn outline" href="/opportunity">Understand the opportunity <b>→</b></Link>
+              <Link className="vt-sales-btn outline" href="/contact-partner?next=%2Fopportunity">Understand the opportunity <b>→</b></Link>
               <a className="vt-sales-btn outline" href="/contact-partner">Contact an authorised partner <b>↗</b></a>
             </div>
             <div className="vt-sales-hero-note">FOCUS · DISCIPLINE · CONSISTENCY</div>
