@@ -2,6 +2,7 @@
 
 import Image from "next/image";
 import FiveStepBusinessBlueprint from "./FiveStepBusinessBlueprint";
+import RevenueTrackerCentre from "./RevenueTrackerCentre";
 import { useEffect, useMemo, useState } from "react";
 import type { FormEvent } from "react";
 
@@ -38,7 +39,8 @@ const defaultTopics: PartnerTopic[] = [
   { id: "support-broker", sectionId: "broker-account", number: "10.2", label: "How to open a broker account", group: "LEARNING & SUPPORT", subtopic: true },
   { id: "support-tradingview", sectionId: "tradingview-guide", number: "10.3", label: "How to use TradingView", group: "LEARNING & SUPPORT", subtopic: true },
   { id: "support-metatrader", sectionId: "metatrader-guide", number: "10.4", label: "Download and use MetaTrader", group: "LEARNING & SUPPORT", subtopic: true },
-  { id: "five-steps", sectionId: "five-step-business-guide", number: "11", label: "The Five Steps to Building Your Digital Business", group: "MARKETING & ADVERTISING", subtopic: false }
+  { id: "five-steps", sectionId: "five-step-business-guide", number: "11", label: "The Five Steps to Building Your Digital Business", group: "MARKETING & ADVERTISING", subtopic: false },
+  { id: "revenue-tracker", sectionId: "revenue-tracker", number: "12", label: "Revenue Tracking & Projections", group: "MARKETING & ADVERTISING", subtopic: false }
 ];
 const partnerRenderIds: Record<string, string> = Object.fromEntries(defaultTopics.map(topic => [topic.sectionId, topic.id]));
 const partnerSequence: Record<string, string> = Object.fromEntries(defaultTopics.map(topic => [topic.sectionId, topic.number]));
@@ -286,6 +288,8 @@ export default function PartnerPortalClient({ memberName, memberEmail, referralC
     switch (activeTopic) {
       case "five-steps":
         return <FiveStepBusinessBlueprint />;
+      case "revenue-tracker":
+        return <RevenueTrackerCentre mode="partner" />;
       case "onboarding":
         return <div className="pt-card">
           <div className="pt-ambassador-layout">
