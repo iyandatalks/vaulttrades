@@ -73,7 +73,7 @@ export default async function OpportunityPage() {
           <div className="vto-kicker">WELCOME TO THE VAULTTRADES OPPORTUNITY</div>
           <div className="vto-brand">VAULT<span>TRADES</span></div>
           <h1>A process you can follow.<br /><em>A business you can build.</em></h1>
-          <p className="vto-hero-lead">Explore the VaultTrades Master Reseller Rights opportunity: build your own branded digital-products business, introduce customers to the wider VaultTrades portfolio and access trading tools and learning resources as supporting products.</p>
+          <p className="vto-hero-lead">Purchase lifetime Master Reseller Rights and promote the VaultTrades digital-products opportunity as your own branded business. Your plan determines the level of product access and Master Reseller commission eligibility.</p>
           <div className="vto-hero-actions">
             <a className="vto-button vto-button-gold" href="#the-opportunity">EXPLORE THE OPPORTUNITY</a>
             <Link className="vto-button vto-button-outline" href="/plans">SEE HOW TO JOIN</Link>
@@ -122,31 +122,18 @@ export default async function OpportunityPage() {
         <p className="vto-lead">The primary business opportunity is Master Reseller Rights: an approved reseller presence and the ability to introduce customers to the VaultTrades digital-products portfolio. Trading, membership tools and external partnerships support the wider ecosystem, each with its own access and terms.</p>
         <div className="vto-pillars">
           <article className="vto-pillar"><div className="vto-number">01</div><h3>MASTER RESELLER RIGHTS</h3><p>Build a branded digital-products business with assigned reseller permissions, customer relationships and access to the VaultTrades partner ecosystem, subject to your package terms.</p></article>
-          <article className="vto-pillar"><div className="vto-number">02</div><h3>DIGITAL PRODUCT PORTFOLIO</h3><p>Introduce customers to eligible VaultTrades products, including Analyzer, trading tools, automation products and learning resources. Each product has its own access terms.</p></article>
+          <article className="vto-pillar"><div className="vto-number">02</div><h3>DIGITAL PRODUCT PORTFOLIO</h3><p>Introduce customers to the VaultTrades digital-products portfolio. Individual product identities and detailed access instructions are provided to members after purchase.</p></article>
           <article className="vto-pillar"><div className="vto-number">03</div><h3>TRADING TOOLS & RESOURCES</h3><p>Trading technology, analysis tools, risk resources and education support the wider digital-products portfolio. They complement the reseller business rather than define it.</p></article>
           <article className="vto-pillar"><div className="vto-number">04</div><h3>MENTORSHIP & AFFILIATE PARTNERSHIPS</h3><p>Explore separate authorised mentorship and external affiliate programmes, each governed by its own eligibility, referral and commission terms.</p></article>
         </div>
       </section>
-
-      <section className="vto-automation-range vto-container" id="trading-automation">
-        <div className="vto-kicker">THE VAULTTRADES TRADING AUTOMATION RANGE</div>
-        <h2>Trading technology built around <span>a defined process.</span></h2>
-        <p className="vto-automation-intro">VaultTrades develops trading tools and automated execution products to support a structured approach to the markets. Each automation product is part of the trading side of the VaultTrades business. Automation does not remove market risk or guarantee trading results.</p>
-        <div className="vto-automation-grid">
-          <article className="vto-automation-card"><span>01 · AUTOMATION</span><h3>VaultTrades Nexus – Automation</h3><p>Our core automated trading product for traders who want to apply a defined trading process.</p></article>
-          <article className="vto-automation-card"><span>02 · AUTOMATION</span><h3>VaultTrades Nexus Plus – Automation</h3><p>An expanded automated trading product within the VaultTrades trading ecosystem.</p></article>
-          <article className="vto-automation-card"><span>03 · AUTOMATION</span><h3>VaultTrades Vortex – Automation</h3><p>Our advanced automation product within the wider VaultTrades trading and development pathway.</p></article>
-        </div>
-        <p className="vto-automation-note">The automation products are trading tools, not standalone income opportunities. Trading involves risk, and losses are possible. Product access, setup, licensing and operating requirements are explained before purchase.</p>
-      </section>
-
 
       <section className="vto-dark-band">
         <div className="vto-container vto-split">
           <div>
             <div className="vto-kicker">A PROCESS YOU CAN FOLLOW</div>
             <h2>Less guesswork.<br /><span>More deliberate decisions.</span></h2>
-            <p>The aim is not to be active every day. It is to develop a repeatable routine, understand risk before acting and recognise when the best decision is to wait. Automation is a way to execute defined rules—not a promise of daily returns.</p>
+            <p>The aim is not to be active every day. It is to develop a repeatable routine, understand risk before acting and recognise when the best decision is to wait. Digital products and tools are designed to support users; they do not guarantee trading results or business income.</p>
           </div>
           <div className="vto-workflow">
             {stages.map(([number, title, description]) => (
@@ -208,7 +195,7 @@ export default async function OpportunityPage() {
         <div className="vto-business-copy">
           <div className="vto-kicker">A BUSINESS YOU CAN BUILD</div>
           <h2>Learn to attract.<br /><span>Connect. Grow with purpose.</span></h2>
-          <p>Develop your reseller business, understand your assigned rights and learn how to introduce customers to the VaultTrades digital-products portfolio. Trading tools and resources are supporting products within the ecosystem.</p>
+          <p>Develop your reseller business, understand your assigned rights and learn how to introduce customers to the VaultTrades digital-products portfolio. Digital products and resources support the wider business opportunity. Individual product names and technical details are available after membership access.</p>
           <p>As members progress, eligible plans may provide access to a wider set of tools, products and network-building opportunities. The specific access and terms are presented with each membership option.</p>
         </div>
         <div className="vto-business-list">

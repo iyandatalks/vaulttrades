@@ -6,9 +6,9 @@ import MembershipCheckoutClient from "./MembershipCheckoutClient";
 import "./checkout.css";
 
 const plans = {
-  nexus: { name: "Nexus", productName: "Nexus membership package", totalPrice: 120, price: 120, description: "The essential VaultTrades reseller membership and learning pathway." },
-  nexus_plus: { name: "Nexus Plus", productName: "Nexus Plus membership package", totalPrice: 220, price: 220, description: "The expanded VaultTrades membership with additional product and development resources." },
-  vortex: { name: "Vortex", productName: "VaultTrades Vortex membership package", totalPrice: 520, price: 520, description: "The complete VaultTrades membership package with advanced business and development resources." },
+  nexus: { name: "Nexus", productName: "Nexus Master Reseller membership", totalPrice: 120, price: 120, description: "Lifetime Master Reseller Rights with entry-level access to the VaultTrades digital-products business." },
+  nexus_plus: { name: "Nexus Plus", productName: "Nexus Plus Master Reseller membership", totalPrice: 220, price: 220, description: "Lifetime Master Reseller Rights with expanded digital-product access and additional tools." },
+  vortex: { name: "Vortex", productName: "Vortex Master Reseller membership", totalPrice: 520, price: 520, description: "Lifetime Master Reseller Rights with full available digital-product access and additional tools." },
 } as const;
 
 export default async function MembershipCheckoutPage({

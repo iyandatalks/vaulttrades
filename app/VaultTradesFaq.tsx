@@ -2,52 +2,48 @@
 
 const questions = [
   {
-    question: "What is VaultTrades?",
-    answer: "VaultTrades is a business and digital-tools ecosystem built around three connected groups: traders who use our tools, partners who pursue Master Reseller Rights, and members who want to learn and participate in the wider community. VaultTrades provides trading analysis and development tools alongside a structured digital-product reselling opportunity. It is not a broker or an exchange.",
+    question: "What am I purchasing when I join as a Master Reseller?",
+    answer: "You are purchasing lifetime Master Reseller Rights to promote the VaultTrades opportunity as your own branded digital-products business. VaultTrades provides the digital-product portfolio, platform infrastructure, onboarding, learning resources and partner support. The rights remain valid while VaultTrades continues to operate and are subject to the programme terms.",
   },
   {
-    question: "Is VaultTrades only a trading community?",
-    answer: "No. The community includes traders, users of VaultTrades products and partners building a digital reselling business. Some members focus on trading tools, some focus on the Master Reseller opportunity, and others choose to participate in both. You do not have to follow every pathway.",
+    question: "Can I promote all three membership plans?",
+    answer: "Yes. You may market Nexus, Nexus Plus and Vortex regardless of which plan you hold. Your own active plan determines the maximum Master Reseller commission you are eligible to receive on a qualifying sale. A purchase above your own plan level is completed through the official VaultTrades checkout and attributed to you.",
   },
   {
-    question: "What are Master Reseller Rights?",
-    answer: "Master Reseller Rights refer to the approved opportunity to market and resell eligible VaultTrades digital products under the applicable partner terms. The selected plan, product eligibility, onboarding requirements, commission rules and payment conditions determine what a partner may offer. The rights do not mean that every VaultTrades service or third-party product is automatically included.",
+    question: "How does my Master Reseller commission work?",
+    answer: "The commission is 100% of the amount eligible under your own active plan, not automatically 100% of a higher-priced plan. The maximum qualifying commission is $120 for a Nexus partner, $220 for a Nexus Plus partner and $520 for a Vortex partner. Commission is paid only after a qualifying sale and its attribution have been verified. Full rules are provided in the partner Knowledge Base.",
   },
   {
-    question: "Do I have to be a trader to become a Master Reseller?",
-    answer: "No. The reselling pathway is a business opportunity in its own right. A partner can focus on learning the products, helping suitable customers understand them and building a customer network without personally trading. Trading is optional and involves separate skills and risks.",
+    question: "Can I sell individual digital products without enrolling the customer as a Master Reseller?",
+    answer: "Yes. Customers who want to use an eligible individual digital product but do not want to join the Master Reseller programme may purchase the relevant product separately. The partner may earn the applicable product-sale or referral commission under the product's terms.",
   },
   {
-    question: "Can I use VaultTrades tools without becoming a reseller?",
-    answer: "Yes. People interested in trading tools can explore the relevant products and access options without taking part in the Master Reseller opportunity. Product availability, subscription requirements and included features depend on the product or plan selected.",
+    question: "What are the four potential income streams?",
+    answer: "The four streams are: Master Reseller income from qualifying membership sales; digital-product income from eligible individual product sales; referral income from qualifying referred purchases under the referral programme; and affiliation income from authorised affiliate partnerships. Each stream has its own eligibility, commission and payment terms. None is guaranteed.",
   },
   {
-    question: "What are the main VaultTrades trading tools?",
-    answer: "The trading toolset includes the Analyzer for market analysis and trade planning, the Risk Manager for planning exposure and position risk, and the Trading Journal for recording and reviewing trading decisions. The Wealth Builder learning module supports members who want to understand capital development and longer-term scaling. Access to each tool or module depends on the applicable plan or product entitlement.",
+    question: "What is included in each plan?",
+    answer: "All three plans include Master Reseller Rights, access to the core digital product with plan-based feature eligibility, partner onboarding, learning and support resources, and the business-building guidance in the partner Knowledge Base. Nexus includes the entry level of product access; Nexus Plus expands product access and includes the Trading Journal; Vortex includes full available product access, the Trading Journal and additional risk-management tools. Compare the plan details before selecting.",
   },
   {
-    question: "How do the Analyzer, Risk Manager and Journal work together?",
-    answer: "The Analyzer helps a trader assess market conditions and identify whether a strategy setup is present. The Risk Manager helps plan the risk and position size before execution. The Journal records the trade and its outcome so the trader can review decisions, discipline and performance. These tools support a process; they do not make trading risk-free or guarantee a result.",
+    question: "Are the Master Reseller Rights permanent?",
+    answer: "The Master Reseller Rights are lifetime rights and do not renew annually. They remain valid while VaultTrades continues to operate and are subject to the programme terms. Your partner website can use an available VaultTrades web address or, subject to setup review, your own domain. The website and domain are separate services that renew annually.",
   },
   {
-    question: "Does the trading approach require me to trade every day?",
-    answer: "No. The approach is based on selectivity and following a defined strategy, not forcing trades for the sake of activity. A trader may focus on one planned trade in a day when the Analyzer and strategy identify a valid setup. If the required conditions are not present, waiting or taking no trade can be the correct decision.",
+    question: "What is the total cost to get started?",
+    answer: "The membership prices are Nexus $120, Nexus Plus $220 and Vortex $520, each paid once. Separate annual services are Domain Setup at $30 and Website Setup at $39. The first-year totals are therefore $189, $289 and $589 respectively. Any optional additional service or subscription, if selected, is separate and should be reviewed before purchase.",
   },
   {
-    question: "How can reselling and trading fit together?",
-    answer: "Some members may choose to build a customer network and earn qualifying reseller payments, then set aside part of the capital they have accumulated for their own trading journey. They can use the Analyzer, apply their strategy, manage risk and journal their decisions. This is an optional way to combine two separate activities, not a required path or a promise of trading capital or profit.",
+    question: "Do I need to be a trader to become a Master Reseller?",
+    answer: "No. You can focus on building and promoting your digital-products business without personally trading. Trading is optional and carries financial risk. The products and resources are tools; they do not guarantee trading results or business income.",
   },
   {
-    question: "Does VaultTrades offer multiple streams of income?",
-    answer: "The ecosystem provides different activities that a member may choose to explore, including eligible digital-product reselling, approved affiliate opportunities and personal trading. Each has its own requirements, terms and risks. Sales are not guaranteed, commissions depend on qualifying activity, and trading can result in losses. No income level or financial outcome is promised.",
+    question: "What happens after I purchase?",
+    answer: "After your membership payment is verified, follow the profile instructions to complete the separate website and domain setup services. Once your partner access is activated, start with Partner Welcome and Orientation, complete the five Partner Onboarding steps, submit the payment links allowed by your plan, and use the Knowledge Base for product guidance, marketing resources, commission information and support.",
   },
   {
-    question: "Are trading profits, reseller commissions or wealth-building results guaranteed?",
-    answer: "No. Trading involves the risk of loss, and no strategy or tool guarantees profitable trades. Reseller commissions depend on eligible sales, attribution, verification and the applicable partner terms. Wealth-building is a learning and development process, not a guaranteed return or a promise of a particular financial outcome.",
-  },
-  {
-    question: "How do I know which plan or pathway is right for me?",
-    answer: "Start by deciding what you want to do: use trading tools, pursue the Master Reseller opportunity, or explore both. Review the current plan descriptions and product access details before purchasing. If anything is unclear, contact VaultTrades or your approved partner and ask for the applicable inclusions, costs and terms in writing.",
+    question: "Is income guaranteed?",
+    answer: "No. Master Reseller, digital-product, referral and affiliate income depend on actual qualifying activity, customer purchases, attribution, verification and the applicable programme terms. VaultTrades does not guarantee sales, commissions, daily income or a particular financial outcome.",
   },
 ];
 
@@ -57,7 +53,7 @@ export default function VaultTradesFaq() {
       <div className="vt-ecosystem-faq-inner">
         <div className="vt-ecosystem-faq-kicker">UNDERSTAND THE ECOSYSTEM</div>
         <h2 id="vt-ecosystem-faq-title">Frequently asked questions.</h2>
-        <p className="vt-ecosystem-faq-intro">Clear answers about trading tools, Master Reseller Rights and the different ways to participate in VaultTrades.</p>
+        <p className="vt-ecosystem-faq-intro">Clear answers about the Master Reseller Rights opportunity, plans, costs and the four potential income streams.</p>
         <div className="vt-ecosystem-faq-list">
           {questions.map((item) => (
             <details key={item.question}>
