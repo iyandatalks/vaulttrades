@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import FiveStepBusinessBlueprint from "./FiveStepBusinessBlueprint";
 import { useEffect, useMemo, useState } from "react";
 import type { FormEvent } from "react";
 
@@ -36,7 +37,8 @@ const defaultTopics: PartnerTopic[] = [
   { id: "support-analyzer", sectionId: "analyzer-guide", number: "10.1", label: "How to use the Analyzer", group: "LEARNING & SUPPORT", subtopic: true },
   { id: "support-broker", sectionId: "broker-account", number: "10.2", label: "How to open a broker account", group: "LEARNING & SUPPORT", subtopic: true },
   { id: "support-tradingview", sectionId: "tradingview-guide", number: "10.3", label: "How to use TradingView", group: "LEARNING & SUPPORT", subtopic: true },
-  { id: "support-metatrader", sectionId: "metatrader-guide", number: "10.4", label: "Download and use MetaTrader", group: "LEARNING & SUPPORT", subtopic: true }
+  { id: "support-metatrader", sectionId: "metatrader-guide", number: "10.4", label: "Download and use MetaTrader", group: "LEARNING & SUPPORT", subtopic: true },
+  { id: "five-steps", sectionId: "five-step-business-guide", number: "11", label: "The Five Steps to Building Your Digital Business", group: "MARKETING & ADVERTISING", subtopic: false }
 ];
 const partnerRenderIds: Record<string, string> = Object.fromEntries(defaultTopics.map(topic => [topic.sectionId, topic.id]));
 const partnerSequence: Record<string, string> = Object.fromEntries(defaultTopics.map(topic => [topic.sectionId, topic.number]));
@@ -105,6 +107,7 @@ export default function PartnerPortalClient({ memberName, memberEmail, referralC
           content: typeof section.content === "string" ? section.content : "",
           isCustom: section.isCustom === true,
         }));
+        mapped.push({ id: "five-steps", sectionId: "five-step-business-guide", number: "11", label: "The Five Steps to Building Your Digital Business", group: "MARKETING & ADVERTISING", subtopic: false });
         setTopics(mapped);
         setKnowledgeResources(Array.isArray(data.resources) ? data.resources : []);
         setActiveTopic(current => mapped.some(topic => topic.id === current) ? current : (mapped[0]?.id ?? current));
@@ -281,6 +284,8 @@ export default function PartnerPortalClient({ memberName, memberEmail, referralC
 
   function renderTopic() {
     switch (activeTopic) {
+      case "five-steps":
+        return <FiveStepBusinessBlueprint />;
       case "onboarding":
         return <div className="pt-card">
           <div className="pt-ambassador-layout">
