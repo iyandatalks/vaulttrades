@@ -47,9 +47,13 @@ export async function GET() {
         product_code: p.raw_event?.plan_code ?? null, amount: Number(p.amount ?? 0), currency: p.currency || "USD",
         transaction_at: p.verified_at ?? p.created_at, traffic_source: "direct", status: "verified", is_demo: false,
         payment_reference: p.provider_capture_id ?? p.provider_order_id ?? null, admin_notes: "Imported from verified payment-provider transaction.", created_at: p.verified_at ?? p.created_at }));
-    const existing = new Set(merged.map((r: any) => String(r.payment_reference ?? "")));
-    merged = [...merged, ...legacy.filter((r: any) => !existing.has(String(r.payment_reference ?? ""))),
-      ...provider.filter((r: any) => !existing.has(String(r.payment_reference ?? "")))];
+    // Only deduplicate on a real, non-empty payment reference. Empty references
+    // are not identifiers and must not cause unrelated transactions to disappear.
+    const existing = new Set(merged.map((r: any) => String(r.payment_reference ?? "")).filter(Boolean));
+    const uniqueLegacy = legacy.filter((r: any) => !r.payment_reference || !existing.has(String(r.payment_reference)));
+    for (const row of uniqueLegacy) if (row.payment_reference) existing.add(String(row.payment_reference));
+    const uniqueProvider = provider.filter((r: any) => !r.payment_reference || !existing.has(String(r.payment_reference)));
+    merged = [...merged, ...uniqueLegacy, ...uniqueProvider];
     merged.sort((a: any,b: any) => new Date(b.transaction_at).getTime() - new Date(a.transaction_at).getTime());
   }
   let settings = null;
