@@ -27,7 +27,7 @@ const questions = [
   },
   {
     question: "Are the Master Reseller Rights permanent?",
-    answer: "The Master Reseller Rights are lifetime rights and do not renew annually. They remain valid while VaultTrades continues to operate and are subject to the programme terms. Your partner website and domain are separate services that renew annually.",
+    answer: "The Master Reseller Rights are lifetime rights and do not renew annually. They remain valid while VaultTrades continues to operate and are subject to the programme terms. Your partner website can use an available VaultTrades web address or, subject to setup review, your own domain. The website and domain are separate services that renew annually.",
   },
   {
     question: "What is the total cost to get started?",
