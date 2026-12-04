@@ -20,11 +20,11 @@ const featureProtectedPaths: Record<string, string> = {
   "/strategies": "analyzer",
 };
 const publicPagePaths = [
-  "/", "/products", "/plans", "/contact-partner", "/reseller-return", "/privacy-policy", "/community", "/womens-provincial-founders", "/membership/checkout",
+  "/", "/products", "/plans", "/opportunity", "/contact-partner", "/reseller-return", "/privacy-policy", "/community", "/womens-provincial-founders", "/membership/checkout",
 ];
 const authenticatedPaths = ["/profile", "/dashboard"];
 const adminOnlyPaths = ["/membership", "/partners", "/how-it-works", "/admin/partner-websites"];
-const partnerEntryPaths = ["/start", "/opportunity", "/subscription"];
+const partnerEntryPaths = ["/start", "/subscription"];
 
 const isPath = (pathname: string, path: string) =>
   pathname === path || pathname.startsWith(`${path}/`);
@@ -57,6 +57,16 @@ export async function middleware(request: NextRequest) {
     if (pathname === "/subscription") destination.search = request.nextUrl.search;
     else destination.search = "?promo=1";
     return NextResponse.redirect(destination, 308);
+  }
+
+  // The opportunity and membership checkout are fulfilled through an authorised partner website.
+  // Main-domain visitors are sent to the partner directory with their intended destination preserved.
+  if (!isPartnerDomain && (pathname === "/opportunity" || pathname === "/membership/checkout")) {
+    const destination = request.nextUrl.clone();
+    destination.pathname = "/contact-partner";
+    destination.search = "";
+    destination.searchParams.set("next", pathname + request.nextUrl.search);
+    return NextResponse.redirect(destination, 307);
   }
 
   if (pathname === "/api/ai-scanner") {
