@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import type { FormEvent } from "react";
 
 type Transaction = {
   id: string; customer_name: string; customer_email: string | null; product_name: string; product_code: string | null;
@@ -71,7 +72,7 @@ export default function RevenueTrackerCentre({ mode }: Props) {
   const sourcesSummary = useMemo(()=>sources.map(key=>({key,count:actualRows.filter(r=>r.traffic_source===key).length})).sort((a,b)=>b.count-a.count),[actualRows]);
   const months = useMemo(()=>{
     const list:{label:string;actual:number;demo:number}[]=[];
-    for(let i=11;i>=0;i--){const d=new Date();d.setDate(1);d.setMonth(d.getMonth()-i);const key=d.toISOString().slice(0,7);const bucket=(r:Transaction[])=>r.filter(x=>x.transaction_at.slice(0,7)===key && x.currency===projectionCurrency).reduce((s,x)=>s+Number(x.amount),0);list.push({label:d.toLocaleDateString("en",{month:"short",year:"2-digit"}),actual:bucket(actualRows),demo:bucket(demoRows)});}
+    for(let i=0;i<23;i++){const d=new Date(Date.UTC(2025,0+i,1));const key=d.toISOString().slice(0,7);const bucket=(r:Transaction[])=>r.filter(x=>x.transaction_at.slice(0,7)===key && x.currency===projectionCurrency).reduce((s,x)=>s+Number(x.amount),0);list.push({label:d.toLocaleDateString("en",{month:"short",year:"2-digit",timeZone:"UTC"}),actual:bucket(actualRows),demo:bucket(demoRows)});}
     return list;
   },[actualRows,demoRows,projectionCurrency]);
   const projectedMonthly = Math.max(0,Number(leads)||0)*Math.max(0,Number(conversion)||0)/100*Math.max(0,Number(aov)||0);
@@ -80,7 +81,7 @@ export default function RevenueTrackerCentre({ mode }: Props) {
   const maxBar = Math.max(1,...months.map(x=>Math.max(x.actual,x.demo)));
   const topProduct = products[0];
 
-  async function submitTransaction(e:React.FormEvent<HTMLFormElement>) {
+  async function submitTransaction(e:FormEvent<HTMLFormElement>) {
     e.preventDefault();setBusy(true);setMessage("");
     try{
       const response=await fetch("/api/member-portal/revenue-tracker",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"submit",customerName:customer,customerEmail:email,productName:product,amount:Number(amount),currency,transactionAt:date,trafficSource:source,paymentReference:reference})});
