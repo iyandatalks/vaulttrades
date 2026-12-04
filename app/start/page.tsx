@@ -100,6 +100,7 @@ export default function StartPage() {
               <div><span>02 / BUSINESS</span><strong>A business<br />you can build.</strong></div>
             </div>
             <div className="vts-promise">FOCUS. DISCIPLINE. CONSISTENCY.</div>
+            <a href="/plans" style={{display:"inline-flex",marginTop:22,padding:"13px 18px",border:"1px solid rgba(212,166,55,.65)",borderRadius:5,color:"#f4e8c9",fontSize:11,fontWeight:900,letterSpacing:".08em",textDecoration:"none"}}>COMPARE PLANS & PRICING ↓</a>
           </div>
 
           <div className="vts-form-wrap" id="get-access">
