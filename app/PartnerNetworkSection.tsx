@@ -32,7 +32,7 @@ export default function PartnerNetworkSection({ compact = false, nextPath = "/op
         ) : partners.length ? (
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(220px,1fr))", gap: 14 }}>
             {partners.map((partner) => (
-              <a key={partner.url} href={partner.url.replace(/\\/+$/, "") + nextPath} style={{ display: "block", padding: 22, minHeight: 130, border: "1px solid rgba(215,180,90,.35)", borderRadius: 7, background: "linear-gradient(145deg,#151b27,#090d15)", color: "#f6f4ef", textDecoration: "none" }}>
+              <a key={partner.url} href={partner.url + nextPath.slice(1)} style={{ display: "block", padding: 22, minHeight: 130, border: "1px solid rgba(215,180,90,.35)", borderRadius: 7, background: "linear-gradient(145deg,#151b27,#090d15)", color: "#f6f4ef", textDecoration: "none" }}>
                 <span style={{ display: "block", color: "#d7b45a", fontSize: 10, fontWeight: 800, letterSpacing: ".14em" }}>ACTIVE VAULTTRADES PARTNER</span>
                 <strong style={{ display: "block", fontSize: 20, margin: "13px 0" }}>{partner.name}</strong>
                 <span style={{ color: "#e2c77e", fontSize: 11, fontWeight: 800, letterSpacing: ".06em" }}>CONTACT PARTNER →</span>
