@@ -1,132 +1,66 @@
 "use client";
 
-import { useMemo, useState } from "react";
-
-const channels = [
+const streams = [
   {
     number: "01",
-    title: "RESELLER'S ECOSYSTEM RIGHTS",
-    tag: "100% MRR COMMISSION",
-    description: "Participate in the VaultTrades membership ecosystem with your assigned reseller rights and branded digital presence. You receive 100% commission on the eligible Master Reseller MRR attributed to your channel. Separately priced business setup, annual licensing, website setup, tools, Analyzer and signals are excluded from that MRR commission.",
-    detail: "Your assigned presence and lead flow are activated after the opportunity purchase is verified. The platform, infrastructure and service providers remain centrally managed.",
+    title: "MASTER RESELLER INCOME",
+    tag: "PLAN-BASED COMMISSION",
+    description: "Promote the VaultTrades Master Reseller opportunity as your own branded business. You may market all three membership plans, while your own active plan sets the maximum commission you can earn on a qualifying sale.",
+    detail: "Nexus eligibility is capped at $120 per qualifying sale, Nexus Plus at $220 and Vortex at $520. Higher-plan purchases are completed through the official VaultTrades checkout and attributed to the referring partner.",
   },
   {
     number: "02",
-    title: "DIGITAL PRODUCT PORTFOLIO",
-    tag: "20% REFERRAL COMMISSION",
-    description: "Introduce people to eligible VaultTrades digital products, including Analyzer and the wider collection of trading tools and resources. A standard 20% referral commission applies across all eligible products, regardless of which product is referred, subject to qualifying activity.",
-    detail: "The same 20% referral commission applies across eligible VaultTrades digital products. There is no separate 50% Analyzer rate or 50% product discount. Product access is separate and is not automatically included with a referral.",
+    title: "DIGITAL-PRODUCT INCOME",
+    tag: "ELIGIBLE PRODUCT SALES",
+    description: "Introduce individual digital products to customers who want to use the products but do not wish to join the Master Reseller programme.",
+    detail: "Eligible product sales are subject to the applicable product rights, commission arrangements, payment verification and terms.",
   },
   {
     number: "03",
-    title: "MENTORSHIP & AFFILIATE PARTNERSHIPS",
-    tag: "PROGRAMME-SPECIFIC TERMS",
-    description: "Connect suitable participants with the separate mentorship programme where you hold the required authorisation, and explore approved external affiliate partnerships.",
-    detail: "Mentorship and external partners are distinct programmes. Authorisation, eligibility, referral tracking and any applicable commission are governed by each programme's own approved terms.",
+    title: "REFERRAL INCOME",
+    tag: "QUALIFYING REFERRALS",
+    description: "Earn referral commissions when eligible introductions result in qualifying purchases under the relevant VaultTrades referral programme.",
+    detail: "Referral attribution, qualifying purchases, commission rates and payment conditions are governed by the applicable referral terms.",
+  },
+  {
+    number: "04",
+    title: "AFFILIATION INCOME",
+    tag: "AUTHORISED PARTNERSHIPS",
+    description: "Explore authorised affiliate partnerships and promote approved third-party offers where you have the required programme approval.",
+    detail: "Each affiliate programme has its own approval process, qualifying activity, tracking, commission and payment terms.",
   },
 ];
 
-const money = (value: number) =>
-  new Intl.NumberFormat("en-US", {
-    style: "currency",
-    currency: "USD",
-    maximumFractionDigits: 2,
-  }).format(Number.isFinite(value) ? value : 0);
-
 export default function OpportunityIncomeSection() {
-  const [memberships, setMemberships] = useState("0");
-  const [averageValue, setAverageValue] = useState("0");
-  const calculation = useMemo(() => {
-    const count = Math.max(0, Number(memberships) || 0);
-    const value = Math.max(0, Number(averageValue) || 0);
-    const total = count * value;
-    return { total, participant: total, vaulttrades: 0 };
-  }, [memberships, averageValue]);
-
   return (
     <section className="vto-income-section" id="income-streams">
       <div className="vto-container">
         <div className="vto-income-heading">
-          <div className="vto-kicker">THE ECOSYSTEM BUSINESS OPPORTUNITY</div>
-          <h2>One ecosystem.<br /><span>Three connected business pathways.</span></h2>
-          <p>Reseller ecosystem rights, a portfolio of digital products, and authorised mentorship and affiliate relationships create different ways to participate. Each pathway has its own qualifying activity and terms, which should be understood before joining.</p>
+          <div className="vto-kicker">FOUR POTENTIAL INCOME STREAMS</div>
+          <h2>Four distinct ways<br /><span>to participate and earn.</span></h2>
+          <p>The VaultTrades business opportunity brings together Master Reseller sales, eligible individual digital-product sales, qualifying referrals and authorised affiliate partnerships. Each stream has its own terms and qualifying conditions. Income is not guaranteed.</p>
         </div>
 
-        <div className="vto-income-grid vto-income-grid-three">
-          {channels.map((channel) => (
-            <article className="vto-income-card" key={channel.number}>
+        <div className="vto-income-grid vto-income-grid-four">
+          {streams.map((stream) => (
+            <article className="vto-income-card" key={stream.number}>
               <div className="vto-income-card-top">
-                <span>{channel.number}</span>
-                <b>{channel.tag}</b>
+                <span>{stream.number}</span>
+                <b>{stream.tag}</b>
               </div>
-              <h3>{channel.title}</h3>
-              <p>{channel.description}</p>
-              <div className="vto-income-detail">{channel.detail}</div>
+              <h3>{stream.title}</h3>
+              <p>{stream.description}</p>
+              <div className="vto-income-detail">{stream.detail}</div>
             </article>
           ))}
         </div>
 
-        <div className="vto-income-flow">
-          <div className="vto-income-flow-copy">
-            <div className="vto-kicker">ONE ECOSYSTEM. FIVE PARTICIPATION CHANNELS.</div>
-            <h3>How the opportunity connects.</h3>
-            <p>The ecosystem brings together reseller rights, Analyzer, other digital products, authorised mentorship referrals and approved partner referrals. These are distinct participation channels with their own requirements—not automatic or guaranteed income.</p>
-          </div>
-          <div className="vto-flow-diagram" aria-label="Five VaultTrades ecosystem participation channels">
-            <div className="vto-flow-core"><strong>VAULTTRADES</strong><span>ECOSYSTEM BUSINESS OPPORTUNITY</span></div>
-            <div className="vto-flow-lines" aria-hidden="true"><i /><i /><i /><i /><i /></div>
-            <div className="vto-flow-nodes">
-              <div><b>01</b><span>RESELLER<br />ECOSYSTEM RIGHTS</span></div>
-              <div><b>02</b><span>ANALYZER<br />REFERRALS</span></div>
-              <div><b>03</b><span>DIGITAL<br />PRODUCTS</span></div>
-              <div><b>04</b><span>MENTORSHIP<br />REFERRALS</span></div>
-              <div><b>05</b><span>PARTNER<br />REFERRALS</span></div>
-            </div>
-          </div>
-        </div>
-
-        <div className="vto-revenue-calculator" id="opportunity-calculator">
-          <div className="vto-calculator-copy">
-            <div className="vto-kicker">ILLUSTRATIVE MEMBERSHIP SCENARIO</div>
-            <h3>Explore your 100% commission on eligible MRR.</h3>
-            <p>Adjust the number of qualifying membership enrolments attributed to your channel and the eligible MRR component per enrolment. The illustration applies 100% to the eligible MRR component only. Separately priced VaultTrades services are excluded.</p>
-            <div className="vto-calculator-inputs">
-              <label>
-                <span>QUALIFYING MEMBERSHIPS PER MONTH</span>
-                <input type="number" min="0" step="1" inputMode="numeric" value={memberships} onChange={(event) => setMemberships(event.target.value)} />
-              </label>
-              <label>
-                <span>AVERAGE MEMBERSHIP VALUE (USD)</span>
-                <input type="number" min="0" step="0.01" inputMode="decimal" value={averageValue} onChange={(event) => setAverageValue(event.target.value)} />
-              </label>
-            </div>
-            <small>Illustrative assumptions only. Actual commission depends on verified eligible MRR, refunds, eligibility and the reseller agreement. Separately priced VaultTrades services are excluded.</small>
-          </div>
-          <div className="vto-calculator-results">
-            <div className="vto-calculator-result-main"><span>ILLUSTRATIVE MEMBERSHIP VALUE</span><strong>{money(calculation.total)}</strong></div>
-            <div className="vto-calculator-split">
-              <div><span>YOUR 100% MRR COMMISSION</span><strong>{money(calculation.participant)}</strong><i><b style={{ width: "100%" }} /></i></div>
-              <div><span>SEPARATE VAULTTRADES SERVICES</span><strong>{money(calculation.vaulttrades)}</strong><i><b style={{ width: "0%" }} /></i></div>
-            </div>
-            <div className="vto-calculator-foot">Illustrative calculation only · Not a promise or guarantee of income</div>
-          </div>
-        </div>
-
-        <div className="vto-operating-costs">
-          <div>
-            <div className="vto-kicker">KNOW YOUR OPERATING COSTS</div>
-            <h3>Digital product access is separate from ecosystem rights.</h3>
-            <p>Members who choose to use the tools pay separately for access. MRR members can subscribe separately at $20/month for Analyzer Access and $10/month for Journal + Core Tools. The opportunity purchase does not include free tool subscriptions.</p>
-          </div>
-          <div className="vto-cost-pills"><span><b>$20</b><small>MRR MEMBER ANALYZER ACCESS</small></span><span><b>$10</b><small>MRR MEMBER JOURNAL + CORE TOOLS</small></span></div>
-        </div>
-
         <div className="vto-income-disclaimer">
-          Trading involves risk and losses are possible. Income from reseller participation, digital product referrals, mentorship and external partners is not guaranteed. Commission rates, eligibility and payment conditions apply only where confirmed in the relevant written agreement. VaultTrades does not promise a particular level of earnings or timeframe.
+          Commission is earned only from completed qualifying activity and is subject to attribution, verification, refunds, eligibility and the relevant written terms. There is no guaranteed income, salary or automatic recurring payment. Trading and financial markets involve risk, and losses are possible.
         </div>
         <div className="vto-income-actions">
-          <a className="vto-button vto-button-gold" href="/start">EXPLORE HOW TO JOIN <span aria-hidden="true">→</span></a>
-          <a className="vto-button vto-button-outline" href="/plans">VIEW MEMBERSHIP OPTIONS</a>
+          <a className="vto-button vto-button-gold" href="/plans">COMPARE THE THREE PLANS <span aria-hidden="true">→</span></a>
+          <a className="vto-button vto-button-outline" href="/start">START YOUR ENQUIRY</a>
         </div>
       </div>
     </section>
