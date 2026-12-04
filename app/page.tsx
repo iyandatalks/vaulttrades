@@ -1,30 +1,19 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState } from "react";
 import PartnerNetworkSection from "./PartnerNetworkSection";
 import WomensFoundersPromo from "./WomensFoundersPromo";
 import VaultTradesFaq from "./VaultTradesFaq";
 
 const products = [
-  { number: "01", name: "VaultTrades Analyzer", type: "MARKET ANALYSIS", description: "A structured analysis environment built around market context, strategy conditions and disciplined trade planning.", detail: "For traders who want a defined process before considering execution.", href: "/contact-partner", action: "Explore Analyzer access", visual: "analyzer" },
-  { number: "02", name: "Trading Tools & Resources", type: "TRADER WORKSPACE", description: "Practical resources for risk planning, trade journaling, trading psychology and decision-making.", detail: "Tools designed to support a process—not replace your judgement.", href: "/contact-partner", action: "Explore access options", visual: "tools" },
-  { number: "03", name: "VaultTrades Winning Strategy", type: "STRATEGY FRAMEWORK", description: "A structured approach combining market structure, institutional footprints and defined price levels.", detail: "A framework for evaluation, not a promise of winning trades.", href: "/contact-partner", action: "Explore VaultTrades pathways", visual: "strategy" },
-  { number: "04", name: "Copy Trading", type: "MT5 EXECUTION TECHNOLOGY", description: "A subscription-based copy-trading service designed for supported MetaTrader 5 accounts.", detail: "Broker compatibility and account requirements are checked during onboarding.", href: "/contact-partner", action: "Explore Copy Trading", visual: "copy" },
-  { number: "05", name: "Founders Mentorship", type: "EDUCATION & DEVELOPMENT", description: "A guided learning programme focused on trading structure, risk awareness and disciplined development.", detail: "A separate educational purchase with its own access entitlement.", href: "/contact-partner", action: "Explore mentorship", visual: "education" },
-  { number: "06", name: "VaultTrades Community", type: "ONLINE COMMUNITY", description: "An online environment for structured learning, accountability and responsible trading development.", detail: "Community materials and member spaces remain private to eligible members.", href: "/contact-partner", action: "Explore membership", visual: "community" },
+  { number: "01", name: "Core Digital Products", type: "DIGITAL PRODUCT PORTFOLIO", description: "A portfolio of digital products designed to support users in the trading and market-analysis space.", detail: "Individual product names and access details are provided to members after purchase.", href: "/plans", action: "Compare membership plans" },
+  { number: "02", name: "Practical Tools & Resources", type: "TOOLS & RESOURCES", description: "Additional digital tools and resources that support planning, organisation and informed decision-making.", detail: "Availability depends on the selected membership plan and applicable product terms.", href: "/plans", action: "Compare membership plans" },
+  { number: "03", name: "Learning & Development", type: "LEARNING SUPPORT", description: "Structured learning materials and guidance to help members understand the products and develop their knowledge.", detail: "The partner Knowledge Base provides detailed instructions after access is granted.", href: "/opportunity", action: "Explore the opportunity" },
+  { number: "04", name: "Business-Building Resources", type: "RESELLER SUPPORT", description: "A guided onboarding process, marketing resources and practical steps for developing your own branded digital-products business.", detail: "Shared business-building resources are available to partners, with product eligibility determined by plan.", href: "/opportunity", action: "Explore the opportunity" },
 ];
 
 
 export default function HomePage() {
-  const [sales, setSales] = useState(10);
-
-  const [averageSale, setAverageSale] = useState(100);
-  const estimate = useMemo(() => {
-    const gross = Math.max(0, sales) * Math.max(0, averageSale);
-    return { gross, reseller: gross, platform: 0 };
-  }, [sales, averageSale]);
-
   return (
     <main className="vt-sales">
       <style jsx global>{`
@@ -50,10 +39,10 @@ export default function HomePage() {
           <div className="vt-sales-hero-inner">
             <div className="vt-sales-kicker">MASTER RESELLER RIGHTS · A DIGITAL-PRODUCTS BUSINESS</div>
             <h1>A process you can follow.<br /><span>A business you can build.</span></h1>
-            <p>Explore the VaultTrades Master Reseller Rights opportunity: build your own branded digital-products business, introduce customers to a portfolio of products and access trading tools, technology and learning resources within one connected ecosystem.</p>
+            <p>Purchase lifetime Master Reseller Rights, build your own branded digital-products business and promote the VaultTrades portfolio. Your plan determines your product access and commission eligibility.</p>
             <div className="vt-sales-actions">
-              <a className="vt-sales-btn gold" href="#products">Explore our products <b>↘</b></a>
-              <Link className="vt-sales-btn outline" href="/contact-partner">Explore the business opportunity <b>→</b></Link>
+              <Link className="vt-sales-btn gold" href="/plans">Compare membership plans <b>↘</b></Link>
+              <Link className="vt-sales-btn outline" href="/opportunity">Understand the opportunity <b>→</b></Link>
               <a className="vt-sales-btn outline" href="/contact-partner">Contact an authorised partner <b>↗</b></a>
             </div>
             <div className="vt-sales-hero-note">FOCUS · DISCIPLINE · CONSISTENCY</div>
@@ -69,7 +58,7 @@ export default function HomePage() {
           <div className="vt-sales-heading">
             <div className="vt-sales-kicker">THE MASTER RESELLER RIGHTS ECOSYSTEM</div>
             <h2>Master Reseller Rights, supported by a digital-products portfolio.</h2>
-            <p>Master Reseller Rights provide the business pathway. The VaultTrades portfolio gives resellers digital products to introduce to customers, including trading technology, analysis tools, learning resources and related services. Product access and reseller eligibility remain subject to their applicable terms.</p>
+            <p>Master Reseller Rights give you lifetime rights to promote the VaultTrades opportunity as your own branded business while VaultTrades provides the platform and digital-product portfolio. You may promote all three membership plans; your own plan determines the maximum Master Reseller commission you can earn on a qualifying sale. Individual digital products, learning resources and additional tools are available according to the relevant product and plan terms.</p>
           </div>
           <div className="vt-product-grid" id="products">
             {products.map(product => (
@@ -90,34 +79,28 @@ export default function HomePage() {
           <div className="vt-sales-heading">
             <div className="vt-sales-kicker">THE MASTER RESELLER RIGHTS OPPORTUNITY</div>
             <h2>Build a digital-products business with Master Reseller Rights.</h2>
-            <p>The Master Reseller Rights opportunity gives approved participants a branded digital presence and the ability to market the VaultTrades product portfolio under their assigned reseller terms. Trading tools and other digital services form part of the portfolio—not the primary business proposition.</p>
+            <p>You purchase the rights to promote the VaultTrades Master Reseller opportunity as your own branded business. You build customer relationships and introduce people to the membership plans and eligible individual digital products. The reseller rights are lifetime rights while VaultTrades continues to operate, subject to the programme terms. Your website and domain are separate annual services.</p>
           </div>
           <div className="vt-opportunity-grid">
             <div className="vt-opportunity-copy">
               <div className="vt-sales-kicker">RESELLER PARTICIPATION</div>
               <h3>Your own reseller presence, supported by VaultTrades infrastructure.</h3>
-              <p>Master Reseller Rights are the foundation of this business pathway. Build a customer network around eligible digital products while VaultTrades centrally manages the platform infrastructure. Your package, qualifying activity and reseller permissions are explained before joining.</p>
-              <div className="vt-split"><span>100% ELIGIBLE MRR COMMISSION</span><span>SEPARATE VAULTTRADES SERVICES</span></div>
-              <p>Illustrative headline split only. Actual eligibility, qualifying products, transaction treatment, refunds and payout terms are governed by the reseller agreement.</p>
+              <p>Master Reseller Rights allow you to establish and promote your own VaultTrades digital-products business. You may market all three membership plans, but the commission you qualify for is capped by your own active plan. For example, a Nexus reseller is eligible for up to $120 per qualifying Master Reseller sale, a Nexus Plus reseller up to $220, and a Vortex reseller up to $520. Higher-plan purchases are completed through the official VaultTrades checkout and attributed to the referring partner.</p>
+              <div className="vt-split"><span>LIFETIME MASTER RESELLER RIGHTS</span><span>PLAN-BASED COMMISSION ELIGIBILITY</span></div>
+              <p>Eligible Master Reseller commission is 100% of the amount allowed by your own active plan—not automatically 100% of a higher-priced plan. Commission is paid only on completed, verified qualifying sales under the partner terms.</p>
               <Link className="vt-sales-btn outline" href="/contact-partner">View the opportunity <b>→</b></Link>
             </div>
             <div className="vt-calculator">
-              <div className="vt-sales-kicker">SALES POTENTIAL CALCULATOR</div>
-              <h3>Model an example sales scenario.</h3>
-              <p>Enter an illustrative number of qualifying product sales and an average sale value. This illustrates the reseller's 100% commission on the eligible MRR component only. Business setup, annual licensing, website setup and separate subscriptions are excluded; this is an illustration, not an earnings forecast or promise.</p>
-              <div className="vt-calc-field"><label htmlFor="vt-sales-count">Number of qualifying sales</label><input id="vt-sales-count" type="number" min="0" max="100000" step="1" value={sales} onChange={e => setSales(Math.max(0,Math.min(100000,Number(e.target.value)||0)))} /></div>
-              <div className="vt-calc-field"><label htmlFor="vt-average-sale">Illustrative eligible MRR component per sale (USD)</label><input id="vt-average-sale" type="number" min="0" max="1000000" step="0.01" value={averageSale} onChange={e => setAverageSale(Math.max(0,Math.min(1000000,Number(e.target.value)||0)))} /></div>
+              <div className="vt-sales-kicker">HOW COMMISSION ELIGIBILITY WORKS</div>
+              <h3>Your plan sets your commission limit.</h3>
+              <p>You may promote Nexus, Nexus Plus and Vortex. Your own active membership determines the maximum Master Reseller commission you can earn on each qualifying sale.</p>
               <div className="vt-calc-results">
-                <div className="vt-calc-result"><small>ILLUSTRATIVE SALES COUNT</small><strong>{sales.toLocaleString("en-US")}</strong></div>
-                <div className="vt-calc-result vt-calc-result-primary"><small>ESTIMATED RESELLER SHARE</small><strong>${estimate.reseller.toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2})}</strong></div>
-                <div className="vt-calc-result"><small>INDICATIVE SHARE RATE</small><strong>100%</strong></div>
+                <div className="vt-calc-result"><small>NEXUS PARTNER</small><strong>$120 max.</strong></div>
+                <div className="vt-calc-result"><small>NEXUS PLUS PARTNER</small><strong>$220 max.</strong></div>
+                <div className="vt-calc-result"><small>VORTEX PARTNER</small><strong>$520 max.</strong></div>
               </div>
-              <div className="vt-calc-visual" role="img" aria-label="Illustrative allocation: 100 percent reseller commission on eligible MRR; separate VaultTrades services are excluded">
-                <div className="vt-calc-visual-head"><span>ILLUSTRATIVE ALLOCATION</span><strong>80 / 20</strong></div>
-                <div className="vt-calc-bar"><span className="vt-calc-bar-reseller" /><span className="vt-calc-bar-platform" /></div>
-                <div className="vt-calc-legend"><span><i className="vt-calc-dot reseller" /> 100% eligible MRR commission</span><span><i className="vt-calc-dot platform" /> Separate VaultTrades services (not part of MRR commission)</span></div>
-                <p className="vt-calc-footnote">A hypothetical example only. No live sales, customer activity, company revenue or actual commission data is displayed.</p>
-              </div>
+              <p>These are plan-based commission limits, not income forecasts. A higher-plan customer completes payment through the official VaultTrades checkout, with the referral attributed to the partner.</p>
+              <Link className="vt-sales-btn outline" href="/opportunity#income-streams">See the four income streams <b>→</b></Link>
             </div>
           </div>
         </div>
