@@ -7,6 +7,7 @@ import { useEffect, useState } from "react";
 const publicTabs = [
   { href: "/", label: "Home" },
   { href: "/contact-partner", label: "Products" },
+  { href: "/five-steps-to-build-your-digital-business", label: "5 Steps to Build" },
 ];
 
 const adminTabs = [
