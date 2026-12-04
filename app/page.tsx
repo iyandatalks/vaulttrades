@@ -100,7 +100,7 @@ export default function HomePage() {
                 <div className="vt-calc-result"><small>VORTEX PARTNER</small><strong>$520 max.</strong></div>
               </div>
               <p>These are plan-based commission limits, not income forecasts. A higher-plan customer completes payment through the official VaultTrades checkout, with the referral attributed to the partner.</p>
-              <Link className="vt-sales-btn outline" href="/opportunity#income-streams">See the four income streams <b>→</b></Link>
+              <Link className="vt-sales-btn outline" href="/contact-partner?next=%2Fopportunity%23income-streams">See the four income streams <b>→</b></Link>
             </div>
           </div>
         </div>
