@@ -62,7 +62,7 @@ const steps = [
 export default function FiveStepsBusinessPage() {
   return (
     <main className="five-business-page">
-      <style jsx>{`
+      <style>{`
         .five-business-page{min-height:100vh;padding:clamp(28px,5vw,72px) 20px 90px;background:#f5f3ed;color:#202631}
         .five-wrap{width:min(980px,100%);margin:0 auto}
         .five-hero{padding:clamp(28px,5vw,56px);border:1px solid #ded5c1;border-radius:18px;background:linear-gradient(135deg,#fffdf8,#eee9dc);box-shadow:0 18px 50px rgba(36,30,18,.07)}
