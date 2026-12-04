@@ -24,12 +24,40 @@ export async function GET() {
   if (!ctx.admin) query = query.eq("partner_auth_user_id", ctx.user.id).eq("is_demo", false);
   const { data: transactions, error } = await query;
   if (error) return NextResponse.json({ error: "REVENUE_RECORDS_UNAVAILABLE" }, { status: 500 });
+  let merged = transactions ?? [];
+  if (ctx.admin) {
+    // Pull through verified legacy/manual payments and captured payment-provider transactions.
+    // Pending/created provider orders are intentionally excluded from actual revenue.
+    const [{ data: legacyPayments }, { data: providerPayments }, { data: products }] = await Promise.all([
+      ctx.db.from("payments").select("id,email,plan,amount,method,status,created_at,approved_at,product_type,product_code,reference,currency"),
+      ctx.db.from("payment_transactions").select("id,provider,provider_order_id,provider_capture_id,amount,currency,status,payment_method,created_at,verified_at,raw_event"),
+      ctx.db.from("products").select("code,name")
+    ]);
+    const productNames = new Map((products ?? []).map((p: any) => [p.code, p.name]));
+    const legacy = (legacyPayments ?? []).filter((p: any) => String(p.status ?? "").trim().toLowerCase() === "approved" && (p.approved_at || p.created_at))
+      .map((p: any) => ({ id: "legacy-payment:" + p.id, partner_auth_user_id: null, customer_name: String(p.email ?? "Legacy customer").split("@")[0],
+        customer_email: p.email ?? null, product_name: productNames.get(p.product_code) ?? p.plan ?? p.product_type ?? "Legacy product",
+        product_code: p.product_code ?? null, amount: Number(p.amount ?? 0), currency: p.currency || "USD",
+        transaction_at: p.approved_at ?? p.created_at, traffic_source: "direct", status: "verified", is_demo: false,
+        payment_reference: p.reference ?? null, admin_notes: "Imported from approved legacy payment record." }));
+    const provider = (providerPayments ?? []).filter((p: any) => ["captured","completed","succeeded","paid","verified"].includes(String(p.status ?? "").trim().toLowerCase()) && p.verified_at)
+      .map((p: any) => ({ id: "provider-payment:" + p.id, partner_auth_user_id: null,
+        customer_name: p.raw_event?.payer_email ? String(p.raw_event.payer_email).split("@")[0] : "Online customer",
+        customer_email: p.raw_event?.payer_email ?? null, product_name: productNames.get(p.raw_event?.plan_code) ?? p.raw_event?.plan_code ?? p.payment_method ?? "Online purchase",
+        product_code: p.raw_event?.plan_code ?? null, amount: Number(p.amount ?? 0), currency: p.currency || "USD",
+        transaction_at: p.verified_at ?? p.created_at, traffic_source: "direct", status: "verified", is_demo: false,
+        payment_reference: p.provider_capture_id ?? p.provider_order_id ?? null, admin_notes: "Imported from verified payment-provider transaction." }));
+    const existing = new Set(merged.map((r: any) => String(r.payment_reference ?? "")));
+    merged = [...merged, ...legacy.filter((r: any) => !existing.has(String(r.payment_reference ?? ""))),
+      ...provider.filter((r: any) => !existing.has(String(r.payment_reference ?? "")))];
+    merged.sort((a: any,b: any) => new Date(b.transaction_at).getTime() - new Date(a.transaction_at).getTime());
+  }
   let settings = null;
   if (ctx.admin) {
     const { data } = await ctx.db.from("revenue_projection_settings").select("*").order("updated_at", { ascending: false }).limit(1).maybeSingle();
     settings = data;
   }
-  return NextResponse.json({ transactions: transactions ?? [], settings, canProject: ctx.admin });
+  return NextResponse.json({ transactions: merged, settings, canProject: ctx.admin });
 }
 
 export async function POST(request: Request) {
