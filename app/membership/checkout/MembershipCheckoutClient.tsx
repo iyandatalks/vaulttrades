@@ -99,10 +99,13 @@ export default function MembershipCheckoutClient({
             <span>YOUR SELECTED MEMBERSHIP</span>
             <h2>{plan.name}</h2>
             <p>{plan.description}</p>
-            <p className="vt-checkout-automation-name"><strong>PACKAGE:</strong> {plan.productName}</p>
+            <p className="vt-checkout-automation-name"><strong>MEMBERSHIP:</strong> {plan.productName}</p>
           </div>
           <strong>{money(plan.totalPrice)} USD · once-off</strong>
         </div>
+        <p className="vt-checkout-note">
+          Your membership payment is once-off and includes lifetime Master Reseller Rights. Partner website access also requires separate annual services: Domain Setup ($30 USD) and Website Setup ($39 USD). Your first-year total, including these setup services, is {money(plan.totalPrice + 69)} USD. The domain and website services renew annually; the reseller rights do not.
+        </p>
 
         <section className="vt-checkout-progress" aria-label="Checkout steps">
           <h2>How checkout works</h2>
