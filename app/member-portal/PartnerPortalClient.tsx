@@ -110,6 +110,7 @@ export default function PartnerPortalClient({ memberName, memberEmail, referralC
           isCustom: section.isCustom === true,
         }));
         mapped.push({ id: "five-steps", sectionId: "five-step-business-guide", number: "11", label: "The Five Steps to Building Your Digital Business", group: "MARKETING & ADVERTISING", subtopic: false });
+        mapped.push({ id: "revenue-tracker", sectionId: "revenue-tracker", number: "12", label: "Revenue Tracking & Projections", group: "MARKETING & ADVERTISING", subtopic: false });
         setTopics(mapped);
         setKnowledgeResources(Array.isArray(data.resources) ? data.resources : []);
         setActiveTopic(current => mapped.some(topic => topic.id === current) ? current : (mapped[0]?.id ?? current));
