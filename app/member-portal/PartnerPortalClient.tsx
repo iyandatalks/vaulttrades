@@ -3,6 +3,7 @@
 import Image from "next/image";
 import { useEffect, useMemo, useState } from "react";
 import type { FormEvent } from "react";
+import FiveStepBusinessBlueprint from "./FiveStepBusinessBlueprint";
 
 type WebsiteRequest = {
   id: string; domain_preference: string; preferred_name_1: string | null; preferred_name_2: string | null;
@@ -23,6 +24,7 @@ type PartnerTopic = { id: string; sectionId: string; number: string; label: stri
 type PartnerKnowledgeResource = { id: string; section_id: string; title: string; description: string | null; resource_kind: string; resource_url: string; plan_codes: string[]; created_at: string };
 const defaultTopics: PartnerTopic[] = [
   { id: "onboarding", sectionId: "partner-welcome", number: "", label: "Partner Welcome & Orientation", group: "WELCOME", subtopic: false },
+  { id: "five-steps", sectionId: "five-step-blueprint", number: "00", label: "The 5 Steps to Building Your Digital Business", group: "PARTNER ONBOARDING", subtopic: false },
   { id: "website", sectionId: "setup-business", number: "01", label: "Set Up Your Business", group: "PARTNER ONBOARDING", subtopic: false },
   { id: "payments", sectionId: "payment-links", number: "02", label: "Submit Your Payment Links", group: "PARTNER ONBOARDING", subtopic: false },
   { id: "community", sectionId: "community-access", number: "03", label: "Community Access", group: "PARTNER ONBOARDING", subtopic: false },
@@ -105,6 +107,8 @@ export default function PartnerPortalClient({ memberName, memberEmail, referralC
           content: typeof section.content === "string" ? section.content : "",
           isCustom: section.isCustom === true,
         }));
+        const blueprintTopic = defaultTopics.find(topic => topic.id === "five-steps");
+        if (blueprintTopic && !mapped.some(topic => topic.id === "five-steps")) mapped.splice(1, 0, blueprintTopic);
         setTopics(mapped);
         setKnowledgeResources(Array.isArray(data.resources) ? data.resources : []);
         setActiveTopic(current => mapped.some(topic => topic.id === current) ? current : (mapped[0]?.id ?? current));
@@ -300,6 +304,8 @@ export default function PartnerPortalClient({ memberName, memberEmail, referralC
             </div>
           </div>
         </div>;
+      case "five-steps":
+        return <FiveStepBusinessBlueprint />;
       case "website":
         return <div className="pt-card">
           <span className="pt-kicker">SET UP YOUR BUSINESS</span><h1>Partner Website Setup</h1>
