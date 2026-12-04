@@ -39,14 +39,14 @@ export async function GET() {
         customer_email: p.email ?? null, product_name: productNames.get(p.product_code) ?? p.plan ?? p.product_type ?? "Legacy product",
         product_code: p.product_code ?? null, amount: Number(p.amount ?? 0), currency: p.currency || "USD",
         transaction_at: p.approved_at ?? p.created_at, traffic_source: "direct", status: "verified", is_demo: false,
-        payment_reference: p.reference ?? null, admin_notes: "Imported from approved legacy payment record." }));
+        payment_reference: p.reference ?? null, admin_notes: "Imported from approved legacy payment record.", created_at: p.approved_at ?? p.created_at }));
     const provider = (providerPayments ?? []).filter((p: any) => ["captured","completed","succeeded","paid","verified"].includes(String(p.status ?? "").trim().toLowerCase()) && p.verified_at)
       .map((p: any) => ({ id: "provider-payment:" + p.id, partner_auth_user_id: null,
         customer_name: p.raw_event?.payer_email ? String(p.raw_event.payer_email).split("@")[0] : "Online customer",
         customer_email: p.raw_event?.payer_email ?? null, product_name: productNames.get(p.raw_event?.plan_code) ?? p.raw_event?.plan_code ?? p.payment_method ?? "Online purchase",
         product_code: p.raw_event?.plan_code ?? null, amount: Number(p.amount ?? 0), currency: p.currency || "USD",
         transaction_at: p.verified_at ?? p.created_at, traffic_source: "direct", status: "verified", is_demo: false,
-        payment_reference: p.provider_capture_id ?? p.provider_order_id ?? null, admin_notes: "Imported from verified payment-provider transaction." }));
+        payment_reference: p.provider_capture_id ?? p.provider_order_id ?? null, admin_notes: "Imported from verified payment-provider transaction.", created_at: p.verified_at ?? p.created_at }));
     const existing = new Set(merged.map((r: any) => String(r.payment_reference ?? "")));
     merged = [...merged, ...legacy.filter((r: any) => !existing.has(String(r.payment_reference ?? ""))),
       ...provider.filter((r: any) => !existing.has(String(r.payment_reference ?? "")))];
