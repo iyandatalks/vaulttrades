@@ -94,7 +94,7 @@ export default function StartPage() {
           <div className="vts-copy">
             <div className="vts-kicker">THE MASTER RESELLER RIGHTS OPPORTUNITY</div>
             <h1>A process you can follow.<br /><em>A business you can build.</em></h1>
-            <p>Explore the VaultTrades Master Reseller Rights opportunity: build your own branded digital-products business, introduce customers to the wider VaultTrades portfolio and access trading tools and learning resources as supporting products.</p>
+            <p>Purchase lifetime Master Reseller Rights and promote the VaultTrades digital-products opportunity as your own branded business. Your plan determines your product access and maximum Master Reseller commission eligibility.</p>
             <div className="vts-popouts">
               <div><span>01 / RESELLER RIGHTS</span><strong>Master Reseller<br />Rights.</strong></div>
               <div><span>02 / BUSINESS</span><strong>A business<br />you can build.</strong></div>
@@ -105,7 +105,7 @@ export default function StartPage() {
           <div className="vts-form-wrap" id="get-access">
             <div className="vts-form-kicker">YOUR NEXT STEP STARTS HERE</div>
             <h2>Get the opportunity overview.</h2>
-            <p className="vts-form-intro">Leave your details to see what the VaultTrades opportunity involves and explore whether it is right for you.</p>
+            <p className="vts-form-intro">You can review the plans, inclusions and costs on this page before deciding. Leave your details only if you would like a partner to follow up and answer questions.</p>
             <form onSubmit={submitLead} className="vts-form">
               <label>First name<input value={firstName} onChange={(e) => setFirstName(e.target.value)} autoComplete="given-name" maxLength={100} placeholder="Your first name" required /></label>
               <label>Email address<input type="email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" maxLength={254} placeholder="you@example.com" required /></label>
@@ -121,7 +121,7 @@ export default function StartPage() {
               <label className="vts-consent"><input type="checkbox" checked={whatsappMarketing} onChange={(e) => setWhatsappMarketing(e.target.checked)} /><span>I would also like to receive VaultTrades updates by WhatsApp. I can opt out at any time.</span></label>
 
               {error && <p className="vts-error" role="alert">{error}</p>}
-              <button type="submit" className="vts-submit" disabled={busy}>{busy ? "SUBMITTING..." : "YES, I WANT TO GET ACCESS"} <span>→</span></button>
+              <button type="submit" className="vts-submit" disabled={busy}>{busy ? "SUBMITTING..." : "REQUEST A FOLLOW-UP"} <span>→</span></button>
               <p className="vts-privacy-note">Your details are used in line with the choices above. Your contact information is not displayed publicly.</p>
             </form>
           </div>
@@ -145,58 +145,57 @@ export default function StartPage() {
       <section className="vts-memberships" aria-labelledby="vts-memberships-title">
         <div className="vts-memberships-inner">
           <div className="vts-memberships-heading">
-            <div className="vts-kicker">CHOOSE YOUR VAULTTRADES MEMBERSHIP</div>
-            <h2 id="vts-memberships-title">Explore the three <em>membership pathways.</em></h2>
+            <div className="vts-kicker">CHOOSE YOUR MASTER RESELLER PLAN</div>
+            <h2 id="vts-memberships-title">Three plans. <em>One business opportunity.</em></h2>
+            <p>Every plan includes lifetime Master Reseller Rights, access to the core digital product with plan-based eligibility, onboarding, learning resources and business-building support.</p>
           </div>
           <div className="vts-membership-grid">
             <article className="vts-membership-card">
-              <span>PLAN 1 · CORE MEMBERSHIP</span><h3>VaultTrades Nexus</h3><strong>$120 <small>USD · once-off</small></strong>
-              <p className="vts-plan-summary">Your starting package for the core VaultTrades trading and business pathway.</p>
+              <span>PLAN 1 · ENTRY LEVEL</span><h3>Nexus</h3><strong>$120 <small>USD · once-off</small></strong>
+              <p className="vts-plan-summary">Start your branded digital-products business with the core product and entry-level feature access.</p>
               <ul>
-                <li>Nexus automation product</li>
-                <li>Trading guidance and learning resources</li>
-                <li>Free member community access</li>
-                <li>Basics of Trading lessons and reseller Knowledge Base</li>
-                <li>Access to the membership reseller opportunity</li>
+                <li>Lifetime Master Reseller Rights</li>
+                <li>Core digital-product access with Nexus-level eligibility</li>
+                <li>Partner onboarding and the Five Steps business guide</li>
+                <li>Learning, marketing and support resources</li>
+                <li>Master Reseller commission eligibility up to $120 per qualifying sale</li>
               </ul>
               <a href={"/membership/checkout?plan=nexus" + (resolvedPartnerCode ? "&ref=" + encodeURIComponent(resolvedPartnerCode) : "")}>Choose Nexus <b>→</b></a>
             </article>
             <article className="vts-membership-card featured">
-              <span>PLAN 2 · EXPANDED TOOLS</span><h3>VaultTrades Nexus Plus</h3><strong>$220 <small>USD · once-off</small></strong>
-              <p className="vts-plan-summary">Everything in Nexus, plus the Nexus Plus automation product and expanded trading-development resources.</p>
+              <span>PLAN 2 · EXPANDED ACCESS</span><h3>Nexus Plus</h3><strong>$220 <small>USD · once-off</small></strong>
+              <p className="vts-plan-summary">Everything in Nexus, with expanded core product eligibility and the Trading Journal.</p>
               <ul>
                 <li>Everything included in Nexus</li>
-                <li>Nexus Plus automation product</li>
-                <li>Additional trading indicators and tools</li>
-                <li>Trading development and scaling resources</li>
-                <li>Analyzer is optional at $20/month, separately</li>
-                <li>Journal and core tools require a separate $10/month package</li>
+                <li>Expanded core digital-product access</li>
+                <li>Trading Journal</li>
+                <li>Partner onboarding, marketing and learning resources</li>
+                <li>Master Reseller commission eligibility up to $220 per qualifying sale</li>
               </ul>
               <a href={"/membership/checkout?plan=nexus_plus" + (resolvedPartnerCode ? "&ref=" + encodeURIComponent(resolvedPartnerCode) : "")}>Choose Nexus Plus <b>→</b></a>
             </article>
             <article className="vts-membership-card">
-              <span>PLAN 3 · COMPLETE PACKAGE</span><h3>VaultTrades Vortex</h3><strong>$520 <small>USD · once-off</small></strong>
-              <p className="vts-plan-summary">The most complete package, with current Nexus and Nexus Plus automation access and Vortex access when that product is fully operational.</p>
+              <span>PLAN 3 · FULL AVAILABLE ACCESS</span><h3>Vortex</h3><strong>$520 <small>USD · once-off</small></strong>
+              <p className="vts-plan-summary">The highest membership level, with full available core product access and additional tools.</p>
               <ul>
-                <li>Everything included in Nexus and Nexus Plus</li>
-                <li>Nexus and Nexus Plus automation; Vortex automation access when that product is fully operational</li>
-                <li>Full risk-management resources and both trading indicators</li>
-                <li>Advanced trading and business-scaling resources</li>
-                <li>Expanded affiliate-development guidance</li>
-                <li>One-on-one mentorship</li>
+                <li>Everything included in Nexus Plus</li>
+                <li>Full access to all currently available core product features</li>
+                <li>Trading Journal</li>
+                <li>Additional risk-management and position-sizing tools</li>
+                <li>Master Reseller commission eligibility up to $520 per qualifying sale</li>
               </ul>
               <a href={"/membership/checkout?plan=vortex" + (resolvedPartnerCode ? "&ref=" + encodeURIComponent(resolvedPartnerCode) : "")}>Choose Vortex <b>→</b></a>
             </article>
           </div>
           <div className="vts-price-clarity">
             <div className="vts-price-parts">
-              <div><span>MEMBERSHIP · ONCE-OFF</span><strong>Nexus $120 · Nexus Plus $220 · Vortex $520</strong></div>
-              <div><span>DOMAIN SETUP · SEPARATE SERVICE</span><strong>$30 USD once-off</strong></div>
-              <div><span>WEBSITE SETUP · SEPARATE SERVICE</span><strong>$39 USD once-off</strong></div>
+              <div><span>MEMBERSHIP · ONCE-OFF · LIFETIME RIGHTS</span><strong>Nexus $120 · Nexus Plus $220 · Vortex $520</strong></div>
+              <div><span>DOMAIN SETUP · ANNUAL SERVICE</span><strong>$30 USD per year</strong></div>
+              <div><span>WEBSITE SETUP · ANNUAL SERVICE</span><strong>$39 USD per year</strong></div>
             </div>
-            <div className="vts-separate-tools"><strong>Separate monthly tools:</strong> Analyzer ($20/month) and the Journal/core-tools package ($10/month) are optional separate subscriptions and are not included in the one-time membership prices.</div>
+            <div className="vts-separate-tools"><strong>First-year total:</strong> Nexus $189 · Nexus Plus $289 · Vortex $589. The membership is a once-off purchase; the domain and website services renew annually. Any optional additional service or subscription, if selected, is separate and should be reviewed before purchase.</div>
           </div>
-          <p className="vts-memberships-note">Choose the package based on the products and support you want included. Payments and access remain subject to verification. Trading involves risk; no trading or business income is guaranteed.</p>
+          <p className="vts-memberships-note">You may promote all three membership plans. Your own active plan sets the maximum Master Reseller commission you can earn on a qualifying sale. Commission is paid only after a completed qualifying sale and referral attribution have been verified. Income is not guaranteed.</p>
         </div>
       </section>
       <VaultTradesFaq />
