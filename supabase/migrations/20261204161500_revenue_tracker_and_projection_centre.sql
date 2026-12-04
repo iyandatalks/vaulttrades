@@ -24,8 +24,11 @@ create index if not exists revenue_tracker_transactions_partner_idx on public.re
 create index if not exists revenue_tracker_transactions_date_idx on public.revenue_tracker_transactions(transaction_at desc);
 create index if not exists revenue_tracker_transactions_status_idx on public.revenue_tracker_transactions(status, is_demo);
 alter table public.revenue_tracker_transactions enable row level security;
+drop policy if exists "Revenue transactions visible to owner or admin" on public.revenue_tracker_transactions;
 create policy "Revenue transactions visible to owner or admin" on public.revenue_tracker_transactions for select to authenticated using (is_demo=false and (partner_auth_user_id=auth.uid() or exists(select 1 from public.users u where u.auth_user_id=auth.uid() and u.role='admin')));
+drop policy if exists "Partners submit own revenue transactions" on public.revenue_tracker_transactions;
 create policy "Partners submit own revenue transactions" on public.revenue_tracker_transactions for insert to authenticated with check (is_demo=false and submitted_by_auth_user_id=auth.uid() and partner_auth_user_id=auth.uid() and exists(select 1 from public.users u where u.auth_user_id=auth.uid() and u.role in ('partner','reseller')));
+drop policy if exists "Admins manage revenue transactions" on public.revenue_tracker_transactions;
 create policy "Admins manage revenue transactions" on public.revenue_tracker_transactions for all to authenticated using (exists(select 1 from public.users u where u.auth_user_id=auth.uid() and u.role='admin')) with check (exists(select 1 from public.users u where u.auth_user_id=auth.uid() and u.role='admin'));
 
 create table if not exists public.revenue_projection_settings (
@@ -41,6 +44,7 @@ create table if not exists public.revenue_projection_settings (
   updated_at timestamptz not null default now()
 );
 alter table public.revenue_projection_settings enable row level security;
+drop policy if exists "Admins manage revenue projection settings" on public.revenue_projection_settings;
 create policy "Admins manage revenue projection settings" on public.revenue_projection_settings for all to authenticated using (exists(select 1 from public.users u where u.auth_user_id=auth.uid() and u.role='admin')) with check (exists(select 1 from public.users u where u.auth_user_id=auth.uid() and u.role='admin'));
 insert into public.revenue_projection_settings(name) select 'Base case' where not exists(select 1 from public.revenue_projection_settings);
 insert into public.revenue_tracker_transactions
