@@ -19,7 +19,7 @@ export default function GlobalFoundersThankYouPage() {
             <li><strong>Open Learning &amp; Support → Master Reseller Rights</strong> to review the rights and reseller terms attached to your purchase.</li>
           </ol>
         </div>
-        <p style={{ color: "#c5cbd5", lineHeight: 1.75 }}>Your digital product access is for 24 months. Your Master Reseller Rights are governed by the applicable VaultTrades reseller agreement. Access is made available after Digistore24 confirms your payment and VaultTrades matches the purchase to your profile.</p>
+        <p style={{ color: "#c5cbd5", lineHeight: 1.75 }}>Your digital product access is for 24 months. Your Master Reseller Rights are lifetime rights, subject to the applicable VaultTrades reseller agreement. Access is made available after Digistore24 confirms your payment and VaultTrades matches the purchase to your profile.</p>
         <p style={{ color: "#e8c978", fontWeight: 700, lineHeight: 1.65 }}>If your purchase is not yet visible, allow a short time for payment confirmation, then sign in again using the same email address. Please do not place a second order.</p>
         <div style={{ display: "flex", flexWrap: "wrap", gap: 12, marginTop: 28 }}>
           <Link href="/auth/login?next=%2Fprofile" style={{ display: "inline-block", padding: "14px 20px", borderRadius: 6, background: "#d7b45a", color: "#10131a", fontWeight: 800, textDecoration: "none" }}>Sign in to My Profile</Link>
