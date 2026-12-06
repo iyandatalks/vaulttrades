@@ -22,7 +22,7 @@ export default function ThankYouPage() {
             <li><strong>Review your reseller terms.</strong> In Learning &amp; Support, open Master Reseller Rights and read the applicable agreement before promoting or reselling.</li>
           </ol>
         </div>
-        <p style={{ color: "#c5cbd5", lineHeight: 1.75 }}>Digital product access is provided for 24 months. Master Reseller Rights are lifetime rights, subject to the applicable VaultTrades reseller agreement.</p>
+        <p style={{ color: "#c5cbd5", lineHeight: 1.75 }}>Digital product access is provided for the period stated in the product offer. Master Reseller Rights, where included, are governed by the applicable VaultTrades reseller agreement.</p>
         <p style={{ color: "#e8c978", fontWeight: 700, lineHeight: 1.65 }}>If your purchase or access is not visible immediately, allow time for the order to be verified. Do not place another order. If you need assistance, contact VaultTrades support and provide your order confirmation.</p>
         <div style={{ display: "flex", flexWrap: "wrap", gap: 12, marginTop: 28 }}>
           <Link href="/auth/login?next=%2Fprofile" style={{ display: "inline-block", padding: "14px 20px", borderRadius: 6, background: "#d7b45a", color: "#10131a", fontWeight: 800, textDecoration: "none" }}>Sign in to My Profile</Link>
