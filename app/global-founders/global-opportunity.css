@@ -76,3 +76,49 @@
   width:100%;
   text-align:left;
 }
+
+
+/* Global opportunity artwork is a standalone image, never a text background. */
+.vt-global-opportunity .vt-global-offer{
+  display:flex;
+  flex-direction:column;
+  gap:0;
+  min-height:0;
+  padding:0;
+  overflow:hidden;
+  background:#101722;
+}
+.vt-global-opportunity .vt-global-offer:after{display:none}
+.vt-global-opportunity .vt-global-art{
+  position:relative;
+  inset:auto;
+  z-index:auto;
+  display:block;
+  width:100%;
+  min-height:0;
+  height:clamp(260px,42vw,520px);
+  background-image:url('/images/global-opportunity.jpg');
+  background-size:contain;
+  background-position:center;
+  background-repeat:no-repeat;
+  background-color:#101722;
+  opacity:1;
+}
+.vt-global-opportunity .vt-global-offer-copy{
+  position:relative;
+  z-index:auto;
+  width:100%;
+  max-width:none;
+  padding:30px clamp(22px,4vw,46px) 38px;
+  color:#f5f1e8;
+}
+.vt-global-opportunity .vt-global-offer-copy h2{margin-top:0}
+@media(max-width:800px){
+  .vt-global-opportunity .vt-global-art{
+    height:clamp(220px,62vw,360px);
+    background-size:contain;
+    background-position:center;
+    opacity:1;
+  }
+  .vt-global-opportunity .vt-global-offer-copy{padding:24px 22px 30px}
+}
