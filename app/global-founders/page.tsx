@@ -1,11 +1,10 @@
 "use client";
 
-import { FormEvent, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import "../plans/plans.css";
 import "./global-opportunity.css";
 
-const countries = "Afghanistan|Albania|Algeria|Andorra|Angola|Argentina|Armenia|Australia|Austria|Azerbaijan|Bahamas|Bahrain|Bangladesh|Barbados|Belgium|Belize|Benin|Bhutan|Bolivia|Botswana|Brazil|Bulgaria|Cambodia|Cameroon|Canada|Chile|China|Colombia|Costa Rica|Croatia|Cyprus|Czechia|Denmark|Dominican Republic|Ecuador|Egypt|Estonia|Eswatini|Ethiopia|Finland|France|Gabon|Gambia|Georgia|Germany|Ghana|Greece|Guatemala|Guinea|Guyana|Haiti|Honduras|Hungary|Iceland|India|Indonesia|Iran|Iraq|Ireland|Israel|Italy|Jamaica|Japan|Jordan|Kazakhstan|Kenya|Kuwait|Latvia|Lebanon|Lesotho|Liberia|Libya|Lithuania|Luxembourg|Madagascar|Malawi|Malaysia|Maldives|Mali|Malta|Mauritania|Mauritius|Mexico|Moldova|Monaco|Mongolia|Montenegro|Morocco|Mozambique|Namibia|Nepal|Netherlands|New Zealand|Nicaragua|Niger|Nigeria|North Macedonia|Norway|Oman|Pakistan|Panama|Papua New Guinea|Paraguay|Peru|Philippines|Poland|Portugal|Qatar|Romania|Rwanda|Saudi Arabia|Senegal|Serbia|Seychelles|Sierra Leone|Singapore|Slovakia|Slovenia|Somalia|South Africa|South Korea|South Sudan|Spain|Sri Lanka|Sudan|Sweden|Switzerland|Taiwan|Tanzania|Thailand|Togo|Tunisia|Turkey|Uganda|Ukraine|United Arab Emirates|United Kingdom|United States|Uruguay|Uzbekistan|Venezuela|Vietnam|Zambia|Zimbabwe".split("|");
 
 const plans = [
   { number: "PLAN 1 · ENTRY LEVEL", name: "Nexus", price: 120, intro: "Start your branded digital-products business with the core product and entry-level feature access.", features: ["Lifetime Master Reseller Rights", "Core digital-product access with Nexus-level eligibility", "Partner onboarding and the Five Steps business guide", "Learning, marketing and support resources", "Master Reseller commission eligibility up to $120 per qualifying sale"], href: "/membership/checkout?plan=nexus" },
@@ -15,13 +14,6 @@ const plans = [
 
 export default function GlobalOpportunityPage() {
   const [stats, setStats] = useState({ paid: 0, remaining: 81, target: 81 });
-  const [country, setCountry] = useState("South Africa");
-  const [name, setName] = useState("");
-  const [email, setEmail] = useState("");
-  const [phone, setPhone] = useState("");
-  const [consent, setConsent] = useState(false);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
 
   useEffect(() => {
     let live = true;
@@ -30,6 +22,9 @@ export default function GlobalOpportunityPage() {
       .then(d => { if (live && d.stats) setStats(d.stats); })
       .catch(() => {});
     return () => { live = false; };
+  }, []);
+
+  return () => { live = false; };
   }, []);
 
   async function submit(e: FormEvent) {
@@ -127,17 +122,13 @@ export default function GlobalOpportunityPage() {
 
       <section className="vt-global-registration" id="global-registration">
         <div className="vt-plans-kicker">SECURE YOUR INDIVIDUAL POSITION</div>
-        <h2>Register for the Global Opportunity.</h2>
-        <p>Submit your contact details and continue to the secure PayPal checkout. Your position is confirmed only after payment verification.</p>
-        <form onSubmit={submit}>
-          <label>Full name<input required maxLength={140} value={name} onChange={e => setName(e.target.value)} placeholder="Your full name"/></label>
-          <label>Email address<input required type="email" maxLength={254} value={email} onChange={e => setEmail(e.target.value)} placeholder="you@example.com"/></label>
-          <label>Phone number<input required type="tel" maxLength={30} value={phone} onChange={e => setPhone(e.target.value)} placeholder="+27 ..."/></label>
-          <label>Country<select required value={country} onChange={e => setCountry(e.target.value)}>{countries.map(c => <option key={c}>{c}</option>)}</select></label>
-          <label className="vt-global-consent"><input type="checkbox" required checked={consent} onChange={e => setConsent(e.target.checked)}/>I consent to VaultTrades processing my details to manage this registration and payment record. I have read the <Link href="/privacy-policy" target="_blank">Privacy Policy</Link>.</label>
-          {error && <p className="vt-global-error" role="alert">{error}</p>}
-          <button className="vt-plan-select" type="submit" disabled={busy || stats.remaining <= 0}>{busy ? "PREPARING CHECKOUT…" : "Continue to PayPal · US$1,200"}</button>
-        </form>
+        <h2>Continue to secure checkout.</h2>
+        <p>Create your VaultTrades profile before purchasing. Your profile will be used to connect your Digistore24 order to your product access and partner onboarding.</p>
+        <p>Already have a VaultTrades profile? Sign in with that account before continuing.</p>
+        <Link className="vt-plan-select" href="/global-founders/checkout" aria-disabled={stats.remaining <= 0}>
+          {stats.remaining <= 0 ? "FOUNDING POSITIONS FILLED" : "Create Profile / Sign In · Continue to Checkout"}
+          <span>→</span>
+        </Link>
       </section>
       <footer className="vt-global-footer"><strong>VAULTTRADES VE</strong><span>Discover · Trade · Grow</span></footer>
     </main>
