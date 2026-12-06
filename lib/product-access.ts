@@ -93,9 +93,11 @@ export async function getProductAccess(authUserId: string): Promise<ProductAcces
     : membershipCodes.has("nexus_plus") || membershipCodes.has("vaulttrades_nexus_plus") ? "nexus_plus"
     : membershipCodes.has("nexus") || membershipCodes.has("vaulttrades_nexus") ? "nexus" : null;
   const planRank = membershipPlan === "vortex" ? 3 : membershipPlan === "nexus_plus" ? 2 : membershipPlan === "nexus" ? 1 : 0;
-  const analyzer = activeFeature("analyzer") || activeLicense("analyzer") || planRank >= 1;
+  const globalMasterReseller = activeLicense("global_master_reseller");
+  const globalDigitalProductAccess = activeLicense("global_digital_product_access");
+  const analyzer = activeFeature("analyzer") || activeLicense("analyzer") || planRank >= 1 || globalDigitalProductAccess;
   const copy = activeFeature(COPY_TRADING_ENTITLEMENT) || activeLicense(COPY_TRADING_ENTITLEMENT);
-  const foundersMentorship = activeFeature("founders_mentorship") || activeLicense("founders_mentorship");
+  const foundersMentorship = activeFeature("founders_mentorship") || activeLicense("founders_mentorship") || globalMasterReseller;
   const tools = activeFeature("journal_tools") || activeLicense("journal_tools") || planRank >= 2;
   const riskManager = activeFeature("risk_manager") || activeLicense("risk_manager") || planRank >= 3;
   const signals = activeFeature("signals") || activeLicense("signals");
