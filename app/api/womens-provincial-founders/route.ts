@@ -4,8 +4,8 @@ import { createAdminClient } from "@/lib/supabase/admin";
 export const dynamic = "force-dynamic";
 const provinces = ["Eastern Cape","Free State","Gauteng","KwaZulu-Natal","Limpopo","Mpumalanga","Northern Cape","North West","Western Cape"] as const;
 const paymentLinks = {
-  provincial: "https://www.paypal.com/ncp/links/L5ZP7PYYJHZRW",
-  global: "https://www.paypal.com/ncp/links/GZ6JRVPCET6KC",
+  provincial: "https://www.paypal.com/ncp/payment/L5ZP7PYYJHZRW",
+  global: "https://www.paypal.com/ncp/payment/GZ6JRVPCET6KC",
 };
 
 export async function GET() {
