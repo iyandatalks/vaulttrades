@@ -180,3 +180,23 @@
 .vt-global-opportunity .vt-global-note{
   border:1px solid #e7e7e7;
 }
+
+
+/* Render the revised Global Opportunity artwork as an actual image asset. */
+.vt-global-opportunity img.vt-global-art{
+  display:block;
+  position:relative;
+  inset:auto;
+  width:100%;
+  height:clamp(260px,42vw,520px);
+  min-height:0;
+  object-fit:contain;
+  object-position:center;
+  background:#fff;
+  opacity:1;
+}
+@media(max-width:800px){
+  .vt-global-opportunity img.vt-global-art{
+    height:clamp(220px,62vw,360px);
+  }
+}
