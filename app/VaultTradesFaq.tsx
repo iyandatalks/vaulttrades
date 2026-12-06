@@ -3,15 +3,15 @@
 const questions = [
   {
     question: "What is the VaultTrades Master Reseller Rights opportunity?",
-    answer: "It is an opportunity to build and promote your own branded digital-products business using the reseller rights granted under the applicable VaultTrades agreement. Your selected membership plan determines the products, access level and reseller commission eligibility available to you.",
+    answer: "VaultTrades sells digital products with Master Reseller Rights. When you purchase a qualifying product or package, you receive the product access and the right to resell that product under the applicable reseller terms. The product and package description explains exactly what is included.",
   },
   {
-    question: "What am I purchasing when I join as a Master Reseller?",
-    answer: "You are purchasing a membership package that includes the Master Reseller Rights specified in its terms, access to the digital products included in your plan, and partner onboarding and business-building resources. Review the plan comparison and reseller terms before you purchase.",
+    question: "What am I purchasing when I buy a VaultTrades product?",
+    answer: "You are purchasing a digital product or a defined digital-product package—not a membership. The purchase includes the product access and, where expressly stated in the offer, Master Reseller Rights that allow you to resell the qualifying product under the reseller terms.",
   },
   {
-    question: "How do I get access to the digital product?",
-    answer: "After your membership payment is confirmed, you receive access to your partner account. Sign in and follow the onboarding instructions to find the digital products included in your plan. Access is based on your selected package and the applicable product terms.",
+    question: "How is my digital product delivered?",
+    answer: "After Digistore24 confirms your purchase, VaultTrades uses the purchase details to arrange delivery. Follow the instructions on the thank-you page and in the delivery email to access the digital product and any included reseller resources.",
   },
   {
     question: "What does the VaultTrades digital product do?",
@@ -31,15 +31,15 @@ const questions = [
   },
   {
     question: "Do customers automatically receive Master Reseller Rights when they buy a digital product?",
-    answer: "No. Buying access to an individual digital product is not the same as purchasing a Master Reseller membership. Reseller rights are provided only when a customer purchases a qualifying Master Reseller package and accepts its applicable terms. Make this distinction clear when presenting your offers.",
+    answer: "Master Reseller Rights are included only when the specific product offer says they are included. A customer should check the product description and reseller terms before purchasing; ordinary product access alone does not automatically grant resale rights.",
   },
   {
     question: "How do customers receive the product after purchasing from me?",
     answer: "Customers complete the applicable checkout or payment process for the offer they choose. Once payment is verified, product access is provided according to that offer's delivery and access instructions. Explain the product and the type of purchase clearly before directing a customer to checkout.",
   },
   {
-    question: "Can I promote all three membership plans?",
-    answer: "You may introduce customers to the available Nexus, Nexus Plus and Vortex plans. Your own active plan determines the maximum Master Reseller commission you are eligible to receive on a qualifying sale. Sales outside your own plan level are handled through the applicable VaultTrades payment arrangements and partner attribution rules.",
+    question: "Can I promote Nexus, Nexus Plus and Vortex?",
+    answer: "Nexus, Nexus Plus and Vortex are three separately priced digital-product offers. A customer may choose the individual product that matches their needs. Their appearance together on the Global page does not, by itself, make one an upsell or establish a post-purchase upsell sequence.",
   },
   {
     question: "How does Master Reseller commission work?",
@@ -58,8 +58,8 @@ const questions = [
     answer: "A customer who wants to use trading analysis to make trades will need their own compatible broker account. VaultTrades provides analysis tools, not brokerage services or a trading account.",
   },
   {
-    question: "What happens after I purchase my membership?",
-    answer: "Once payment is confirmed, sign in to your partner account and complete the onboarding steps. Review your product access, set up your business profile, submit the payment links permitted by your plan, and use the partner learning and marketing resources to prepare before promoting.",
+    question: "What happens after I purchase the digital product?",
+    answer: "After your purchase is confirmed, follow the product-delivery instructions on the thank-you page. If your purchase includes reseller resources, use the provided instructions to understand your rights, product access and the approved way to promote the product.",
   },
   {
     question: "Are trading results or business income guaranteed?",
