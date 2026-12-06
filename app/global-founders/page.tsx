@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import VaultTradesFaq from "../VaultTradesFaq";
 import "../plans/plans.css";
 import "./global-opportunity.css";
 
@@ -73,6 +74,23 @@ export default function GlobalOpportunityPage() {
         </div>
         <p className="vt-global-service-footnote">Website and domain services are optional, separately purchased annual services. They are not included in the US$1,200 opportunity or the individual plan prices.</p>
       </section>
+
+
+      <section className="vt-global-ecosystem" aria-labelledby="vt-global-ecosystem-title">
+        <div className="vt-plans-kicker">HOW THE MASTER RESELLER ECOSYSTEM WORKS</div>
+        <h2 id="vt-global-ecosystem-title">Understand the ecosystem before you join.</h2>
+        <p className="vt-global-ecosystem-intro">Your membership gives you defined product access and reseller permissions. Follow these steps to understand what you receive, how to use the products and how to introduce them to customers.</p>
+        <ol className="vt-global-ecosystem-steps">
+          <li><span>01</span><div><h3>Choose your Master Reseller package</h3><p>Review the package, product access, reseller permissions and applicable terms before purchasing.</p></div></li>
+          <li><span>02</span><div><h3>Activate your partner access</h3><p>After payment is verified, sign in to your VaultTrades account and follow the partner onboarding instructions.</p></div></li>
+          <li><span>03</span><div><h3>Access and understand your digital products</h3><p>Open the products included in your plan, learn their features and limitations, and understand what a customer needs to use them.</p></div></li>
+          <li><span>04</span><div><h3>Set up your reseller business</h3><p>Complete your business profile and submit the payment links permitted by your plan. Website and domain services are optional and separate.</p></div></li>
+          <li><span>05</span><div><h3>Promote accurately and serve customers</h3><p>Use the approved product information and marketing resources to explain the offer clearly. Individual product access does not automatically include Master Reseller Rights.</p></div></li>
+        </ol>
+        <p className="vt-global-ecosystem-foot">The VaultTrades trading-analysis product supports market assessment. It does not execute trades or guarantee trading results. Customers who choose to trade need their own compatible broker account.</p>
+      </section>
+
+      <VaultTradesFaq />
 
       <section className="vt-global-registration" id="global-registration">
         <div className="vt-plans-kicker">SECURE YOUR INDIVIDUAL POSITION</div>
