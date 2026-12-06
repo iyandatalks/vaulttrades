@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 
 type Partner = { name: string; url: string };
 
-export default function PartnerNetworkSection({ compact = false, nextPath = "/opportunity" }: { compact?: boolean; nextPath?: string }) {
+export default function PartnerNetworkSection({ compact = false, nextPath = "/start" }: { compact?: boolean; nextPath?: string }) {
   const [partners, setPartners] = useState<Partner[]>([]);
   const [loaded, setLoaded] = useState(false);
 
