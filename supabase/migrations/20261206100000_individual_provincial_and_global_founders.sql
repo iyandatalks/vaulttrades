@@ -14,7 +14,7 @@ alter table public.womens_provincial_founders_leads
   drop constraint if exists womens_provincial_founders_leads_contribution_amount_check;
 
 update public.womens_provincial_founders_leads
-set payment_status = 'failed', notes = concat_ws(E'\\n', notes, 'Legacy application superseded by individual founding programme; submit a new application.')
+set payment_status = 'failed', contribution_amount = 950.00, notes = concat_ws(E'\\n', notes, 'Legacy application superseded by individual founding programme; submit a new application.')
 where payment_status = 'pending' and contribution_amount not in (950.00, 1200.00);
 
 alter table public.womens_provincial_founders_leads
