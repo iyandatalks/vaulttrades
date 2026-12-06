@@ -1,5 +1,3 @@
-"use client";
-
 import Link from "next/link";
 
 export const metadata = { title: "Your VaultTrades Order | VaultTrades", description: "Return to your VaultTrades profile and product access." };
