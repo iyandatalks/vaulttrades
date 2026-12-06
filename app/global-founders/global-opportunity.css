@@ -154,3 +154,29 @@
   background:#f7f7f7 !important;
   border:1px solid #e8e8e8;
 }
+
+
+/* Global Master Reseller Opportunity: white panel with consistently dark copy. */
+.vt-global-opportunity .vt-global-offer,
+.vt-global-opportunity .vt-global-offer-copy,
+.vt-global-opportunity .vt-global-note{
+  background:#fff !important;
+}
+.vt-global-opportunity .vt-global-offer{
+  border:1px solid #e7e7e7;
+  box-shadow:none;
+}
+.vt-global-opportunity .vt-global-offer-copy,
+.vt-global-opportunity .vt-global-offer-copy h2,
+.vt-global-opportunity .vt-global-offer-copy .vt-plan-price,
+.vt-global-opportunity .vt-global-offer-copy .vt-plan-price small,
+.vt-global-opportunity .vt-global-offer-copy .vt-plan-intro,
+.vt-global-opportunity .vt-global-offer-copy ul,
+.vt-global-opportunity .vt-global-offer-copy ul li,
+.vt-global-opportunity .vt-global-offer-copy ul li span,
+.vt-global-opportunity .vt-global-note{
+  color:#171b24 !important;
+}
+.vt-global-opportunity .vt-global-note{
+  border:1px solid #e7e7e7;
+}
