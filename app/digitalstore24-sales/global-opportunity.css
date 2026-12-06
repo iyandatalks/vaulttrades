@@ -1,0 +1,216 @@
+.vt-global-opportunity{padding-top:62px}
+.vt-global-opportunity .vt-plans-header{max-width:940px;margin-bottom:32px}
+.vt-global-opportunity .vt-plans-header h1{font-size:clamp(38px,5.5vw,64px)}
+.vt-global-opportunity .vt-global-offer{max-width:1200px;margin:0 auto 24px;padding:28px;display:grid;grid-template-columns:minmax(220px,32%) 1fr;gap:30px;border:1px solid #b78a2c;border-radius:14px;background:#fff;box-shadow:0 15px 38px rgba(99,75,27,.1)}
+.vt-global-opportunity .vt-global-art{min-height:330px;align-self:stretch;display:flex;align-items:center;justify-content:center;background-image:url('/images/global-opportunity.jpg');background-size:contain;background-position:center;background-repeat:no-repeat;border-radius:10px;background-color:#111722}
+.vt-global-opportunity .vt-global-art span{padding:10px 14px;border:1px dashed #d6c8a6;border-radius:8px;color:#9a8a67;background:rgba(250,249,246,.88);font-size:11px;text-align:center}
+.vt-global-opportunity .vt-global-art:has(+ .vt-global-offer-copy){ }
+.vt-global-opportunity .vt-global-offer-copy h2{margin:12px 0 8px;font-size:clamp(26px,3.4vw,38px);color:#171b24}
+.vt-global-opportunity .vt-global-offer-copy .vt-plan-intro{min-height:0}
+.vt-global-opportunity .vt-global-offer-copy ul{margin-top:12px}
+.vt-global-opportunity .vt-global-note{font-size:11px;line-height:1.7;color:#586170;padding:12px 14px;background:#f5f3ed;border-radius:8px}
+.vt-global-opportunity .vt-global-counter{max-width:1200px;margin:0 auto 62px;padding:20px 24px;border:1px solid #e2dac8;border-radius:12px;background:#fbfaf7;display:flex;align-items:center;justify-content:space-between;gap:24px}
+.vt-global-opportunity .vt-global-counter strong{display:block;font-size:38px;line-height:1.1;color:#9b7625}
+.vt-global-opportunity .vt-global-counter span{font-size:12px;color:#586170}
+.vt-global-opportunity .vt-global-counter p{max-width:560px;margin:0;color:#586170;font-size:12px;line-height:1.7}
+.vt-global-opportunity .vt-global-products{max-width:1200px;margin:0 auto 60px}
+.vt-global-opportunity .vt-global-section-heading{text-align:center;margin:0 auto 30px;max-width:820px}
+.vt-global-opportunity .vt-global-section-heading h2{font-size:clamp(28px,4vw,42px);margin:12px 0;color:#171b24}
+.vt-global-opportunity .vt-global-section-heading h2 span{color:#9b7625}
+.vt-global-opportunity .vt-global-section-heading p{font-size:13px;color:#586170}
+.vt-global-opportunity .vt-plan-card{min-height:100%;height:auto}
+.vt-global-opportunity .vt-plan-card h2{min-height:28px}
+.vt-global-opportunity .vt-plan-card .vt-plan-intro{min-height:76px}
+.vt-global-opportunity .vt-global-services,.vt-global-opportunity .vt-global-registration{max-width:1200px;margin:0 auto 56px;padding:30px;border:1px solid #ded8ca;border-radius:14px;background:#fff}
+.vt-global-opportunity .vt-global-services h2,.vt-global-opportunity .vt-global-registration h2{margin:10px 0;font-size:clamp(25px,3vw,34px);color:#171b24}
+.vt-global-opportunity .vt-global-services>p,.vt-global-opportunity .vt-global-registration>p{color:#586170;font-size:12px;line-height:1.7}
+.vt-global-opportunity .vt-global-service-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:22px}
+.vt-global-opportunity .vt-global-service-grid article{padding:20px;border:1px solid #e6dfd0;border-radius:10px;background:#faf9f6}
+.vt-global-opportunity .vt-global-service-grid h3{margin:0 0 8px;font-size:16px;color:#171b24}
+.vt-global-opportunity .vt-global-service-grid strong{font-size:28px;color:#8d6a1d}
+.vt-global-opportunity .vt-global-service-grid strong small{font-size:12px}
+.vt-global-opportunity .vt-global-service-grid p,.vt-global-opportunity .vt-global-service-footnote{font-size:11px;color:#586170;line-height:1.7}
+.vt-global-opportunity .vt-global-registration form{max-width:680px;display:grid;gap:14px;margin-top:22px}
+.vt-global-opportunity .vt-global-registration label{display:grid;gap:7px;color:#313946;font-size:12px;font-weight:700}
+.vt-global-opportunity .vt-global-registration input,.vt-global-opportunity .vt-global-registration select{width:100%;padding:13px;border:1px solid #d8d4ca;border-radius:7px;background:#fff;color:#171b24;font:inherit}
+.vt-global-opportunity .vt-global-registration label small{color:#697282;font-size:10px;font-weight:400;line-height:1.6}
+.vt-global-opportunity .vt-global-registration .vt-global-consent{display:flex;align-items:flex-start;gap:10px;line-height:1.6;font-weight:400}
+.vt-global-opportunity .vt-global-registration .vt-global-consent input{width:auto;margin-top:3px}
+.vt-global-opportunity .vt-global-registration .vt-global-error{color:#a52c20;font-size:12px}
+.vt-global-opportunity .vt-global-registration button{width:100%;border:0;cursor:pointer;font:inherit;font-weight:900}
+.vt-global-opportunity .vt-global-registration button:disabled{opacity:.55;cursor:not-allowed}
+.vt-global-opportunity .vt-global-footer{max-width:1200px;margin:auto;padding:25px 0;border-top:1px solid #ded8ca;display:flex;justify-content:space-between;gap:16px;color:#171b24}
+.vt-global-opportunity .vt-global-footer strong{font-size:17px;letter-spacing:.08em}
+.vt-global-opportunity .vt-global-footer span{font-size:11px;color:#7a6a4a;letter-spacing:.12em;text-transform:uppercase}
+@media(max-width:800px){.vt-global-opportunity .vt-global-offer{grid-template-columns:1fr}.vt-global-opportunity .vt-global-art{min-height:220px}.vt-global-opportunity .vt-global-counter{align-items:flex-start;flex-direction:column}}
+@media(max-width:620px){.vt-global-opportunity{padding:48px 18px 60px}.vt-global-opportunity .vt-global-offer,.vt-global-opportunity .vt-global-services,.vt-global-opportunity .vt-global-registration{padding:20px}.vt-global-opportunity .vt-global-service-grid{grid-template-columns:1fr}.vt-global-opportunity .vt-global-footer{flex-direction:column}}
+
+/* Full-bleed founding opportunity artwork: keep the complete composition visible. */
+.vt-global-opportunity .vt-global-offer{position:relative;display:block;min-height:570px;overflow:hidden;padding:42px;background:#101722;border-color:#9c782b}
+.vt-global-opportunity .vt-global-art{position:absolute;inset:0;min-height:0;z-index:0;background-image:url('/images/global-opportunity.jpg');background-size:contain;background-position:right center;background-repeat:no-repeat;background-color:#101722;opacity:.9}
+.vt-global-opportunity .vt-global-offer:after{content:"";position:absolute;inset:0;z-index:0;pointer-events:none;background:linear-gradient(90deg,rgba(8,13,22,.99) 0%,rgba(8,13,22,.95) 38%,rgba(8,13,22,.66) 65%,rgba(8,13,22,.22) 100%)}
+.vt-global-opportunity .vt-global-offer-copy{position:relative;z-index:1;max-width:720px;padding:8px;color:#f5f1e8}
+.vt-global-opportunity .vt-global-offer-copy h2{color:#f5f1e8}
+.vt-global-opportunity .vt-global-offer-copy .vt-plan-price{color:#f5f1e8}
+.vt-global-opportunity .vt-global-offer-copy ul li{color:#e8e4dc}
+.vt-global-opportunity .vt-global-note{background:rgba(245,241,232,.1);color:#e0d9c8;border:1px solid rgba(215,180,90,.25)}
+@media(max-width:800px){.vt-global-opportunity .vt-global-offer{min-height:0;padding:26px}.vt-global-opportunity .vt-global-art{background-size:auto 58%;background-position:center bottom;opacity:.46}.vt-global-opportunity .vt-global-offer:after{background:linear-gradient(180deg,rgba(8,13,22,.99) 0%,rgba(8,13,22,.95) 55%,rgba(8,13,22,.5) 100%)}.vt-global-opportunity .vt-global-offer-copy{padding:0}}
+@media(max-width:620px){.vt-global-opportunity .vt-global-offer{padding:22px}.vt-global-opportunity .vt-global-art{background-size:auto 42%;background-position:center bottom}}
+
+/* Match the existing VaultTrades VE footer lockup. */
+.vt-global-opportunity .vt-global-footer{align-items:center}
+.vt-global-opportunity .vt-global-footer strong{font-size:15px;letter-spacing:.1em;font-weight:800}
+.vt-global-opportunity .vt-global-footer span{font-size:11px;letter-spacing:.08em;text-transform:none;color:#7a6a4a}
+
+/* Stack the footer brand lockup to keep both lines aligned on the left. */
+.vt-global-opportunity .vt-global-footer{
+  flex-direction:column;
+  align-items:flex-start;
+  justify-content:center;
+  gap:6px;
+  padding:25px 28px;
+}
+.vt-global-opportunity .vt-global-footer strong,
+.vt-global-opportunity .vt-global-footer span{
+  display:block;
+  width:100%;
+  text-align:left;
+}
+
+
+/* Global opportunity artwork is a standalone image, never a text background. */
+.vt-global-opportunity .vt-global-offer{
+  display:flex;
+  flex-direction:column;
+  gap:0;
+  min-height:0;
+  padding:0;
+  overflow:hidden;
+  background:#101722;
+}
+.vt-global-opportunity .vt-global-offer:after{display:none}
+.vt-global-opportunity .vt-global-art{
+  position:relative;
+  inset:auto;
+  z-index:auto;
+  display:block;
+  width:100%;
+  min-height:0;
+  height:clamp(260px,42vw,520px);
+  background-image:url('/images/global-opportunity.jpg');
+  background-size:contain;
+  background-position:center;
+  background-repeat:no-repeat;
+  background-color:#101722;
+  opacity:1;
+}
+.vt-global-opportunity .vt-global-offer-copy{
+  position:relative;
+  z-index:auto;
+  width:100%;
+  max-width:none;
+  padding:30px clamp(22px,4vw,46px) 38px;
+  color:#f5f1e8;
+}
+.vt-global-opportunity .vt-global-offer-copy h2{margin-top:0}
+@media(max-width:800px){
+  .vt-global-opportunity .vt-global-art{
+    height:clamp(220px,62vw,360px);
+    background-size:contain;
+    background-position:center;
+    opacity:1;
+  }
+  .vt-global-opportunity .vt-global-offer-copy{padding:24px 22px 30px}
+}
+
+
+/* Clean white presentation for the Global Master Reseller artwork and offer. */
+.vt-global-opportunity .vt-global-offer{
+  background:#fff !important;
+  border:1px solid #e8e8e8;
+  box-shadow:none;
+}
+.vt-global-opportunity .vt-global-art{
+  background-color:#fff !important;
+  background-image:url('/images/global-opportunity.jpg');
+  background-size:contain !important;
+  background-position:center center !important;
+  background-repeat:no-repeat !important;
+  opacity:1 !important;
+}
+.vt-global-opportunity .vt-global-offer-copy{
+  background:#fff;
+  color:#20242b !important;
+}
+.vt-global-opportunity .vt-global-offer-copy h2,
+.vt-global-opportunity .vt-global-offer-copy .vt-plan-price,
+.vt-global-opportunity .vt-global-offer-copy .vt-plan-intro,
+.vt-global-opportunity .vt-global-offer-copy ul li,
+.vt-global-opportunity .vt-global-offer-copy ul li span,
+.vt-global-opportunity .vt-global-note{
+  color:#20242b !important;
+}
+.vt-global-opportunity .vt-global-note{
+  background:#f7f7f7 !important;
+  border:1px solid #e8e8e8;
+}
+
+
+/* Global Master Reseller Opportunity: white panel with consistently dark copy. */
+.vt-global-opportunity .vt-global-offer,
+.vt-global-opportunity .vt-global-offer-copy,
+.vt-global-opportunity .vt-global-note{
+  background:#fff !important;
+}
+.vt-global-opportunity .vt-global-offer{
+  border:1px solid #e7e7e7;
+  box-shadow:none;
+}
+.vt-global-opportunity .vt-global-offer-copy,
+.vt-global-opportunity .vt-global-offer-copy h2,
+.vt-global-opportunity .vt-global-offer-copy .vt-plan-price,
+.vt-global-opportunity .vt-global-offer-copy .vt-plan-price small,
+.vt-global-opportunity .vt-global-offer-copy .vt-plan-intro,
+.vt-global-opportunity .vt-global-offer-copy ul,
+.vt-global-opportunity .vt-global-offer-copy ul li,
+.vt-global-opportunity .vt-global-offer-copy ul li span,
+.vt-global-opportunity .vt-global-note{
+  color:#171b24 !important;
+}
+.vt-global-opportunity .vt-global-note{
+  border:1px solid #e7e7e7;
+}
+
+
+/* Render the revised Global Opportunity artwork as an actual image asset. */
+.vt-global-opportunity img.vt-global-art{
+  display:block;
+  position:relative;
+  inset:auto;
+  width:100%;
+  height:clamp(260px,42vw,520px);
+  min-height:0;
+  object-fit:contain;
+  object-position:center;
+  background:#fff;
+  opacity:1;
+}
+@media(max-width:800px){
+  .vt-global-opportunity img.vt-global-art{
+    height:clamp(220px,62vw,360px);
+  }
+}
+
+
+/* Customer-facing ecosystem guide on the Global Founders page. */
+.vt-global-opportunity .vt-global-ecosystem{max-width:1200px;margin:0 auto 54px;padding:34px;border:1px solid #e3ded2;border-radius:14px;background:#fbfaf7}
+.vt-global-opportunity .vt-global-ecosystem h2{margin:10px 0;font-size:clamp(27px,3.6vw,40px);color:#171b24}
+.vt-global-opportunity .vt-global-ecosystem-intro{max-width:820px;color:#586170;font-size:13px;line-height:1.8}
+.vt-global-opportunity .vt-global-ecosystem-steps{list-style:none;counter-reset:none;padding:0;margin:26px 0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.vt-global-opportunity .vt-global-ecosystem-steps li{display:flex;gap:15px;padding:19px;border:1px solid #e8e2d6;border-radius:10px;background:#fff}
+.vt-global-opportunity .vt-global-ecosystem-steps li>span{flex:none;color:#9b7625;font-size:13px;font-weight:900;letter-spacing:.08em}
+.vt-global-opportunity .vt-global-ecosystem-steps h3{margin:0 0 7px;color:#171b24;font-size:15px}
+.vt-global-opportunity .vt-global-ecosystem-steps p{margin:0;color:#586170;font-size:12px;line-height:1.7}
+.vt-global-opportunity .vt-global-ecosystem-foot{margin:0;padding:14px 16px;border-left:3px solid #b78a2c;background:#f1efe9;color:#414957;font-size:12px;line-height:1.75}
+.vt-global-opportunity .vt-ecosystem-faq{margin:0 auto 54px;border:1px solid rgba(212,166,55,.2);border-radius:14px}
+@media(max-width:700px){.vt-global-opportunity .vt-global-ecosystem{padding:22px}.vt-global-opportunity .vt-global-ecosystem-steps{grid-template-columns:1fr}}
