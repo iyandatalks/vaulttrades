@@ -71,16 +71,21 @@ export async function POST(request: Request) {
     }
 
     const db = createAdminClient();
-    const { data: profiles, error: profileError } = await db.from("users")
-      .select("id,auth_user_id,email,role")
-      .ilike("email", buyerEmail)
-      .limit(2);
+    const custom = String(params.custom || "");
+    const customAuthUserId = custom.startsWith("vtuser_") ? custom.slice(7) : "";
+    const profileQuery = db.from("users").select("id,auth_user_id,email,role");
+    const { data: profiles, error: profileError } = customAuthUserId
+      ? await profileQuery.eq("auth_user_id", customAuthUserId).limit(2)
+      : await profileQuery.ilike("email", buyerEmail).limit(2);
     if (profileError) throw profileError;
     if (!profiles || profiles.length !== 1 || !profiles[0].id || !profiles[0].auth_user_id) {
       // A non-2xx response asks Digistore24 to retry after the VaultTrades profile is created or corrected.
       return new NextResponse("VaultTrades profile not found or email is ambiguous", { status: 409 });
     }
     const profile = profiles[0];
+    if (customAuthUserId && String(profile.email || "").trim().toLowerCase() !== buyerEmail) {
+      return new NextResponse("The checkout profile and buyer email do not match", { status: 409 });
+    }
 
     if (event === "on_payment" && String(params.transaction_type || "payment") === "payment") {
       const verifiedAt = new Date().toISOString();
