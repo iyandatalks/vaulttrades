@@ -1,15 +1,14 @@
 "use client";
 
-import Link from "next/link";
 import VaultTradesFaq from "../VaultTradesFaq";
 import "../plans/plans.css";
 import "./global-opportunity.css";
 
 
 const plans = [
-  { number: "PLAN 1 · ENTRY LEVEL", name: "Nexus", price: 120, intro: "Start your branded digital-products business with the core product and entry-level feature access.", features: ["Lifetime Master Reseller Rights", "Core digital-product access with Nexus-level eligibility", "Partner onboarding and the Five Steps business guide", "Learning, marketing and support resources", "Master Reseller commission eligibility up to $120 per qualifying sale"], href: "/membership/checkout?plan=nexus" },
-  { number: "PLAN 2 · EXPANDED ACCESS", name: "Nexus Plus", price: 220, intro: "Everything in Nexus, with expanded core product eligibility and the Trading Journal.", features: ["Everything included in Nexus", "Expanded core digital-product access", "Trading Journal", "Partner onboarding, marketing and learning resources", "Master Reseller commission eligibility up to $220 per qualifying sale"], href: "/membership/checkout?plan=nexus_plus", featured: true },
-  { number: "PLAN 3 · FULL AVAILABLE ACCESS", name: "Vortex", price: 520, intro: "The highest membership level, with full available core product access and additional tools.", features: ["Everything included in Nexus Plus", "Full access to all currently available core product features", "Trading Journal", "Additional risk-management and position-sizing tools", "Master Reseller commission eligibility up to $520 per qualifying sale"], href: "/membership/checkout?plan=vortex" },
+  { number: "INDIVIDUAL DIGITAL PRODUCT · 01", name: "Nexus", price: 120, intro: "The entry-level VaultTrades digital product, available as a separate once-off purchase.", features: ["Digital product access as described in the offer", "Master Reseller Rights, subject to the product terms", "Partner onboarding and product guidance", "Master Reseller commission eligibility up to $120 per qualifying sale"] },
+  { number: "INDIVIDUAL DIGITAL PRODUCT · 02", name: "Nexus Plus", price: 220, intro: "A separately priced digital product with expanded features and the Trading Journal.", features: ["Expanded digital product access as described in the offer", "Trading Journal", "Master Reseller Rights, subject to the product terms", "Master Reseller commission eligibility up to $220 per qualifying sale"], featured: true },
+  { number: "INDIVIDUAL DIGITAL PRODUCT · 03", name: "Vortex", price: 520, intro: "The highest-priced individual VaultTrades digital product, with additional tools.", features: ["Digital product access as described in the offer", "Trading Journal and additional risk-management resources", "Master Reseller Rights, subject to the product terms", "Master Reseller commission eligibility up to $520 per qualifying sale"] },
 ];
 
 export default function GlobalOpportunityPage() {
@@ -37,8 +36,8 @@ export default function GlobalOpportunityPage() {
             <li><span>✓</span> Access to future products and learning resources in the partner programme</li>
             <li><span>✓</span> Worldwide founding position; no limits</li>
           </ul>
-          <p className="vt-global-note">Digital product access is provided for 24 months. Master Reseller Rights are lifetime rights, subject to the reseller agreement. Marketplace listing is not guaranteed and is subject to VaultTrades approval.</p>
-          <a className="vt-plan-select" href="#global-registration">Choose the Global Opportunity <span>→</span></a>
+          <p className="vt-global-note">The Global offer includes 24 months of digital product access. Master Reseller Rights are governed by the applicable reseller agreement. Marketplace listing is not guaranteed and is subject to VaultTrades approval.</p>
+          <p className="vt-global-note">Product purchase and delivery will be handled through the approved Digistore24 order process. No third-party payment or checkout links are provided on this information page.</p>
         </div>
       </section>
 
@@ -47,7 +46,7 @@ export default function GlobalOpportunityPage() {
         <header className="vt-global-section-heading">
           <div className="vt-plans-kicker">INDIVIDUAL PRODUCT PLANS</div>
           <h2>Three plans. <span>One business opportunity.</span></h2>
-          <p>Explore the three individual VaultTrades plans. Each plan has its own product access and membership price.</p>
+          <p>Explore the three individual VaultTrades digital products. Each product has its own features and once-off price.</p>
         </header>
         <div className="vt-plans-grid" aria-label="Available VaultTrades product plans">
           {plans.map(plan => (
@@ -55,10 +54,10 @@ export default function GlobalOpportunityPage() {
               <div className="vt-plan-number">{plan.number}</div>
               <h2>{plan.name}</h2>
               <div className="vt-plan-price">${plan.price} <small>USD</small></div>
-              <div className="vt-plan-once">MEMBERSHIP PRICE · ONCE-OFF</div>
+              <div className="vt-plan-once">DIGITAL PRODUCT · ONCE-OFF</div>
               <p className="vt-plan-intro">{plan.intro}</p>
               <ul>{plan.features.map(feature => <li key={feature}><span>✓</span>{feature}</li>)}</ul>
-              <Link className="vt-plan-select" href={plan.href}>Choose {plan.name} <span>→</span></Link>
+              <div className="vt-plan-select vt-plan-select-static">{plan.name} product details <span>·</span></div>
             </article>
           ))}
         </div>
@@ -79,12 +78,12 @@ export default function GlobalOpportunityPage() {
       <section className="vt-global-ecosystem" aria-labelledby="vt-global-ecosystem-title">
         <div className="vt-plans-kicker">HOW THE MASTER RESELLER ECOSYSTEM WORKS</div>
         <h2 id="vt-global-ecosystem-title">Understand the ecosystem before you join.</h2>
-        <p className="vt-global-ecosystem-intro">Your membership gives you defined product access and reseller permissions. Follow these steps to understand what you receive, how to use the products and how to introduce them to customers.</p>
+        <p className="vt-global-ecosystem-intro">Your digital-product purchase includes the product access and any Master Reseller Rights expressly described in the offer. Follow these steps to understand what you receive, how to use the product and how to introduce it to customers.</p>
         <ol className="vt-global-ecosystem-steps">
           <li><span>01</span><div><h3>Choose your Master Reseller package</h3><p>Review the package, product access, reseller permissions and applicable terms before purchasing.</p></div></li>
-          <li><span>02</span><div><h3>Activate your partner access</h3><p>After payment is verified, sign in to your VaultTrades account and follow the partner onboarding instructions.</p></div></li>
+          <li><span>02</span><div><h3>Activate your partner access</h3><p>After Digistore24 confirms your purchase, follow the product-delivery instructions supplied on the thank-you page and in your delivery email.</p></div></li>
           <li><span>03</span><div><h3>Access and understand your digital products</h3><p>Open the products included in your plan, learn their features and limitations, and understand what a customer needs to use them.</p></div></li>
-          <li><span>04</span><div><h3>Set up your reseller business</h3><p>Complete your business profile and submit the payment links permitted by your plan. Website and domain services are optional and separate.</p></div></li>
+          <li><span>04</span><div><h3>Set up your reseller business</h3><p>Complete the relevant product and reseller setup steps. Any optional website or domain service is separate from the digital-product purchase.</p></div></li>
           <li><span>05</span><div><h3>Promote accurately and serve customers</h3><p>Use the approved product information and marketing resources to explain the offer clearly. Individual product access does not automatically include Master Reseller Rights.</p></div></li>
         </ol>
         <p className="vt-global-ecosystem-foot">The VaultTrades trading-analysis product supports market assessment. It does not execute trades or guarantee trading results. Customers who choose to trade need their own compatible broker account.</p>
@@ -92,15 +91,10 @@ export default function GlobalOpportunityPage() {
 
       <VaultTradesFaq />
 
-      <section className="vt-global-registration" id="global-registration">
-        <div className="vt-plans-kicker">SECURE YOUR INDIVIDUAL POSITION</div>
-        <h2>Continue to secure checkout.</h2>
-        <p>Create your VaultTrades profile before purchasing. Your profile will be used to connect your Digistore24 order to your product access and partner onboarding.</p>
-        <p>Already have a VaultTrades profile? Sign in with that account before continuing.</p>
-        <Link className="vt-plan-select" href="/global-founders/checkout" onClick={(event) => { event.preventDefault(); const ref = new URLSearchParams(window.location.search).get("ref"); window.location.assign(`/global-founders/checkout${ref ? `?ref=${encodeURIComponent(ref)}` : ""}`); }}>
-          Create Profile / Sign In · Continue to Checkout
-          <span>→</span>
-        </Link>
+      <section className="vt-global-registration" id="global-product-information">
+        <div className="vt-plans-kicker">PRODUCT INFORMATION</div>
+        <h2>Choose the digital product that fits your needs.</h2>
+        <p>The Global Master Reseller offer and the three individual products are presented here for information. Purchase links will be provided through the approved Digistore24 order forms only, once each product has passed setup and testing.</p>
       </section>
       <footer className="vt-global-footer"><strong>VAULTTRADES VE</strong><span>Discover · Trade · Grow</span></footer>
     </main>
