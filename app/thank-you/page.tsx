@@ -11,7 +11,7 @@ export default function ThankYouPage() {
       <section style={{ maxWidth: 820, margin: "0 auto", border: "1px solid rgba(215,180,90,.42)", borderRadius: 16, padding: "clamp(26px,5vw,52px)", background: "linear-gradient(145deg,#131b29,#0b1019)" }}>
         <div style={{ color: "#d7b45a", fontSize: 11, fontWeight: 800, letterSpacing: ".2em" }}>VAULTTRADES VE</div>
         <h1 style={{ fontSize: "clamp(34px,5vw,52px)", lineHeight: 1.08, margin: "18px 0 14px" }}>Thank you for your purchase.</h1>
-        <p style={{ color: "#c5cbd5", fontSize: 16, lineHeight: 1.75 }}>Your order has been submitted. Keep your order confirmation and use the same email address you entered at checkout when accessing VaultTrades.</p>
+        <p style={{ color: "#c5cbd5", fontSize: 16, lineHeight: 1.75 }}>Your order has been submitted through Digistore24. Your credit card statement will show a charge from Digistore24. Digistore24 processes the checkout payment; VaultTrades will independently verify the transaction before approving your profile and enabling the product access you purchased.</p>
         <div style={{ margin: "28px 0", padding: 22, background: "#0a111d", border: "1px solid #343d4b", borderRadius: 10 }}>
           <h2 style={{ fontSize: 21, margin: "0 0 14px" }}>What happens next?</h2>
           <ol style={{ margin: 0, paddingLeft: 22, color: "#e6e3dc", lineHeight: 1.9 }}>
