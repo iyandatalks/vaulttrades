@@ -75,21 +75,22 @@ export default function GlobalOpportunityPage() {
           <div className="vt-plan-price">$1,200 <small>USD · ONCE-OFF</small></div>
           <p className="vt-plan-intro">One worldwide founding opportunity with full access to the VaultTrades partner product offering and the resources to build your business.</p>
           <ul>
-            <li><span>✓</span> Master Reseller Rights to use and resell eligible VaultTrades digital products</li>
-            <li><span>✓</span> Access to all currently available VaultTrades digital products and Wealth Builder</li>
-            <li><span>✓</span> Seven-day mentorship covering the basic trading structure</li>
-            <li><span>✓</span> Partner onboarding, business-building, learning and marketing resources</li>
-            <li><span>✓</span> Access to future products and learning resources added to the partner programme</li>
-            <li><span>✓</span> One individual worldwide founding position; no province or country allocation limits</li>
+            <li><span>✓</span> Master Reseller Rights</li>
+            <li><span>✓</span> Access to digital products</li>
+            <li><span>✓</span> Access to Wealth Builder</li>
+            <li><span>✓</span> Access to Mentorship</li>
+            <li><span>✓</span> Partner Onboarding, business-building, learning and marketing resources</li>
+            <li><span>✓</span> Access to future products and learning resources in the partner programme</li>
+            <li><span>✓</span> Worldwide founding position; no limits</li>
           </ul>
-          <p className="vt-global-note">Marketplace listing is selective and subject to VaultTrades approval. Purchasing this opportunity does not automatically guarantee a Marketplace listing. Income is not guaranteed and depends on actual qualifying sales.</p>
+          <p className="vt-global-note">Marketplace listing is not guaranteed and is subject to VaultTrades approval.</p>
           <a className="vt-plan-select" href="#global-registration">Choose the Global Opportunity <span>→</span></a>
         </div>
       </section>
 
       <section className="vt-global-counter" aria-live="polite">
         <div><div className="vt-plans-kicker">WORLDWIDE FOUNDING ALLOCATION</div><strong>{stats.remaining}</strong><span> of 81 positions remaining</span></div>
-        <p>All founding positions are worldwide. Your country is collected for contact and registration purposes only; it does not create a separate allocation.</p>
+
       </section>
 
       <section className="vt-global-products">
@@ -132,7 +133,7 @@ export default function GlobalOpportunityPage() {
           <label>Full name<input required maxLength={140} value={name} onChange={e => setName(e.target.value)} placeholder="Your full name"/></label>
           <label>Email address<input required type="email" maxLength={254} value={email} onChange={e => setEmail(e.target.value)} placeholder="you@example.com"/></label>
           <label>Phone number<input required type="tel" maxLength={30} value={phone} onChange={e => setPhone(e.target.value)} placeholder="+27 ..."/></label>
-          <label>Country<select required value={country} onChange={e => setCountry(e.target.value)}>{countries.map(c => <option key={c}>{c}</option>)}</select><small>Your country is recorded for contact and registration purposes only. All 81 founding positions are worldwide.</small></label>
+          <label>Country<select required value={country} onChange={e => setCountry(e.target.value)}>{countries.map(c => <option key={c}>{c}</option>)}</select></label>
           <label className="vt-global-consent"><input type="checkbox" required checked={consent} onChange={e => setConsent(e.target.checked)}/>I consent to VaultTrades processing my details to manage this registration and payment record. I have read the <Link href="/privacy-policy" target="_blank">Privacy Policy</Link>.</label>
           {error && <p className="vt-global-error" role="alert">{error}</p>}
           <button className="vt-plan-select" type="submit" disabled={busy || stats.remaining <= 0}>{busy ? "PREPARING CHECKOUT…" : "Continue to PayPal · US$1,200"}</button>
