@@ -91,6 +91,14 @@ export default function GlobalOpportunityPage() {
 
       <VaultTradesFaq />
 
+      <section className="vt-global-registration" id="refund-policy">
+        <div className="vt-plans-kicker">CUSTOMER INFORMATION</div>
+        <h2>Refund and Return Policy</h2>
+        <p>VaultTrades digital products are covered by a 60-day refund period from the original purchase date, subject to the applicable Digistore24 refund terms and consumer-protection requirements. To request a refund, contact VaultTrades support with your name, checkout email address and order reference. Approved refunds are returned through the original payment provider. If a refund is approved, access to the refunded digital product and any associated Master Reseller Rights will be withdrawn.</p>
+        <p>For product access difficulties, contact support so we can assist. Master Reseller Rights apply only where expressly included in the purchased offer and are governed by the applicable reseller terms. VaultTrades does not guarantee trading profits, business income, sales or commissions.</p>
+        <p><a href="/refund-policy">Read the full Refund and Return Policy</a></p>
+      </section>
+
       <section className="vt-global-registration" id="global-product-information">
         <div className="vt-plans-kicker">PRODUCT INFORMATION</div>
         <h2>Choose the digital product that fits your needs.</h2>
