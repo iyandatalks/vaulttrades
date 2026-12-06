@@ -13,6 +13,10 @@ alter table public.womens_provincial_founders_leads
   drop constraint if exists womens_provincial_founders_leads_purchase_type_check,
   drop constraint if exists womens_provincial_founders_leads_contribution_amount_check;
 
+update public.womens_provincial_founders_leads
+set payment_status = 'failed', notes = concat_ws(E'\\n', notes, 'Legacy application superseded by individual founding programme; submit a new application.')
+where payment_status = 'pending' and contribution_amount not in (950.00, 1200.00);
+
 alter table public.womens_provincial_founders_leads
   add constraint womens_founders_category_check check (partner_category in ('provincial','global')),
   add constraint womens_founders_geography_check check (
