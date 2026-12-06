@@ -2,7 +2,7 @@
 .vt-global-opportunity .vt-plans-header{max-width:940px;margin-bottom:32px}
 .vt-global-opportunity .vt-plans-header h1{font-size:clamp(38px,5.5vw,64px)}
 .vt-global-opportunity .vt-global-offer{max-width:1200px;margin:0 auto 24px;padding:28px;display:grid;grid-template-columns:minmax(220px,32%) 1fr;gap:30px;border:1px solid #b78a2c;border-radius:14px;background:#fff;box-shadow:0 15px 38px rgba(99,75,27,.1)}
-.vt-global-opportunity .vt-global-art{min-height:330px;align-self:stretch;display:flex;align-items:center;justify-content:center;background-image:url('/images/global-opportunity.png');background-size:contain;background-position:center;background-repeat:no-repeat;border-radius:10px;background-color:#faf9f6}
+.vt-global-opportunity .vt-global-art{min-height:330px;align-self:stretch;display:flex;align-items:center;justify-content:center;background-image:url('/images/global-opportunity.jpg');background-size:contain;background-position:center;background-repeat:no-repeat;border-radius:10px;background-color:#111722}
 .vt-global-opportunity .vt-global-art span{padding:10px 14px;border:1px dashed #d6c8a6;border-radius:8px;color:#9a8a67;background:rgba(250,249,246,.88);font-size:11px;text-align:center}
 .vt-global-opportunity .vt-global-art:has(+ .vt-global-offer-copy){ }
 .vt-global-opportunity .vt-global-offer-copy h2{margin:12px 0 8px;font-size:clamp(26px,3.4vw,38px);color:#171b24}
