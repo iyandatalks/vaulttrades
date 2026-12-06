@@ -1,7 +1,12 @@
 import { redirect } from "next/navigation";
 
-export default async function GlobalOpportunityAlias({ searchParams }: { searchParams: Promise<{ ref?: string }> }) {
+export default async function GlobalOpportunityAlias({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const params = await searchParams;
-  const query = params.ref ? `?ref=${encodeURIComponent(params.ref)}` : "";
-  redirect(`/womens-provincial-founders${query}`);
+  const query = new URLSearchParams();
+  for (const [key, value] of Object.entries(params)) {
+    if (Array.isArray(value)) value.forEach(item => query.append(key, item));
+    else if (value !== undefined) query.set(key, value);
+  }
+  const suffix = query.toString();
+  redirect(`/global-founders${suffix ? `?${suffix}` : ""}`);
 }
