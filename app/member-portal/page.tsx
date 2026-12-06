@@ -59,6 +59,10 @@ export default async function MemberPortalPage() {
     MEMBERSHIP_CODES.has(String(license.entitlement_code || "").toLowerCase()) &&
     isCurrent(license.start_at, license.end_at)
   );
+  const hasGlobalMasterResellerAccess = (licenses ?? []).some((license: any) =>
+    String(license.entitlement_code || "").toLowerCase() === "global_master_reseller" &&
+    isCurrent(license.start_at, license.end_at)
+  );
   const hasJournalToolsAccess = (licenses ?? []).some((license: any) =>
     String(license.entitlement_code || "").toLowerCase() === "journal_tools" &&
     isCurrent(license.start_at, license.end_at)
