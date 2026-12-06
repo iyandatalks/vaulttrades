@@ -4,6 +4,8 @@ import VaultTradesFaq from "../VaultTradesFaq";
 import "../plans/plans.css";
 import "./global-opportunity.css";
 
+const DIGISTORE24_PAYMENT_URL = "https://www.digistore24.com/receipt/3CUTYDWM/Y5T2KDY6";
+
 
 const plans = [
   { number: "INDIVIDUAL DIGITAL PRODUCT · 01", name: "Nexus", price: 120, intro: "The entry-level VaultTrades digital product, available as a separate once-off purchase.", features: ["Digital product access as described in the offer", "Master Reseller Rights, subject to the product terms", "Partner onboarding and product guidance", "Master Reseller commission eligibility up to $120 per qualifying sale"] },
@@ -37,7 +39,7 @@ export default function GlobalOpportunityPage() {
             <li><span>✓</span> Worldwide founding position; no limits</li>
           </ul>
           <p className="vt-global-note">The Global offer includes 24 months of digital product access. Master Reseller Rights are governed by the applicable reseller agreement. Marketplace listing is not guaranteed and is subject to VaultTrades approval.</p>
-          <p className="vt-global-note">Product purchase and delivery will be handled through the approved Digistore24 order process. No third-party payment or checkout links are provided on this information page.</p>
+          <a className="vt-plan-select" href={DIGISTORE24_PAYMENT_URL} target="_blank" rel="noopener noreferrer">Purchase Global Opportunity · US$1,200 <span>→</span></a>
         </div>
       </section>
 
@@ -57,7 +59,7 @@ export default function GlobalOpportunityPage() {
               <div className="vt-plan-once">DIGITAL PRODUCT · ONCE-OFF</div>
               <p className="vt-plan-intro">{plan.intro}</p>
               <ul>{plan.features.map(feature => <li key={feature}><span>✓</span>{feature}</li>)}</ul>
-              <div className="vt-plan-select vt-plan-select-static">{plan.name} product details <span>·</span></div>
+              <a className="vt-plan-select" href={DIGISTORE24_PAYMENT_URL} target="_blank" rel="noopener noreferrer">Purchase {plan.name} · US${plan.price} <span>→</span></a>
             </article>
           ))}
         </div>
@@ -68,8 +70,8 @@ export default function GlobalOpportunityPage() {
         <h2>Build your branded online presence.</h2>
         <p>These services are separate from the Global Master Reseller Opportunity and the individual product plan prices.</p>
         <div className="vt-global-service-grid">
-          <article><h3>Website service</h3><strong>US$39 <small>/ year</small></strong><p>Website setup and annual service.</p></article>
-          <article><h3>Domain service</h3><strong>US$30 <small>/ year</small></strong><p>Domain setup and annual renewal.</p></article>
+          <article><h3>Website service</h3><strong>US$39 <small>/ year</small></strong><p>Website setup and annual service.</p><a className="vt-plan-select" href={DIGISTORE24_PAYMENT_URL} target="_blank" rel="noopener noreferrer">Pay US$39 <span>→</span></a></article>
+          <article><h3>Domain service</h3><strong>US$30 <small>/ year</small></strong><p>Domain setup and annual renewal.</p><a className="vt-plan-select" href={DIGISTORE24_PAYMENT_URL} target="_blank" rel="noopener noreferrer">Pay US$30 <span>→</span></a></article>
         </div>
         <p className="vt-global-service-footnote">Website and domain services are optional, separately purchased annual services. They are not included in the US$1,200 opportunity or the individual plan prices.</p>
       </section>
@@ -102,7 +104,7 @@ export default function GlobalOpportunityPage() {
       <section className="vt-global-registration" id="global-product-information">
         <div className="vt-plans-kicker">PRODUCT INFORMATION</div>
         <h2>Choose the digital product that fits your needs.</h2>
-        <p>The Global Master Reseller offer and the three individual products are presented here for information. Purchase links will be provided through the approved Digistore24 order forms only, once each product has passed setup and testing.</p>
+        <p>Select the relevant purchase link above to continue to Digistore24. The payment destination supplied for this page is currently the same for all six offers.</p>
       </section>
       <footer className="vt-global-footer"><strong>VAULTTRADES VE</strong><span>Discover · Trade · Grow</span></footer>
     </main>
