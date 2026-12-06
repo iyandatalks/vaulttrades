@@ -37,10 +37,6 @@ export default function WomensFoundersPromo() {
   return (
     <section className="vt-womens-promo">
       <div className="vt-womens-promo-inner">
-        <div className="vt-womens-promo-top">
-          <span className="vt-womens-promo-tag">81 INDIVIDUALS · GLOBAL OPPORTUNITY</span>
-          <span className="vt-womens-promo-kicker">THE FOUNDING OPPORTUNITY</span>
-        </div>
         <div className="vt-womens-promo-intro">
           <div className="vt-womens-promo-image">
             <img src="/images/womens-founders.jpg" alt="Founding partners coming together in business" />
