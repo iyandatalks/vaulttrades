@@ -73,7 +73,10 @@ export default function ProfilePage() {
       <strong>Signed in as</strong>{partnerPortal?.isPartner && partnerDisplayName ? <p style={{ color: "#111827", fontWeight: 900, margin: "8px 0 4px" }}>{partnerDisplayName}</p> : <p className="muted">{email}</p>}{partnerPortal?.isPartner && partnerDisplayName && <p className="muted" style={{ marginTop: -8 }}>{email}</p>}
       <button onClick={handleLogout} className="button" type="button">Log out</button>
     </div>}
-    {!loading && !email && <div style={{ marginTop: 24 }}><Link className="button" href="/auth/login">Log in</Link></div>}
+    {!loading && !email && <div style={{ marginTop: 24, display: "flex", gap: 10, flexWrap: "wrap" }}>
+      <Link className="button" href="/auth/register?next=%2Fprofile">Create Profile</Link>
+      <Link className="button" href="/auth/login?next=%2Fprofile">Log in</Link>
+    </div>}
 
     {!loading && email && partnerPortal?.isPartner && partnerServices && <section className="vt-info-card" style={{ marginTop: 24, textAlign: "left", border: "1px solid rgba(212,166,55,.45)" }}>
       <div className="vt-label">PARTNER WEBSITE & DOMAIN</div>
