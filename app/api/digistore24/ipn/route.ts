@@ -89,7 +89,9 @@ export async function POST(request: Request) {
 
     const db = createAdminClient();
     const custom = String(params.custom || "");
-    const customAuthUserId = custom.startsWith("vtuser_") ? custom.slice(7) : "";
+    const [customUserPart, customReferralPart] = custom.split("|");
+    const customAuthUserId = customUserPart.startsWith("vtuser_") ? customUserPart.slice(7) : "";
+    const referralCode = customReferralPart?.startsWith("ref_") ? customReferralPart.slice(4).toUpperCase() : "";
     const profileQuery = db.from("users").select("id,auth_user_id,email,role");
     const { data: profiles, error: profileError } = customAuthUserId
       ? await profileQuery.eq("auth_user_id", customAuthUserId).limit(2)
@@ -130,6 +132,7 @@ export async function POST(request: Request) {
           amount: params.amount_brutto || params.transaction_amount || null,
           currency: params.currency || params.transaction_currency || "USD",
           rights: "lifetime_subject_to_reseller_agreement",
+          referral_code: referralCode || null,
         },
         updated_at: verifiedAt,
       });
@@ -152,6 +155,7 @@ export async function POST(request: Request) {
           transaction_id: transactionId || null,
           product_id: params.product_id || null,
           access_period_months: 24,
+          referral_code: referralCode || null,
         },
         updated_at: verifiedAt,
       });
