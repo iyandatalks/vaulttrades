@@ -61,3 +61,18 @@
 .vt-global-opportunity .vt-global-footer{align-items:center}
 .vt-global-opportunity .vt-global-footer strong{font-size:15px;letter-spacing:.1em;font-weight:800}
 .vt-global-opportunity .vt-global-footer span{font-size:11px;letter-spacing:.08em;text-transform:none;color:#7a6a4a}
+
+/* Stack the footer brand lockup to keep both lines aligned on the left. */
+.vt-global-opportunity .vt-global-footer{
+  flex-direction:column;
+  align-items:flex-start;
+  justify-content:center;
+  gap:6px;
+  padding:25px 28px;
+}
+.vt-global-opportunity .vt-global-footer strong,
+.vt-global-opportunity .vt-global-footer span{
+  display:block;
+  width:100%;
+  text-align:left;
+}
