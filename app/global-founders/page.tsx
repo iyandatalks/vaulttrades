@@ -85,8 +85,8 @@ export default function GlobalOpportunityPage() {
         <h2>Continue to secure checkout.</h2>
         <p>Create your VaultTrades profile before purchasing. Your profile will be used to connect your Digistore24 order to your product access and partner onboarding.</p>
         <p>Already have a VaultTrades profile? Sign in with that account before continuing.</p>
-        <Link className="vt-plan-select" href="/global-founders/checkout" aria-disabled={stats.remaining <= 0}>
-          {stats.remaining <= 0 ? "FOUNDING POSITIONS FILLED" : "Create Profile / Sign In · Continue to Checkout"}
+        <Link className="vt-plan-select" href="/global-founders/checkout">
+          Create Profile / Sign In · Continue to Checkout
           <span>→</span>
         </Link>
       </section>
