@@ -141,6 +141,13 @@ export async function middleware(request: NextRequest) {
 
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) {
+    if (pathname === "/profile") {
+      const destination = request.nextUrl.clone();
+      destination.pathname = "/auth/register";
+      destination.search = "";
+      destination.searchParams.set("next", "/profile");
+      return NextResponse.redirect(destination);
+    }
     if (!hasPartnerAccess) {
       const destination = request.nextUrl.clone();
       destination.pathname = isPartnerDomain ? "/start" : "/contact-partner";
