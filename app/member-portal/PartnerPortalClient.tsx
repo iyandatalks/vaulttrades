@@ -15,6 +15,7 @@ type WebsiteRequest = {
 type Props = {
   memberName: string; memberEmail: string; referralCode: string;
   activePlan: "nexus" | "nexus_plus" | "vortex" | null;
+  globalMasterReseller?: boolean;
   websiteRequests: WebsiteRequest[]; requestActionsAvailable: boolean;
 };
 
@@ -56,7 +57,7 @@ function chooseFemaleVoice(voices: SpeechSynthesisVoice[]) {
   return candidates.sort((a, b) => score(b) - score(a))[0] ?? null;
 }
 
-export default function PartnerPortalClient({ memberName, memberEmail, referralCode, activePlan, websiteRequests, requestActionsAvailable }: Props) {
+export default function PartnerPortalClient({ memberName, memberEmail, referralCode, activePlan, globalMasterReseller = false, websiteRequests, requestActionsAvailable }: Props) {
   const [activeTopic, setActiveTopic] = useState("onboarding");
   const [topics, setTopics] = useState<PartnerTopic[]>(defaultTopics);
   const [knowledgeResources, setKnowledgeResources] = useState<PartnerKnowledgeResource[]>([]);
@@ -89,8 +90,8 @@ export default function PartnerPortalClient({ memberName, memberEmail, referralC
   const [websiteRows, setWebsiteRows] = useState(websiteRequests);
   const [submitting, setSubmitting] = useState(false);
   const [websiteMessage, setWebsiteMessage] = useState("");
-  const allowedPaymentProducts = activePlan === "vortex" ? ["nexus", "nexus_plus", "vortex"] : activePlan === "nexus_plus" ? ["nexus", "nexus_plus"] : activePlan === "nexus" ? ["nexus"] : [];
-  const planLabel = activePlan === "vortex" ? "Plan 3 · Vortex" : activePlan === "nexus_plus" ? "Plan 2 · Nexus Plus" : activePlan === "nexus" ? "Plan 1 · Nexus" : "No active membership plan detected";
+  const allowedPaymentProducts = globalMasterReseller ? ["nexus", "nexus_plus", "vortex"] : activePlan === "vortex" ? ["nexus", "nexus_plus", "vortex"] : activePlan === "nexus_plus" ? ["nexus", "nexus_plus"] : activePlan === "nexus" ? ["nexus"] : [];
+  const planLabel = globalMasterReseller ? "Global Founding Master Reseller" : activePlan === "vortex" ? "Plan 3 · Vortex" : activePlan === "nexus_plus" ? "Plan 2 · Nexus Plus" : activePlan === "nexus" ? "Plan 1 · Nexus" : "No active membership plan detected";
 
   useEffect(() => {
     let cancelled = false;
@@ -335,12 +336,14 @@ export default function PartnerPortalClient({ memberName, memberEmail, referralC
       case "community":
         return <div className="pt-card"><span className="pt-kicker">STEP 3 · COMMUNITY ACCESS</span><h1>Join the VaultTrades Community</h1><p className="pt-lead">Share your personal community link with people who want to join. A once-off $10 USD joining payment gives the customer eligibility for Community membership. PayPal verifies the payment, and Community access is granted once that payment is verified.</p><ul><li>Community Feed</li><li>Read-only Member Discussions</li><li>Community Leaderboard</li></ul><a className="pt-primary pt-anchor" href={communityUrl} target="_blank" rel="noreferrer">Open Your Community Link ↗</a></div>;
       case "digital": {
-        const digitalItems = activePlan ? [
+        const digitalItems = globalMasterReseller ? [
+          {title:"VaultTrades Digital Product",detail:"Global Founding access · All available Analyzer strategies",href:"/analyzer?strategy=vaulttradesNexus",open:"Open Digital Product"}
+        ] : activePlan ? [
           {title:"VaultTrades Analyzer",detail:activePlan === "nexus" ? "Plan 1 · Nexus strategy only" : activePlan === "nexus_plus" ? "Plan 2 · Nexus and Nexus Plus strategies" : "Plan 3 · All available Analyzer strategies",href:"/analyzer?strategy=vaulttradesNexus",open:"Open Analyzer"},
           ...(activePlan === "nexus_plus" || activePlan === "vortex" ? [{title:"Trading Journal",detail:"Included with Plan 2 and Plan 3",href:"/journal",open:"Open Journal"}] : []),
           ...(activePlan === "vortex" ? [{title:"Risk Management · Calculate Lot Size",detail:"Calculate position size from account risk and stop-loss distance",href:"/risk-manager",open:"Calculate Lot Size"}] : [])
         ] : [];
-        const lockedItems = activePlan === "nexus"
+        const lockedItems = globalMasterReseller ? [] : activePlan === "nexus"
           ? ["Nexus Plus strategy · Analyzer","Vortex strategy · Analyzer","Trading Journal · Plan 2+","Risk Management · Plan 3"]
           : activePlan === "nexus_plus"
             ? ["Vortex strategy · Analyzer","Risk Management · Plan 3"]
