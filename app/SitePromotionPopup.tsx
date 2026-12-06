@@ -37,13 +37,22 @@ export default function SitePromotionPopup() {
 
   useEffect(() => {
     let cancelled = false;
-    fetch("/api/promotions", { cache: "no-store" })
+    // Promotions are only permitted on verified, assigned partner websites.
+    fetch("/api/partner-site", { cache: "no-store" })
       .then(async response => {
-        if (!response.ok) throw new Error("Promotions unavailable");
+        if (!response.ok) throw new Error("Partner site could not be verified");
         return response.json();
       })
+      .then(partnerSite => {
+        if (cancelled || partnerSite?.isPartnerSite !== true || partnerSite?.assigned !== true || !partnerSite?.partnerCode) return null;
+        return fetch("/api/promotions", { cache: "no-store" })
+          .then(async response => {
+            if (!response.ok) throw new Error("Promotions unavailable");
+            return response.json();
+          });
+      })
       .then(data => {
-        if (cancelled) return;
+        if (cancelled || !data) return;
         const items = (data.promotions || []) as Promotion[];
         const contractorPromotion: Promotion = {
           id: "vt-global-contracting",
