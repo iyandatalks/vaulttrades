@@ -24,6 +24,23 @@ function validSignature(params: Record<string, string>, passphrase: string) {
   return timingSafeEqual(Buffer.from(received), Buffer.from(expected));
 }
 
+async function saveLicense(db: any, values: Record<string, any>) {
+  const { data: existing, error: findError } = await db.from("product_licenses")
+    .select("id")
+    .eq("user_id", values.user_id)
+    .eq("payment_reference", values.payment_reference)
+    .eq("entitlement_code", values.entitlement_code)
+    .maybeSingle();
+  if (findError) throw findError;
+  if (existing?.id) {
+    const { error } = await db.from("product_licenses").update(values).eq("id", existing.id);
+    if (error) throw error;
+    return;
+  }
+  const { error } = await db.from("product_licenses").insert(values);
+  if (error) throw error;
+}
+
 function isGlobalProduct(params: Record<string, string>) {
   const configuredId = String(process.env.DIGISTORE24_GLOBAL_PRODUCT_ID || "").trim();
   const productId = String(params.product_id || "").trim();
@@ -92,7 +109,7 @@ export async function POST(request: Request) {
       const paymentReference = "digistore24:" + (transactionId || orderId);
       const digitalAccessEnd = addMonths(new Date(verifiedAt), 24).toISOString();
 
-      const { error: rightsError } = await db.from("product_licenses").upsert({
+      await saveLicense(db, {
         user_id: profile.id,
         email: profile.email || buyerEmail,
         purchased_product_code: "global_master_reseller",
@@ -115,10 +132,9 @@ export async function POST(request: Request) {
           rights: "lifetime_subject_to_reseller_agreement",
         },
         updated_at: verifiedAt,
-      }, { onConflict: "payment_reference,entitlement_code" });
-      if (rightsError) throw rightsError;
+      });
 
-      const { error: digitalError } = await db.from("product_licenses").upsert({
+      await saveLicense(db, {
         user_id: profile.id,
         email: profile.email || buyerEmail,
         purchased_product_code: "global_master_reseller",
@@ -138,8 +154,7 @@ export async function POST(request: Request) {
           access_period_months: 24,
         },
         updated_at: verifiedAt,
-      }, { onConflict: "payment_reference,entitlement_code" });
-      if (digitalError) throw digitalError;
+      });
 
       const { error: userError } = await db.from("users").update({
         role: "partner",
