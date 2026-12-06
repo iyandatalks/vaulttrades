@@ -110,8 +110,7 @@ export default async function MemberPortalPage() {
   });
   const partnerPortalAllowed = isPartnerRole &&
     partnerPortalOverride?.decision !== "revoke" &&
-    partnerServiceActive("domain_setup") &&
-    partnerServiceActive("website_setup");
+    (hasGlobalMasterResellerAccess || (partnerServiceActive("domain_setup") && partnerServiceActive("website_setup")));
   const partnerAccessOnly = partnerPortalAllowed && !activePlan;
 
   let referralUrl: string | null = null;
