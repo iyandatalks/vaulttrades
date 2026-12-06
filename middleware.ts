@@ -22,8 +22,8 @@ const featureProtectedPaths: Record<string, string> = {
 const publicPagePaths = [
   "/", "/products", "/plans", "/opportunity", "/contact-partner", "/reseller-return", "/privacy-policy", "/community", "/womens-provincial-founders", "/global-opportunity", "/global-founders", "/membership/checkout",
 ];
-const authenticatedPaths = ["/profile", "/dashboard"];
-const adminOnlyPaths = ["/membership", "/partners", "/how-it-works", "/admin/partner-websites"];
+const authenticatedPaths = ["/profile"];
+const adminOnlyPaths = ["/dashboard", "/membership", "/how-it-works", "/admin/partner-websites"];
 const partnerEntryPaths = ["/start", "/subscription"];
 
 const isPath = (pathname: string, path: string) =>
@@ -176,6 +176,46 @@ export async function middleware(request: NextRequest) {
   const isAdmin = !profileError && profile?.role === "admin";
   if (adminOnlyPaths.some(path => isPath(pathname, path))) {
     return isAdmin ? response : new NextResponse(null, { status: 404 });
+  }
+
+  // The public partner directory is available only to administrators and partners
+  // whose separate Partner Portal entitlement is currently active.
+  if (isPath(pathname, "/partners")) {
+    if (isAdmin) return response;
+    const isPartnerRole = profile?.role === "partner" || profile?.role === "reseller";
+    if (!isPartnerRole || !process.env.SUPABASE_SERVICE_ROLE_KEY) return new NextResponse(null, { status: 404 });
+    const { data: portalOverride } = await accessDb
+      .from("partner_portal_access_overrides")
+      .select("decision")
+      .eq("auth_user_id", user.id)
+      .maybeSingle();
+    if (portalOverride?.decision === "revoke") return new NextResponse(null, { status: 404 });
+
+    const { data: globalRights } = await accessDb.from("product_licenses")
+      .select("status,start_at,end_at")
+      .eq("user_id", profile.id)
+      .eq("entitlement_code", "global_master_reseller")
+      .eq("status", "active");
+    const now = Date.now();
+    const globalRightsActive = (globalRights ?? []).some((row: any) => {
+      const start = row.start_at ? new Date(row.start_at).getTime() : 0;
+      const end = row.end_at ? new Date(row.end_at).getTime() : Number.POSITIVE_INFINITY;
+      return start <= now && end > now;
+    });
+    if (globalRightsActive) return response;
+
+    const { data: partnerServices } = await accessDb
+      .from("partner_service_entitlements")
+      .select("service_code,status,start_at,end_at")
+      .eq("auth_user_id", user.id);
+    const serviceActive = (code: string) => (partnerServices ?? []).some((row: any) => {
+      const start = row.start_at ? new Date(row.start_at).getTime() : 0;
+      const end = row.end_at ? new Date(row.end_at).getTime() : 0;
+      return row.service_code === code && row.status === "active" && start <= now && end > now;
+    });
+    return serviceActive("domain_setup") && serviceActive("website_setup")
+      ? response
+      : new NextResponse(null, { status: 404 });
   }
 
   if (isPath(pathname, "/member-portal")) {
