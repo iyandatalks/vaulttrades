@@ -196,6 +196,17 @@ export async function middleware(request: NextRequest) {
         .maybeSingle();
 
       if (portalOverride?.decision === "revoke") return new NextResponse(null, { status: 404 });
+      const { data: globalRights } = await adminDb.from("product_licenses")
+        .select("status,start_at,end_at")
+        .eq("user_id", profile.id)
+        .eq("entitlement_code", "global_master_reseller")
+        .eq("status", "active");
+      const globalRightsActive = (globalRights ?? []).some((row: any) => {
+        const start = row.start_at ? new Date(row.start_at).getTime() : 0;
+        const end = row.end_at ? new Date(row.end_at).getTime() : Number.POSITIVE_INFINITY;
+        return start <= Date.now() && end > Date.now();
+      });
+      if (globalRightsActive) return response;
       const { data: partnerServices } = await adminDb
         .from("partner_service_entitlements")
         .select("service_code,status,start_at,end_at")
