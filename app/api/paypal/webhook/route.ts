@@ -270,26 +270,8 @@ export async function POST(request: Request) {
           if (leadUpdateError) return NextResponse.json({ error: "PayPal payment was received, but the Women's Founding application could not be updated." }, { status: 500 });
         }
 
-        if (lead.referrer_user_id) {
-          const commissionReference = `womens-founders:${lead.id}`;
-          const { data: existingCommission, error: commissionLookupError } = await admin.from("referral_commissions")
-            .select("id").eq("subscription_id", commissionReference).maybeSingle();
-          if (commissionLookupError) return NextResponse.json({ error: "Payment was verified, but partner commission lookup failed." }, { status: 500 });
-          if (!existingCommission) {
-            const commissionAmount = Number((captureAmount * 0.2).toFixed(2));
-            const { error: commissionError } = await admin.from("referral_commissions").insert({
-              referrer_id: lead.referrer_user_id,
-              referral_id: null,
-              subscription_id: commissionReference,
-              subscription_amount_usd: captureAmount,
-              commission_rate: 20,
-              commission_amount_usd: commissionAmount,
-              status: "pending",
-            });
-            if (commissionError) return NextResponse.json({ error: "Payment was verified, but partner commission needs admin reconciliation." }, { status: 500 });
-          }
-        }
-        return NextResponse.json({ received: true, verified: true, product: "womens_provincial_founders", commissionUsd: lead.referrer_user_id ? Number((captureAmount * 0.2).toFixed(2)) : 0 }, { status: 200 });
+        // Founding package payments are retained by VaultTrades; no referral commission is paid on these packages.
+        return NextResponse.json({ received: true, verified: true, product: "womens_provincial_founders", commissionUsd: 0 }, { status: 200 });
       }
 
       const { data: customer } = await admin.from("users")
