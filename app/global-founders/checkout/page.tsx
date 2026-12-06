@@ -8,7 +8,10 @@ export const metadata = {
   description: "Continue to the secure Digistore24 checkout for VaultTrades Global Master Reseller Rights.",
 };
 
-export default async function GlobalFoundersCheckoutPage() {
+export default async function GlobalFoundersCheckoutPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+  const params = await searchParams;
+  const referralCandidate = typeof params.ref === "string" ? params.ref.trim().toUpperCase() : "";
+  const referralCode = /^[A-Z0-9_-]{3,64}$/.test(referralCandidate) ? referralCandidate : "";
   const auth = await createClient();
   const { data: { user } } = await auth.auth.getUser();
   if (!user) redirect("/auth/register?next=%2Fglobal-founders%2Fcheckout");
@@ -38,7 +41,7 @@ export default async function GlobalFoundersCheckoutPage() {
     try {
       const checkout = new URL(orderUrl);
       if (checkout.protocol === "https:" && checkout.hostname.endsWith("digistore24.com")) {
-        checkout.searchParams.set("custom", "vtuser_" + user.id);
+        checkout.searchParams.set("custom", "vtuser_" + user.id + (referralCode ? "|ref_" + referralCode : ""));
         checkoutUrl = checkout.toString();
       }
     } catch {
