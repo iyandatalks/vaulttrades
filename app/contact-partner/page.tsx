@@ -4,10 +4,10 @@ export const dynamic = "force-dynamic";
 
 function resolvePartnerDestination(value?: string) {
   const next = String(value || "").trim();
-  if (next === "/opportunity" || next === "/opportunity#income-streams") return next;
+  if (next === "/start" || next === "/start#income-streams") return next;
   const match = next.match(/^\/membership\/checkout\?plan=(nexus|nexus_plus|vortex)$/);
   if (match) return next;
-  return "/opportunity";
+  return "/start";
 }
 
 export default async function ContactPartnerPage({
