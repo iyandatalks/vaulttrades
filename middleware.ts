@@ -8,7 +8,7 @@ const featureProtectedPaths: Record<string, string> = {
   "/journal": "journal_tools",
   "/ai-coach": "journal_tools",
   "/risk-manager": "journal_tools",
-  "/funded-account-wealth-builder": "journal_tools",
+  "/funded-account-wealth-builder": "paid_product",
   "/analyzer": "analyzer",
   "/scanner-automation": "scanner",
   "/automated-trader": "automation",
@@ -248,7 +248,7 @@ export async function middleware(request: NextRequest) {
     else if (featureCode === "journal_tools") allowed = access.tools;
     else if (featureCode === "copy_trading") allowed = access.copy;
     else if (featureCode === "founders_mentorship") allowed = access.foundersMentorship;
-    else if (featureCode === "referral") allowed = access.anyPaidProduct;
+    else if (featureCode === "referral" || featureCode === "paid_product") allowed = access.anyPaidProduct;
     else if (featureCode === "community") {
       // Partner/reseller identities may enter the Community route to request or use
       // their separately approved Community profile. The Community API still enforces
