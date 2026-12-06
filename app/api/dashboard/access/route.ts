@@ -69,7 +69,7 @@ export async function GET() {
       await db.from("users").update({ referral_code: partnerReferralCode }).eq("id", profile.id);
     }
     const partnerReferral = isPartnerRole && partnerReferralCode
-      ? { code: partnerReferralCode, url: "https://vaulttradesve.com/womens-provincial-founders?ref=" + encodeURIComponent(partnerReferralCode) }
+      ? { code: partnerReferralCode, url: "https://vaulttradesve.com/global-founders?ref=" + encodeURIComponent(partnerReferralCode) }
       : null;
 
     if (!hasServiceRole) {
@@ -91,7 +91,7 @@ export async function GET() {
     const productAccess = await getProductAccess(user.id);
     const membershipCodes = [
       "nexus", "vaulttrades_nexus", "nexus_plus",
-      "vaulttrades_nexus_plus", "vortex", "vaulttrades_vortex",
+      "vaulttrades_nexus_plus", "vortex", "vaulttrades_vortex", "global_master_reseller",
     ];
     const { data: membershipLicenses } = await admin.from("product_licenses")
       .select("entitlement_code,status,start_at,end_at")
@@ -110,7 +110,13 @@ export async function GET() {
       : codes.has("nexus_plus") || codes.has("vaulttrades_nexus_plus") ? "nexus_plus"
       : codes.has("nexus") || codes.has("vaulttrades_nexus") ? "nexus"
       : null;
-    const reseller = { enabled: Boolean(resellerPlan), plan: resellerPlan };
+    const globalMasterReseller = (membershipLicenses ?? []).some(license =>
+      String(license.entitlement_code || "").toLowerCase() === "global_master_reseller" &&
+      license.status === "active" &&
+      (!license.start_at || new Date(license.start_at).getTime() <= now) &&
+      (!license.end_at || new Date(license.end_at).getTime() > now)
+    );
+    const reseller = { enabled: Boolean(resellerPlan) || globalMasterReseller, plan: resellerPlan || (globalMasterReseller ? "global_master_reseller" : null) };
     const { data: portalOverride } = isPartnerRole
       ? await admin.from("partner_portal_access_overrides").select("decision,reason,updated_at").eq("auth_user_id", user.id).maybeSingle()
       : { data: null };
@@ -134,12 +140,12 @@ export async function GET() {
       }];
     }));
     const partnerServicesActive = Boolean(partnerServices.domain_setup?.active && partnerServices.website_setup?.active);
-    const partnerPortalApproved = isPartnerRole && portalOverride?.decision !== "revoke" && partnerServicesActive;
+    const partnerPortalApproved = isPartnerRole && portalOverride?.decision !== "revoke" && (globalMasterReseller || partnerServicesActive);
     const partnerPortal = {
       isPartner: isPartnerRole,
       status: !isPartnerRole ? "not_partner" : portalOverride?.decision === "revoke" ? "revoked" : partnerPortalApproved ? "approved" : "pending",
       access: partnerPortalApproved,
-      accessSource: partnerPortalApproved ? "annual_services" : "awaiting_services",
+      accessSource: globalMasterReseller ? "global_master_reseller" : partnerPortalApproved ? "annual_services" : "awaiting_services",
       reason: portalOverride?.reason ?? null,
     };
 
@@ -223,6 +229,7 @@ export async function GET() {
       referral,
       partnerReferral,
       reseller,
+      globalMasterReseller,
       partnerPortal,
       partnerServices: isPartnerRole ? partnerServices : null,
       membershipSetup,
