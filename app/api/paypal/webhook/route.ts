@@ -234,7 +234,7 @@ export async function POST(request: Request) {
       }
 
       const legacyEaPlanByAmount: Record<number, string> = { 50: "nexus_plus", 110: "vortex" };
-      const component = captureAmount === 10 ? "community_join" : captureAmount === 30 ? "domain_setup" : captureAmount === 39 ? "website_setup" : captureAmount === 105 || captureAmount === 950 ? "womens_founders" : legacyEaPlanByAmount[captureAmount] ? "ea_setup" : null;
+      const component = captureAmount === 10 ? "community_join" : captureAmount === 30 ? "domain_setup" : captureAmount === 39 ? "website_setup" : captureAmount === 950 || captureAmount === 1200 ? "womens_founders" : legacyEaPlanByAmount[captureAmount] ? "ea_setup" : null;
       if (!component) return NextResponse.json({ received: true, ignored: true, reason: "Capture amount is not a configured VaultTrades payment" }, { status: 200 });
 
       // Women's founding applicants do not create VaultTrades member profiles.
