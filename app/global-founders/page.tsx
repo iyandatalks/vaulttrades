@@ -22,11 +22,8 @@ export default function GlobalOpportunityPage() {
       </header>
 
       <section className="vt-global-offer" aria-labelledby="global-offer-title">
-        <div className="vt-global-art" role="img" aria-label="Reserved space for VaultTrades global opportunity transparent artwork">
-          
-        </div>
+        <div className="vt-global-art" role="img" aria-label="VaultTrades Global Opportunity artwork" />
         <div className="vt-global-offer-copy">
-          <div className="vt-plan-number">81 WORLDWIDE FOUNDING POSITIONS · INDIVIDUAL MEMBERSHIP</div>
           <h2 id="global-offer-title">Global Master Reseller Opportunity</h2>
           <div className="vt-plan-price">$1,200 <small>USD · ONCE-OFF</small></div>
           <p className="vt-plan-intro">One worldwide founding opportunity with full access to the VaultTrades partner product offering and the resources to build your business.</p>
@@ -44,9 +41,6 @@ export default function GlobalOpportunityPage() {
         </div>
       </section>
 
-      <section className="vt-global-counter">
-        <div><div className="vt-plans-kicker">WORLDWIDE FOUNDING ALLOCATION</div><strong>81</strong><span> worldwide founding positions</span></div>
-      </section>
 
       <section className="vt-global-products">
         <header className="vt-global-section-heading">
