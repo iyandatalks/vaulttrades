@@ -146,6 +146,7 @@ export default async function MemberPortalPage() {
       memberEmail={profile.email ?? user.email ?? ""}
       referralCode={referralCode ?? ""}
       activePlan={activePlan}
+      globalMasterReseller={hasGlobalMasterResellerAccess}
       websiteRequests={websiteRequests ?? []}
       requestActionsAvailable={requestActionsAvailable}
     />;
