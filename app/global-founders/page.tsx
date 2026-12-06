@@ -39,7 +39,7 @@ export default function GlobalOpportunityPage() {
             <li><span>✓</span> Access to future products and learning resources in the partner programme</li>
             <li><span>✓</span> Worldwide founding position; no limits</li>
           </ul>
-          <p className="vt-global-note">Marketplace listing is not guaranteed and is subject to VaultTrades approval.</p>
+          <p className="vt-global-note">Digital product access is provided for 24 months. Master Reseller Rights are lifetime rights, subject to the reseller agreement. Marketplace listing is not guaranteed and is subject to VaultTrades approval.</p>
           <a className="vt-plan-select" href="#global-registration">Choose the Global Opportunity <span>→</span></a>
         </div>
       </section>
