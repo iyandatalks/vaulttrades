@@ -22,7 +22,7 @@ export default function GlobalOpportunityPage() {
       </header>
 
       <section className="vt-global-offer" aria-labelledby="global-offer-title">
-        <div className="vt-global-art" role="img" aria-label="VaultTrades Global Opportunity artwork" />
+        <img className="vt-global-art" src="/images/global-opportunity.jpg" alt="VaultTrades Global Opportunity" />
         <div className="vt-global-offer-copy">
           <h2 id="global-offer-title">Global Master Reseller Opportunity</h2>
           <div className="vt-plan-price">$1,200 <small>USD · ONCE-OFF</small></div>
