@@ -24,33 +24,6 @@ export default function GlobalOpportunityPage() {
     return () => { live = false; };
   }, []);
 
-  return () => { live = false; };
-  }, []);
-
-  async function submit(e: FormEvent) {
-    e.preventDefault();
-    setError("");
-    if (!consent) { setError("Please accept the privacy notice."); return; }
-    setBusy(true);
-    try {
-      const r = await fetch("/api/womens-provincial-founders", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          partnerCategory: "global", country, fullName: name, email, cellphone: phone,
-          privacyConsent: consent,
-          referralCode: new URLSearchParams(location.search).get("ref") || "",
-          sourceHost: location.hostname, sourcePath: location.pathname,
-        }),
-      });
-      const d = await r.json();
-      if (!r.ok) throw new Error(d.error || "Unable to prepare payment.");
-      location.assign(d.checkoutUrl);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Please try again.");
-      setBusy(false);
-    }
-  }
 
   return (
     <main className="vt-plans vt-global-opportunity">
