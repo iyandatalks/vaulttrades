@@ -33,17 +33,19 @@ export default async function GlobalFoundersCheckoutPage() {
   }
 
   const orderUrl = String(process.env.DIGISTORE24_GLOBAL_ORDER_URL || "").trim();
+  let checkoutUrl: string | null = null;
   if (orderUrl) {
-    let checkout: URL;
     try {
-      checkout = new URL(orderUrl);
-      if (checkout.protocol !== "https:" || !checkout.hostname.endsWith("digistore24.com")) throw new Error("Invalid Digistore24 checkout URL");
-      checkout.searchParams.set("custom", "vtuser_" + user.id);
-      redirect(checkout.toString());
+      const checkout = new URL(orderUrl);
+      if (checkout.protocol === "https:" && checkout.hostname.endsWith("digistore24.com")) {
+        checkout.searchParams.set("custom", "vtuser_" + user.id);
+        checkoutUrl = checkout.toString();
+      }
     } catch {
       // Fall through to the explicit setup message rather than sending a buyer to an invalid URL.
     }
   }
+  if (checkoutUrl) redirect(checkoutUrl);
 
   return (
     <main style={{ minHeight: "65vh", background: "#080d16", color: "#f7f4ed", padding: "70px 22px" }}>
