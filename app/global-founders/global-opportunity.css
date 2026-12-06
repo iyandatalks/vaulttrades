@@ -122,3 +122,35 @@
   }
   .vt-global-opportunity .vt-global-offer-copy{padding:24px 22px 30px}
 }
+
+
+/* Clean white presentation for the Global Master Reseller artwork and offer. */
+.vt-global-opportunity .vt-global-offer{
+  background:#fff !important;
+  border:1px solid #e8e8e8;
+  box-shadow:none;
+}
+.vt-global-opportunity .vt-global-art{
+  background-color:#fff !important;
+  background-image:url('/images/global-opportunity.jpg');
+  background-size:contain !important;
+  background-position:center center !important;
+  background-repeat:no-repeat !important;
+  opacity:1 !important;
+}
+.vt-global-opportunity .vt-global-offer-copy{
+  background:#fff;
+  color:#20242b !important;
+}
+.vt-global-opportunity .vt-global-offer-copy h2,
+.vt-global-opportunity .vt-global-offer-copy .vt-plan-price,
+.vt-global-opportunity .vt-global-offer-copy .vt-plan-intro,
+.vt-global-opportunity .vt-global-offer-copy ul li,
+.vt-global-opportunity .vt-global-offer-copy ul li span,
+.vt-global-opportunity .vt-global-note{
+  color:#20242b !important;
+}
+.vt-global-opportunity .vt-global-note{
+  background:#f7f7f7 !important;
+  border:1px solid #e8e8e8;
+}
