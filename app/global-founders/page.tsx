@@ -1,6 +1,5 @@
 "use client";
 
-import { useEffect, useState } from "react";
 import Link from "next/link";
 import "../plans/plans.css";
 import "./global-opportunity.css";
@@ -13,17 +12,6 @@ const plans = [
 ];
 
 export default function GlobalOpportunityPage() {
-  const [stats, setStats] = useState({ paid: 0, remaining: 81, target: 81 });
-
-  useEffect(() => {
-    let live = true;
-    fetch("/api/womens-provincial-founders", { cache: "no-store" })
-      .then(r => r.json())
-      .then(d => { if (live && d.stats) setStats(d.stats); })
-      .catch(() => {});
-    return () => { live = false; };
-  }, []);
-
 
   return (
     <main className="vt-plans vt-global-opportunity">
@@ -56,9 +44,8 @@ export default function GlobalOpportunityPage() {
         </div>
       </section>
 
-      <section className="vt-global-counter" aria-live="polite">
-        <div><div className="vt-plans-kicker">WORLDWIDE FOUNDING ALLOCATION</div><strong>{stats.remaining}</strong><span> of 81 positions remaining</span></div>
-
+      <section className="vt-global-counter">
+        <div><div className="vt-plans-kicker">WORLDWIDE FOUNDING ALLOCATION</div><strong>81</strong><span> worldwide founding positions</span></div>
       </section>
 
       <section className="vt-global-products">
