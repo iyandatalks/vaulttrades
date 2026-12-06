@@ -56,3 +56,8 @@
 .vt-global-opportunity .vt-global-note{background:rgba(245,241,232,.1);color:#e0d9c8;border:1px solid rgba(215,180,90,.25)}
 @media(max-width:800px){.vt-global-opportunity .vt-global-offer{min-height:0;padding:26px}.vt-global-opportunity .vt-global-art{background-size:auto 58%;background-position:center bottom;opacity:.46}.vt-global-opportunity .vt-global-offer:after{background:linear-gradient(180deg,rgba(8,13,22,.99) 0%,rgba(8,13,22,.95) 55%,rgba(8,13,22,.5) 100%)}.vt-global-opportunity .vt-global-offer-copy{padding:0}}
 @media(max-width:620px){.vt-global-opportunity .vt-global-offer{padding:22px}.vt-global-opportunity .vt-global-art{background-size:auto 42%;background-position:center bottom}}
+
+/* Match the existing VaultTrades VE footer lockup. */
+.vt-global-opportunity .vt-global-footer{align-items:center}
+.vt-global-opportunity .vt-global-footer strong{font-size:15px;letter-spacing:.1em;font-weight:800}
+.vt-global-opportunity .vt-global-footer span{font-size:11px;letter-spacing:.08em;text-transform:none;color:#7a6a4a}
