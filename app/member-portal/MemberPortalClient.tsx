@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import type { ReactNode, FormEvent } from "react";
 import Link from "next/link";
+import AnalyzerLearningModule from "./AnalyzerLearningModule";
 
 type Plan = "nexus" | "nexus_plus" | "vortex";
 
@@ -276,6 +277,8 @@ export default function MemberPortalClient({
             {notification.action_href && <Link href={notification.action_href} className="vt-member-tool-link">Open related section ↗</Link>}
           </div>)}</div> : <div className="vt-member-pending"><strong>No new notifications.</strong><span>Updates will appear here when VaultTrades changes your membership, product access or account status.</span></div>}
         </>;
+      case "analyzer-guide":
+        return <AnalyzerLearningModule />;
       case "analyzer":
         return <>
           <Eyebrow>VAULTTRADES DIGITAL PRODUCT</Eyebrow><h1>How to use the Analyzer.</h1>
