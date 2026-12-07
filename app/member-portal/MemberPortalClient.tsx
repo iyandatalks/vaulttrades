@@ -278,7 +278,7 @@ export default function MemberPortalClient({
           </div>)}</div> : <div className="vt-member-pending"><strong>No new notifications.</strong><span>Updates will appear here when VaultTrades changes your membership, product access or account status.</span></div>}
         </>;
       case "analyzer-guide":
-        return <AnalyzerLearningModule />;
+        return <AnalyzerLearningModule theoryContent={activeSection?.content ?? ""} />;
       case "analyzer":
         return <>
           <Eyebrow>VAULTTRADES DIGITAL PRODUCT</Eyebrow><h1>How to use the Analyzer.</h1>
