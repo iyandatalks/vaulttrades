@@ -242,7 +242,7 @@ export default function MemberPortalClient({
   }
 
     function renderContent() {
-    if (activeSection && !activeSection.isCustom && activeSection.content?.trim()) {
+    if (activeSection && activeSection.id !== "analyzer-guide" && !activeSection.isCustom && activeSection.content?.trim()) {
       return <><Eyebrow>ADMINISTRATOR-EDITED GUIDE</Eyebrow><h1>{activeSection.label}</h1><div className="vt-member-lead" style={{ whiteSpace: "pre-wrap" }}>{activeSection.content}</div></>;
     }
     switch (activeSection?.id ?? active) {
