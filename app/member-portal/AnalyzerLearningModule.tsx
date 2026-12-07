@@ -169,6 +169,22 @@ export default function AnalyzerLearningModule({ theoryContent = "" }: { theoryC
             <video controls preload="metadata" playsInline src={demo.video}>
               Your browser does not support embedded video. <a href={demo.video}>Open the demonstration video</a>.
             </video>
+            {demo.id === "nexus" && (
+              <div className="vt-analyzer-lesson vt-analyzer-nexus-html">
+                <h4>Additional narrated Nexus walkthrough</h4>
+                <p>Use this interactive, scene-by-scene lesson with on-screen captions and browser voice narration.</p>
+                <div style={{ width: "100%", overflow: "hidden", borderRadius: 12, border: "1px solid var(--vt-border, #253350)" }}>
+                  <iframe
+                    title="VaultTrades Nexus Analyzer narrated walkthrough"
+                    src="https://htmlpreview.github.io/?https://github.com/iyandatalks/vaulttrades/blob/main/training/Nexus/Nexus/analyzer-Nexus-video-1.html"
+                    loading="lazy"
+                    allow="autoplay"
+                    style={{ display: "block", width: "100%", height: "720px", border: 0, background: "#0b1220" }}
+                  />
+                </div>
+                <p><a className="vt-member-tool-link" href="https://github.com/iyandatalks/vaulttrades/blob/main/training/Nexus/Nexus/analyzer-Nexus-video-1.html" target="_blank" rel="noreferrer">Open the original Nexus narrated lesson ↗</a></p>
+              </div>
+            )}
             <div className="vt-analyzer-lesson">
               <h4>Step-by-step walkthrough</h4>
               <ol>
