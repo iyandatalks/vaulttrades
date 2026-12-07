@@ -108,3 +108,27 @@
 .vt-member-kb-add h3{margin:0;color:#e5bd55;font-size:14px}
 .vt-member-custom-topic-content{margin:24px 0;padding:18px;border:1px solid rgba(212,166,55,.25);border-radius:10px;background:rgba(212,166,55,.04);white-space:pre-wrap}
 @media(max-width:760px){.vt-member-kb-admin-fields{grid-template-columns:80px 1fr}.vt-member-kb-admin-fields label:nth-child(3),.vt-member-kb-admin-fields label:nth-child(4){grid-column:span 2}}
+
+
+/* Analyzer learning walkthrough */
+.vt-analyzer-learning{display:grid;gap:22px}
+.vt-analyzer-ambassador{display:flex;align-items:center;gap:20px;padding:18px;border:1px solid var(--vt-border,#e5e7eb);border-radius:18px;background:var(--vt-panel,#fff)}
+.vt-analyzer-ambassador img{width:116px;height:116px;object-fit:cover;border-radius:14px;flex:0 0 auto}
+.vt-analyzer-ambassador h2{margin:6px 0;font-size:clamp(22px,3vw,30px)}
+.vt-analyzer-ambassador p,.vt-analyzer-voice p{margin:6px 0 0;color:var(--vt-muted,#64748b)}
+.vt-analyzer-voice,.vt-analyzer-intro,.vt-analyzer-highlight{padding:18px;border:1px solid var(--vt-border,#e5e7eb);border-radius:16px;background:var(--vt-panel,#fff)}
+.vt-analyzer-voice label{display:block;font-weight:700;margin-bottom:8px}
+.vt-analyzer-voice select{width:min(100%,440px);min-height:42px;padding:8px 12px;border:1px solid var(--vt-border,#cbd5e1);border-radius:9px;background:#fff;color:#172033}
+.vt-analyzer-intro h3{margin:0 0 10px}
+.vt-analyzer-intro ol{margin:0;padding-left:22px;display:grid;gap:8px}
+.vt-analyzer-demo-grid{display:grid;grid-template-columns:1fr;gap:18px}
+.vt-analyzer-demo{min-width:0;padding:18px;border:1px solid var(--vt-border,#e5e7eb);border-radius:16px;background:var(--vt-panel,#fff);display:grid;gap:14px}
+.vt-analyzer-demo-heading{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.vt-analyzer-demo-heading span{font-size:12px;text-transform:uppercase;letter-spacing:.07em;color:var(--vt-muted,#64748b)}
+.vt-analyzer-demo-heading h3{margin:4px 0 0}
+.vt-analyzer-demo video{display:block;width:100%;max-height:540px;background:#0b1220;border-radius:12px}
+.vt-analyzer-demo details{padding:12px 14px;background:var(--vt-soft,#f8fafc);border-radius:10px}
+.vt-analyzer-demo summary{cursor:pointer;font-weight:650}
+.vt-analyzer-demo details p{margin:10px 0 0;line-height:1.65}
+.vt-analyzer-highlight p{margin:8px 0 0}
+@media(max-width:600px){.vt-analyzer-ambassador{align-items:flex-start;flex-direction:column}.vt-analyzer-ambassador img{width:88px;height:88px}.vt-analyzer-demo-heading{align-items:flex-start;flex-direction:column}}
