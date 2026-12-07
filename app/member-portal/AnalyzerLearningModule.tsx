@@ -34,7 +34,7 @@ const demos: StrategyDemo[] = [
   }
 ];
 
-export default function AnalyzerLearningModule() {
+export default function AnalyzerLearningModule({ theoryContent = "" }: { theoryContent?: string }) {
   const [voices, setVoices] = useState<SpeechSynthesisVoice[]>([]);
   const [selectedVoice, setSelectedVoice] = useState("");
   const [speaking, setSpeaking] = useState<string | null>(null);
@@ -105,6 +105,14 @@ export default function AnalyzerLearningModule() {
         <p>{voiceMessage}</p>
         {speaking && <button type="button" className="vt-member-outline" onClick={stopNarration}>Stop narration</button>}
       </div>
+
+      {theoryContent.trim() && (
+        <div className="vt-analyzer-theory">
+          <div className="vt-member-kicker">10.1 · ANALYZER THEORY & REFERENCE</div>
+          <h3>Understanding the Analyzer</h3>
+          <div className="vt-analyzer-theory-content">{theoryContent}</div>
+        </div>
+      )}
 
       <div className="vt-analyzer-intro">
         <h3>Before you begin</h3>
