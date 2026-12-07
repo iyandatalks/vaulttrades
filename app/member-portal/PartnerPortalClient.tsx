@@ -3,6 +3,7 @@
 import Image from "next/image";
 import FiveStepBusinessBlueprint from "./FiveStepBusinessBlueprint";
 import RevenueTrackerCentre from "./RevenueTrackerCentre";
+import AnalyzerLearningModule from "./AnalyzerLearningModule";
 import { useEffect, useMemo, useState } from "react";
 import type { FormEvent } from "react";
 
@@ -406,24 +407,11 @@ export default function PartnerPortalClient({ memberName, memberEmail, referralC
         return <div className="pt-card">
           <span className="pt-kicker">10.1 · ANALYZER USER GUIDE</span>
           <h1>How to use the VaultTrades Analyzer</h1>
-          <p className="pt-lead">The Analyzer reviews live market data using the strategy available to your active membership. It supports your analysis and trade planning; you remain responsible for every trading decision.</p>
-          <a className="pt-primary pt-anchor" href="/analyzer">Open VaultTrades Analyzer ↗</a>
-          <h2>Step 1 · Open the Analyzer</h2>
-          <p>Sign in to your VaultTrades account and open the Analyzer from your member tools. If the tool is not included in your active membership, contact VaultTrades support to check your access.</p>
-          <h2>Step 2 · Select the market and instrument</h2>
-          <p>In the <strong>Market</strong> field, choose Forex, Indices, Crypto or Stocks. Then select or enter the instrument in the <strong>Symbol</strong> field. For example, XAU/USD is Gold. Synthetic indices are currently marked as unavailable for live analysis in the Analyzer.</p>
-          <h2>Step 3 · Select a timeframe</h2>
-          <p>Choose the timeframe you want to analyse: 1m, 5m, 10m, 15m, 30m, 1H, 4H, 1D, 1W or 1M. The timeframe is the candle interval used for the market analysis. Use a timeframe that matches the strategy and your trading plan.</p>
-          <h2>Step 4 · Choose a strategy available on your plan</h2>
-          <ul><li><strong>Plan 1 · Nexus:</strong> VaultTrades Nexus.</li><li><strong>Plan 2 · Nexus Plus:</strong> VaultTrades Nexus and VaultTrades Nexus Plus.</li><li><strong>Plan 3 · Vortex:</strong> all available Analyzer strategies, including Vortex.</li></ul>
-          <p>Locked strategies remain visible but cannot be selected until the required membership entitlement is active. Select the strategy before running the analysis.</p>
-          <h2>Step 5 · Run the live analysis</h2>
-          <p>Click <strong>Analyze Live Market</strong> and wait for the live market data and chart to load. If market data is unavailable, check the selected symbol and try again later.</p>
-          <h2>Step 6 · Read the result before considering a trade</h2>
-          <ul><li>Review the live chart and confirm the instrument, timeframe and strategy shown above it.</li><li>Read the trade status and direction. BUY and SELL indicate the projected direction when a valid setup is present. NO TRADE means the required conditions are not currently satisfied.</li><li>Where shown, review the entry, stop-loss, take-profit levels, risk/reward, confirmations, missing conditions and invalidation information.</li><li>Do not enter simply because a direction is displayed. Check that the setup is still valid and that price has not moved away from the planned entry or invalidated the setup.</li></ul>
-          <h2>Step 7 · Plan risk and record the trade</h2>
-          <p>Use the Risk Management / Calculate Lot Size tool if it is included with your Plan 3 access. Plan your position size from your account balance, chosen risk and stop-loss distance. If the Trading Journal is included with your plan, record the setup, your decision and the final outcome.</p>
-          <p className="pt-note">The Analyzer does not place trades or guarantee results. Confirm prices and execution conditions with your broker. If the result is NO TRADE or key conditions are missing, wait rather than forcing an entry.</p>
+          <p className="pt-lead">Use the written guide and the three recorded demonstrations below. Choose the video for your strategy and follow the on-screen walkthrough at your own pace.</p>
+          <AnalyzerLearningModule />
+          <h2>Written reference</h2>
+          <p>Open the Analyzer, select your market and instrument, choose the timeframe, and select a strategy included in your plan. Run the live analysis and review the direction, entry, stop-loss, take-profit levels and status together. Verify the result against the live chart before making any decision.</p>
+          <p>WAIT means there is no confirmed active setup. ACTIVE means the Analyzer is tracking a setup; it does not place orders. The Analyzer does not execute trades or guarantee results. You remain responsible for position sizing, risk management and all orders placed through your broker.</p>
         </div>;
       case "support-broker":
         return <div className="pt-card">
