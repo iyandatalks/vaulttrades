@@ -132,3 +132,7 @@
 .vt-analyzer-demo details p{margin:10px 0 0;line-height:1.65}
 .vt-analyzer-highlight p{margin:8px 0 0}
 @media(max-width:600px){.vt-analyzer-ambassador{align-items:flex-start;flex-direction:column}.vt-analyzer-ambassador img{width:88px;height:88px}.vt-analyzer-demo-heading{align-items:flex-start;flex-direction:column}}
+
+.vt-analyzer-theory{padding:20px;border:1px solid var(--vt-border,#e5e7eb);border-radius:16px;background:var(--vt-panel,#fff)}
+.vt-analyzer-theory h3{margin:6px 0 12px;color:var(--vt-text,#172033)}
+.vt-analyzer-theory-content{white-space:pre-wrap;line-height:1.75;color:var(--vt-muted,#475569)}
