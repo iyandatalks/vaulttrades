@@ -145,6 +145,24 @@ const fmt = (v: number | null | undefined, symbol = "") => v == null || !Number.
   ? "—"
   : v.toLocaleString(undefined, { minimumFractionDigits: priceDecimals(symbol), maximumFractionDigits: priceDecimals(symbol) });
 
+function sanitizeCustomerCopy<T>(value: T): T {
+  if (typeof value === "string") return value
+    .replace(/\\bPine\\s*Script\\b/gi, "internal strategy implementation")
+    .replace(/\\bPine[- ]equivalent\\b/gi, "strategy")
+    .replace(/\\bPine[- ]defined\\b/gi, "strategy-defined")
+    .replace(/\\bPine[- ]derived\\b/gi, "strategy-based")
+    .replace(/\\bPine\\s+Nexus\\s+Plus\\b/gi, "Nexus Plus")
+    .replace(/\\bPine\\s+Vortex\\b/gi, "Vortex")
+    .replace(/\\bPine\\s+Nexus\\b/gi, "Nexus")
+    .replace(/\\bPine\\s+signal(s)?\\b/gi, "qualifying signal$1")
+    .replace(/\\bPine\\s+engine\\b/gi, "strategy engine")
+    .replace(/\\bPine\\s+v\\d+\\b/gi, "strategy rules")
+    .replace(/\\bPine\\b/gi, "scanner");
+  if (Array.isArray(value)) return value.map(item => sanitizeCustomerCopy(item)) as T;
+  if (value && typeof value === "object") return Object.fromEntries(Object.entries(value as Record<string, unknown>).map(([key, item]) => [key, sanitizeCustomerCopy(item)])) as T;
+  return value;
+}
+
 type SRBWindow = { name: string; start: number; end: number };
 type ClosedSRBStat = { trades: number; wins: number; losses: number; winRate: number | null; lossRate: number | null; totalR: number };
 const SRB_WINDOWS: SRBWindow[] = [
@@ -377,7 +395,7 @@ export default function AnalyzerPage() {
       const res = await fetch("/api/analyze-market", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ marketType, symbol, timeframe, strategy }) });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Unable to analyze live market data.");
-      setResult(data);
+      setResult(sanitizeCustomerCopy(data));
       const candles = Array.isArray(data.chart?.candles) ? data.chart.candles : [];
       if (candles.length >= 30 && strategy !== "srbOb" && strategy !== "lsobr" && strategy !== "ema20" && strategy !== "fibRetracement" && strategy !== "supplyDemand" && strategy !== "vaulttradesNexus" && strategy !== "vortex") {
         setScannerLoading(true);
@@ -389,7 +407,7 @@ export default function AnalyzerPage() {
             analysis: data,
             lifecycle: lifecycleLock && lifecycleLock.symbol === symbol && lifecycleLock.strategy === strategy ? lifecycleLock : {}
           }) });
-          const scanner = await scannerRes.json();
+          const scanner = sanitizeCustomerCopy(await scannerRes.json());
           if (scannerRes.ok) {
             const sameTrade = lifecycleLock &&
               lifecycleLock.symbol === symbol &&
@@ -630,10 +648,10 @@ export default function AnalyzerPage() {
               <p className="muted" style={{ marginTop: 0 }}>{engine?.lifecycleReason ?? "The recorded entry, stop loss and target remain in force until reached on a completed candle."}</p>
             </> : completed ? <>
               <h2 className="title" style={{ marginBottom: 8 }}>{completedByTarget ? "TAKE PROFIT HIT" : "STOP LOSS HIT"}</h2>
-              <p className="muted" style={{ marginTop: 0 }}>TRADE COMPLETED — the latest Nexus Plus trade reached its original {completedByTarget ? "target" : "stop loss"}. A new qualifying Pine signal may open the next trade.</p>
+              <p className="muted" style={{ marginTop: 0 }}>TRADE COMPLETED — the latest Nexus Plus trade reached its original {completedByTarget ? "target" : "stop loss"}. A new qualifying signal may open the next trade.</p>
             </> : <>
               <h2 className="title" style={{ marginBottom: 8 }}>WAITING FOR VALID SIGNAL</h2>
-              <p className="muted" style={{ marginTop: 0 }}>{engine?.lifecycleReason ?? engine?.statusReason ?? "Waiting for the next qualifying Nexus Plus Pine signal."}</p>
+              <p className="muted" style={{ marginTop: 0 }}>{engine?.lifecycleReason ?? engine?.statusReason ?? "Waiting for the next qualifying Nexus Plus signal."}</p>
             </>}
             {(active || completed) && direction && entry != null && stop != null && target != null ? <div className="condition-box">
               <strong style={{ fontSize: 18, color: direction === "BUY" ? "#35c98a" : "#f06b72" }}>{direction} · {active ? "TRADE ACTIVE" : "TRADE CLOSED"}</strong>
@@ -650,7 +668,7 @@ export default function AnalyzerPage() {
                 <div className="condition-box"><strong>DISTANCE TO SL</strong><div style={{ marginTop: 5 }}>{toStop == null ? "—" : fmt(toStop, symbol)}</div></div>
               </div>}
               {active && <button className="primary" type="button" style={{ marginTop: 12, opacity: riskManagerAccess ? 1 : 0.42, cursor: riskManagerAccess ? "pointer" : "not-allowed" }} disabled={!riskManagerAccess} title={riskManagerAccess ? "Open Risk Management" : "Risk Management is included with Plan 3"} onClick={() => openRiskManager({ direction, entry, stopLoss: stop, takeProfit: target })}>Calculate Lot Size{!riskManagerAccess ? " · Plan 3" : ""}</button>}
-            </div> : !active && !completed ? <p className="muted" style={{ marginBottom: 0 }}>No active position. Waiting for the next qualifying Pine signal.</p> : null}
+            </div> : !active && !completed ? <p className="muted" style={{ marginBottom: 0 }}>No active position. Waiting for the next qualifying signal.</p> : null}
           </>;
         })()}
       </section> : <section className="card execution-card" style={{ border: "1px solid rgba(212,166,55,.28)", background: "linear-gradient(145deg, rgba(10,16,30,.98), rgba(5,8,18,.98))" }}>
