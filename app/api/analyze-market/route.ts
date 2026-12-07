@@ -19,17 +19,17 @@ export const runtime = "nodejs";
 function sanitizeCustomerCopy<T>(value: T): T {
   if (typeof value === "string") {
     return value
-      .replace(/\\bPine\\s*Script\\b/gi, "internal strategy implementation")
-      .replace(/\\bPine[- ]equivalent\\b/gi, "strategy")
-      .replace(/\\bPine[- ]defined\\b/gi, "strategy-defined")
-      .replace(/\\bPine[- ]derived\\b/gi, "strategy-based")
-      .replace(/\\bPine\\s+Nexus\\s+Plus\\b/gi, "Nexus Plus")
-      .replace(/\\bPine\\s+Vortex\\b/gi, "Vortex")
-      .replace(/\\bPine\\s+Nexus\\b/gi, "Nexus")
-      .replace(/\\bPine\\s+signal(s)?\\b/gi, "qualifying signal$1")
-      .replace(/\\bPine\\s+engine\\b/gi, "strategy engine")
-      .replace(/\\bPine\\s+v\\d+\\b/gi, "strategy rules")
-      .replace(/\\bPine\\b/gi, "scanner");
+      .replace(/\bPine\s*Script\b/gi, "internal strategy implementation")
+      .replace(/\bPine[- ]equivalent\b/gi, "strategy")
+      .replace(/\bPine[- ]defined\b/gi, "strategy-defined")
+      .replace(/\bPine[- ]derived\b/gi, "strategy-based")
+      .replace(/\bPine\s+Nexus\s+Plus\b/gi, "Nexus Plus")
+      .replace(/\bPine\s+Vortex\b/gi, "Vortex")
+      .replace(/\bPine\s+Nexus\b/gi, "Nexus")
+      .replace(/\bPine\s+signal(s)?\b/gi, "qualifying signal$1")
+      .replace(/\bPine\s+engine\b/gi, "strategy engine")
+      .replace(/\bPine\s+v\d+\b/gi, "strategy rules")
+      .replace(/\bPine\b/gi, "scanner");
   }
   if (Array.isArray(value)) return value.map(item => sanitizeCustomerCopy(item)) as T;
   if (value && typeof value === "object") {
