@@ -157,7 +157,7 @@ function sanitizeCustomerCopy<T>(value: T): T {
     .replace(/\bPine\s+signal(s)?\b/gi, "qualifying signal$1")
     .replace(/\bPine\s+engine\b/gi, "strategy engine")
     .replace(/\bPine\s+v\d+\b/gi, "strategy rules")
-    .replace(/\bPine\b/gi, "scanner");
+    .replace(/\bPine\b/gi, "scanner") as T;
   if (Array.isArray(value)) return value.map(item => sanitizeCustomerCopy(item)) as T;
   if (value && typeof value === "object") return Object.fromEntries(Object.entries(value as Record<string, unknown>).map(([key, item]) => [key, sanitizeCustomerCopy(item)])) as T;
   return value;
