@@ -15,6 +15,29 @@ import { detectVortexInstitutionalStructure, evaluateVortex, type VortexCandle, 
 import { resolveLiquidityTargets } from "../../../lib/market-data/liquidityTargets";
 
 export const runtime = "nodejs";
+// Keep implementation details out of every customer-facing Analyzer result.
+function sanitizeCustomerCopy<T>(value: T): T {
+  if (typeof value === "string") {
+    return value
+      .replace(/\\bPine\\s*Script\\b/gi, "internal strategy implementation")
+      .replace(/\\bPine[- ]equivalent\\b/gi, "strategy")
+      .replace(/\\bPine[- ]defined\\b/gi, "strategy-defined")
+      .replace(/\\bPine[- ]derived\\b/gi, "strategy-based")
+      .replace(/\\bPine\\s+Nexus\\s+Plus\\b/gi, "Nexus Plus")
+      .replace(/\\bPine\\s+Vortex\\b/gi, "Vortex")
+      .replace(/\\bPine\\s+Nexus\\b/gi, "Nexus")
+      .replace(/\\bPine\\s+signal(s)?\\b/gi, "qualifying signal$1")
+      .replace(/\\bPine\\s+engine\\b/gi, "strategy engine")
+      .replace(/\\bPine\\s+v\\d+\\b/gi, "strategy rules")
+      .replace(/\\bPine\\b/gi, "scanner");
+  }
+  if (Array.isArray(value)) return value.map(item => sanitizeCustomerCopy(item)) as T;
+  if (value && typeof value === "object") {
+    return Object.fromEntries(Object.entries(value as Record<string, unknown>).map(([key, item]) => [key, sanitizeCustomerCopy(item)])) as T;
+  }
+  return value;
+}
+
 
 const TIMEFRAMES = ["1m", "5m", "10m", "15m", "30m", "1H", "4H", "1D", "1W", "1M"] as const;
 type Timeframe = (typeof TIMEFRAMES)[number];
@@ -790,7 +813,7 @@ Return JSON only.`;
       statusReason: nexusEngine?.statusReason ?? "No valid signal has been generated from a completed candle yet.",
     } : null;
 
-    return Response.json({
+    return Response.json(sanitizeCustomerCopy({
       dataSource: marketDataSource,
       marketDataAudit: strategyId === "vortex" ? {
         symbol: market.symbol,
@@ -878,7 +901,7 @@ Return JSON only.`;
       rr: strategyId === "lsobr" ? (lsobrEngine?.riskReward ?? null) : finalDirection === "NO TRADE" ? (srbObEngine?.riskReward ?? null) : math.rr, slDistancePct: finalDirection === "NO TRADE" ? null : math.slPct, entryDistancePct: finalDirection === "NO TRADE" ? null : math.entryDistancePct,
       nextAction: strategyId === "lsobr" ? (lsobrEngine?.missingConditions[0] ?? (lsobrEngine?.state === "ENTRY READY" ? "LSOBR sequence confirmed; verify universal Analyzer gates before treating it as a trade." : lsobrEngine?.state ?? "Wait for the next LSOBR condition.")) : strategyId === "srbOb" ? (srbObEngine?.missingConditions[0] ?? srbObEngine?.state ?? "Monitor the selected SRB window.") : ai.nextAction, educationalNote: strategyId === "lsobr" ? "LSOBR requires a liquidity sweep, fixed pre-existing OB rejection, MSS and a confirmed close out of the OB. No SRB opening-window rules are used." : strategyId === "srbOb" ? "SRB & OB uses its own deterministic session-range, Fibonacci pullback and opposing-order-block rules. Confirm the chart state before acting." : ai.educationalNote,
       qualityChecks: { smcStrongCount: strongSmc, rrValid: math.rr !== null && math.rr >= minimumRR, slDistanceValid: math.slPct === null || math.slPct >= (strategyId === "ema20" || strategyId === "vortex" ? 0 : 0.1), entryDistanceValid: math.entryDistancePct === null || math.entryDistancePct <= (strategyId === "ema20" || strategyId === "vortex" ? Number.POSITIVE_INFINITY : 0.5), universalTradeGate: analyzerTradeGate },
-    });
+    }));
   } catch (error) {
     return Response.json({ error: error instanceof Error ? error.message : "Live market analysis failed." }, { status: 500 });
   }
