@@ -13,6 +13,17 @@ type StrategyDemo = {
   focus: string[];
 };
 
+const femaleVoiceHint = /female|woman|samantha|victoria|zira|aria|jenny|sonia|hazel|serena|kendra|joanna|ivy|tessa|moira|fiona|kate|susan|sara|google.*female|microsoft.*(zira|aria|jenny)/i;
+
+function chooseFemaleVoice(voices: SpeechSynthesisVoice[]) {
+  const candidates = voices.filter(voice => femaleVoiceHint.test(voice.name + " " + voice.voiceURI));
+  const score = (voice: SpeechSynthesisVoice) => {
+    const lang = voice.lang.toLowerCase();
+    return (lang === "en-za" ? 100 : lang.startsWith("en-za") ? 95 : lang === "en-gb" ? 80 : lang.startsWith("en-gb") ? 75 : lang.startsWith("en-au") ? 70 : lang.startsWith("en-us") ? 60 : lang.startsWith("en") ? 50 : 0) + (voice.localService ? 2 : 0);
+  };
+  return candidates.sort((a, b) => score(b) - score(a))[0] ?? null;
+}
+
 const demos: StrategyDemo[] = [
   {
     id: "nexus",
@@ -66,22 +77,15 @@ const demos: StrategyDemo[] = [
 
 export default function AnalyzerLearningModule({ theoryContent = "" }: { theoryContent?: string }) {
   const [voices, setVoices] = useState<SpeechSynthesisVoice[]>([]);
-  const [selectedVoice, setSelectedVoice] = useState("");
   const [speaking, setSpeaking] = useState<string | null>(null);
-  const [voiceMessage, setVoiceMessage] = useState("Optional read-aloud uses an English voice available in the member's browser or device. It is not the recorded VaultTrades ambassador voice.");
+  const [voiceMessage, setVoiceMessage] = useState("Uses the same female English narrator selection and settings as Partner Welcome & Orientation.");
 
   useEffect(() => {
     if (typeof window === "undefined" || !("speechSynthesis" in window)) {
-      setVoiceMessage("Read-aloud is not available in this browser. The complete written walkthrough remains available below each recording.");
+      setVoiceMessage("Narration is not supported by this browser.");
       return;
     }
-    const loadVoices = () => {
-      const available = window.speechSynthesis.getVoices();
-      setVoices(available);
-      const preferred = available.find(voice => /^en(-|_)/i.test(voice.lang) && /female|woman|samantha|zira|jenny|aria|susan|hazel|sonia|natasha|karen|moira|tessa/i.test(voice.name))
-        ?? available.find(voice => /^en(-|_)/i.test(voice.lang));
-      if (preferred) setSelectedVoice(current => current || preferred.name);
-    };
+    const loadVoices = () => setVoices(window.speechSynthesis.getVoices());
     loadVoices();
     window.speechSynthesis.addEventListener("voiceschanged", loadVoices);
     return () => {
@@ -90,7 +94,7 @@ export default function AnalyzerLearningModule({ theoryContent = "" }: { theoryC
     };
   }, []);
 
-  const englishVoices = useMemo(() => voices.filter(voice => /^en(-|_)/i.test(voice.lang)), [voices]);
+  const femaleVoice = useMemo(() => chooseFemaleVoice(voices), [voices]);
 
   function playNarration(demo: StrategyDemo) {
     if (!("speechSynthesis" in window)) {
@@ -98,17 +102,20 @@ export default function AnalyzerLearningModule({ theoryContent = "" }: { theoryC
       return;
     }
     window.speechSynthesis.cancel();
+    if (!femaleVoice) {
+      setVoiceMessage("A female English voice is not installed or available in this browser. Enable a female English voice in your device's speech settings, then reload this page. No male voice will be substituted.");
+      return;
+    }
     const utterance = new SpeechSynthesisUtterance(demo.narration);
-    const voice = voices.find(item => item.name === selectedVoice);
-    if (voice) utterance.voice = voice;
-    utterance.lang = voice?.lang || "en-GB";
-    utterance.rate = 0.92;
-    utterance.pitch = 1;
+    utterance.voice = femaleVoice;
+    utterance.lang = femaleVoice.lang;
+    utterance.rate = 0.94;
+    utterance.pitch = 1.04;
     utterance.onstart = () => setSpeaking(demo.id);
     utterance.onend = () => setSpeaking(null);
-    utterance.onerror = () => setSpeaking(null);
+    utterance.onerror = () => { setSpeaking(null); setVoiceMessage("Narration could not start. Please check your browser's available speech voices."); };
     window.speechSynthesis.speak(utterance);
-    setVoiceMessage("Browser read-aloud is playing. This is not the recorded VaultTrades ambassador voice.");
+    setVoiceMessage("Narrating with " + femaleVoice.name + " · " + femaleVoice.lang);
   }
 
   function stopNarration() {
@@ -128,12 +135,9 @@ export default function AnalyzerLearningModule({ theoryContent = "" }: { theoryC
       </div>
 
       <div className="vt-analyzer-voice">
-        <label htmlFor="vt-analyzer-voice-select">Optional browser read-aloud voice</label>
-        <select id="vt-analyzer-voice-select" value={selectedVoice} onChange={event => setSelectedVoice(event.target.value)} disabled={!englishVoices.length}>
-          {englishVoices.length ? englishVoices.map(voice => <option key={voice.name} value={voice.name}>{voice.name} · {voice.lang}</option>) : <option value="">Use device default voice</option>}
-        </select>
+        <strong>VaultTrades ambassador narration</strong>
         <p>{voiceMessage}</p>
-        {speaking && <button type="button" className="vt-member-outline" onClick={stopNarration}>Stop read-aloud</button>}
+        {speaking && <button type="button" className="vt-member-outline" onClick={stopNarration}>Stop narration</button>}
       </div>
 
       {theoryContent.trim() && (
