@@ -41,8 +41,8 @@ const defaultTopics: PartnerTopic[] = [
   { id: "support-broker", sectionId: "broker-account", number: "11", label: "How to open a broker account", group: "LEARNING & SUPPORT", subtopic: true, parentSectionId: "partner-support" },
   { id: "support-tradingview", sectionId: "tradingview-guide", number: "12", label: "How to use TradingView", group: "LEARNING & SUPPORT", subtopic: true, parentSectionId: "partner-support" },
   { id: "support-metatrader", sectionId: "metatrader-guide", number: "13", label: "Download and use MetaTrader", group: "LEARNING & SUPPORT", subtopic: true, parentSectionId: "partner-support" },
-  { id: "five-steps", sectionId: "five-step-business-guide", number: "11", label: "The Five Steps to Building Your Digital Business", group: "MARKETING & ADVERTISING", subtopic: false },
-  { id: "revenue-tracker", sectionId: "revenue-tracker", number: "12", label: "Revenue Tracking & Projections", group: "MARKETING & ADVERTISING", subtopic: false }
+  { id: "five-steps", sectionId: "five-step-business-guide", number: "16", label: "The Five Steps to Building Your Digital Business", group: "MARKETING & ADVERTISING", subtopic: false },
+  { id: "revenue-tracker", sectionId: "revenue-tracker", number: "17", label: "Revenue Tracking & Projections", group: "MARKETING & ADVERTISING", subtopic: false }
 ];
 const partnerRenderIds: Record<string, string> = Object.fromEntries(defaultTopics.map(topic => [topic.sectionId, topic.id]));
 const partnerSequence: Record<string, string> = Object.fromEntries(defaultTopics.map(topic => [topic.sectionId, topic.number]));
