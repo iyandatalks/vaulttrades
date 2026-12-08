@@ -36,11 +36,11 @@ const defaultTopics: PartnerTopic[] = [
   { id: "activity", sectionId: "referral-activity", number: "07", label: "Referral Activity & Leads", group: "LEARNING & SUPPORT", subtopic: false },
   { id: "commission", sectionId: "commission-info", number: "08", label: "Commission Information", group: "LEARNING & SUPPORT", subtopic: false },
   { id: "rights", sectionId: "master-reseller-rights", number: "09", label: "Master Reseller Rights", group: "LEARNING & SUPPORT", subtopic: false },
-  { id: "support", sectionId: "partner-support", number: "", label: "Partner Support & Resources", group: "PARTNER SUPPORT & RESOURCES", subtopic: false, isHeading: true },
-  { id: "support-analyzer", sectionId: "analyzer-guide", number: "", label: "How to use the Analyzer", group: "PARTNER SUPPORT & RESOURCES", subtopic: true, parentSectionId: "partner-support", isHeading: true },
-  { id: "support-broker", sectionId: "broker-account", number: "11", label: "How to open a broker account", group: "PARTNER SUPPORT & RESOURCES", subtopic: true, parentSectionId: "partner-support" },
-  { id: "support-tradingview", sectionId: "tradingview-guide", number: "12", label: "How to use TradingView", group: "PARTNER SUPPORT & RESOURCES", subtopic: true, parentSectionId: "partner-support" },
-  { id: "support-metatrader", sectionId: "metatrader-guide", number: "13", label: "Download and use MetaTrader", group: "PARTNER SUPPORT & RESOURCES", subtopic: true, parentSectionId: "partner-support" },
+  { id: "support", sectionId: "partner-support", number: "", label: "Partner Support & Resources", group: "LEARNING & SUPPORT", subtopic: false, isHeading: true },
+  { id: "support-analyzer", sectionId: "analyzer-guide", number: "", label: "How to use the Analyzer", group: "LEARNING & SUPPORT", subtopic: true, parentSectionId: "partner-support", isHeading: true },
+  { id: "support-broker", sectionId: "broker-account", number: "11", label: "How to open a broker account", group: "LEARNING & SUPPORT", subtopic: true, parentSectionId: "partner-support" },
+  { id: "support-tradingview", sectionId: "tradingview-guide", number: "12", label: "How to use TradingView", group: "LEARNING & SUPPORT", subtopic: true, parentSectionId: "partner-support" },
+  { id: "support-metatrader", sectionId: "metatrader-guide", number: "13", label: "Download and use MetaTrader", group: "LEARNING & SUPPORT", subtopic: true, parentSectionId: "partner-support" },
   { id: "five-steps", sectionId: "five-step-business-guide", number: "11", label: "The Five Steps to Building Your Digital Business", group: "MARKETING & ADVERTISING", subtopic: false },
   { id: "revenue-tracker", sectionId: "revenue-tracker", number: "12", label: "Revenue Tracking & Projections", group: "MARKETING & ADVERTISING", subtopic: false }
 ];
@@ -463,7 +463,7 @@ export default function PartnerPortalClient({ memberName, memberEmail, referralC
       .pt-nav h2{font-size:10px;letter-spacing:.15em;color:#d9b65c;margin:12px 0 9px}
       .pt-nav button{display:block;width:100%;text-align:left;border:0;border-radius:7px;background:transparent;color:#b8c2d0;padding:11px 10px;font-size:12px;cursor:pointer}
       .pt-nav button:disabled{opacity:.42;cursor:not-allowed}.pt-nav button.active{background:#1b2636;color:#f4dfaa;box-shadow:inset 2px 0 #d9b65c}
-      .pt-nav button{display:grid;grid-template-columns:48px minmax(0,1fr);align-items:start;column-gap:8px}.pt-nav button span{display:block;width:auto;min-width:0;text-align:right;font-variant-numeric:tabular-nums;color:#7f8da0;font-size:10px;white-space:nowrap}.pt-nav button.pt-subtopic{padding-left:10px;font-size:11px}.pt-nav button.pt-subtopic span{width:auto}.pt-nav .pt-nav-heading{display:block;width:100%;padding:9px 10px 6px;color:#d9b65c;font-size:10px;letter-spacing:.13em;font-weight:900;line-height:1.5}.pt-nav .pt-nav-subheading{display:block;padding:10px 10px 5px;color:#d9b65c;font-size:11px;font-weight:850;line-height:1.5}.pt-nav button em{display:inline-block;margin-left:5px;color:#7f8da0;font-size:9px;font-style:normal;font-weight:700}
+      .pt-nav button{display:grid;grid-template-columns:48px minmax(0,1fr);align-items:start;column-gap:8px}.pt-nav button > span:first-child:not(.pt-nav-title){display:block;width:auto;min-width:0;text-align:right;font-variant-numeric:tabular-nums;color:#7f8da0;font-size:10px;white-space:nowrap}.pt-nav button.pt-subtopic{padding-left:10px;font-size:11px}.pt-nav button.pt-subtopic span{width:auto}.pt-nav .pt-nav-heading{display:block;width:100%;padding:9px 10px 6px;color:#d9b65c;font-size:10px;letter-spacing:.13em;font-weight:900;line-height:1.5}.pt-nav .pt-nav-subheading{display:block;padding:10px 10px 5px;color:#d9b65c;font-size:11px;font-weight:850;line-height:1.5}.pt-nav button em{display:inline-block;margin-left:5px;color:#7f8da0;font-size:9px;font-style:normal;font-weight:700}
       .pt-card{padding:clamp(18px,3vw,30px);min-width:0}
       .pt-kicker{font-size:10px;letter-spacing:.15em;font-weight:900;color:#d9b65c}
       .pt-card h1{font-size:clamp(25px,3.3vw,36px);line-height:1.12;margin:10px 0 12px}
