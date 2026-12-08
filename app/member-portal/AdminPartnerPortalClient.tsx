@@ -30,16 +30,18 @@ const defaultTopics: PartnerTopic[] = [
   { id: "community", sectionId: "community-access", number: "03", label: "Community Access", group: "PARTNER ONBOARDING", subtopic: false },
   { id: "grow", sectionId: "grow-business", number: "04", label: "Grow Your Business", group: "PARTNER ONBOARDING", subtopic: false },
   { id: "digital", sectionId: "digital-products", number: "05", label: "Access Your Digital Product", group: "PARTNER ONBOARDING", subtopic: false },
-  { id: "referrals", sectionId: "referral-centre", number: "06", label: "Referral Centre · Per Member", group: "LEARNING & SUPPORT", subtopic: false },
+  { id: "referrals", sectionId: "referral-centre", number: "06", label: "Referral Centre", group: "LEARNING & SUPPORT", subtopic: false },
   { id: "activity", sectionId: "referral-activity", number: "07", label: "Referral Activity & Leads", group: "LEARNING & SUPPORT", subtopic: false },
-  { id: "commission", sectionId: "commission-info", number: "08", label: "Commission Information", group: "LEARNING & SUPPORT", subtopic: false },
-  { id: "rights", sectionId: "master-reseller-rights", number: "09", label: "Master Reseller Rights", group: "LEARNING & SUPPORT", subtopic: false },
+  { id: "rights", sectionId: "master-reseller-rights", number: "08", label: "Master Reseller Rights", group: "LEARNING & SUPPORT", subtopic: false },
+  { id: "commission", sectionId: "commission-info", number: "09", label: "Commission Information", group: "LEARNING & SUPPORT", subtopic: false },
   { id: "support", sectionId: "partner-support", number: "", label: "Partner Support & Resources", group: "LEARNING & SUPPORT", subtopic: false, isHeading: true },
-  { id: "support-analyzer", sectionId: "analyzer-guide", number: "", label: "How to use the Analyzer", group: "LEARNING & SUPPORT", subtopic: true, parentSectionId: "partner-support", isHeading: true },
+  { id: "support-analyzer", sectionId: "analyzer-guide", number: "10", label: "How to use the Analyzer", group: "LEARNING & SUPPORT", subtopic: true, parentSectionId: "partner-support" },
   { id: "support-broker", sectionId: "broker-account", number: "11", label: "How to open a broker account", group: "LEARNING & SUPPORT", subtopic: true, parentSectionId: "partner-support" },
   { id: "support-tradingview", sectionId: "tradingview-guide", number: "12", label: "How to use TradingView", group: "LEARNING & SUPPORT", subtopic: true, parentSectionId: "partner-support" },
   { id: "support-metatrader", sectionId: "metatrader-guide", number: "13", label: "Download and use MetaTrader", group: "LEARNING & SUPPORT", subtopic: true, parentSectionId: "partner-support" },
-  { id: "five-steps", sectionId: "five-step-business-guide", number: "16", label: "The Five Steps to Building Your Digital Business", group: "MARKETING & ADVERTISING", subtopic: false },
+  { id: "marketing-material-invitations", sectionId: "marketing-material-invitations", number: "14", label: "Webinars and promotional flyers", group: "MARKETING & ADVERTISING", subtopic: false },
+  { id: "plans-and-packages", sectionId: "plans-and-packages", number: "15", label: "Plans and Packages", group: "MARKETING & ADVERTISING", subtopic: false },
+  { id: "five-steps", sectionId: "five-step-business-guide", number: "16", label: "Five Steps to Building Your Digital Business", group: "MARKETING & ADVERTISING", subtopic: false },
   { id: "revenue-tracker", sectionId: "revenue-tracker", number: "17", label: "Revenue Tracking & Projections", group: "MARKETING & ADVERTISING", subtopic: false }
 ];
 const partnerRenderIds: Record<string, string> = Object.fromEntries(defaultTopics.map(topic => [topic.sectionId, topic.id]));
