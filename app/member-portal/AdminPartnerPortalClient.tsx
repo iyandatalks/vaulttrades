@@ -21,7 +21,7 @@ type Props = {
 const welcomeScript = "Welcome to VaultTrades. We are pleased to welcome you as a partner. Start here with Partner Welcome and Orientation. Partner Onboarding guides you through setting up your business, submitting the payment links allowed by your plan, joining the VaultTrades Community, growing your business and accessing your plan-based digital products. Learning and Support contains your personal referral centre, referral activity and leads, commission information, Master Reseller Rights and practical support guides. Work through the onboarding steps in order, and use the support guides whenever you need assistance.";
 
 
-type PartnerTopic = { id: string; sectionId: string; number: string; label: string; group: string; subtopic: boolean; content?: string; isCustom?: boolean; isPublished?: boolean };
+type PartnerTopic = { id: string; sectionId: string; number: string; label: string; group: string; subtopic: boolean; parentSectionId?: string; content?: string; isCustom?: boolean; isPublished?: boolean };
 type PartnerKnowledgeResource = { id: string; section_id: string; title: string; description: string | null; resource_kind: string; resource_url: string; plan_codes: string[]; created_at: string };
 const defaultTopics: PartnerTopic[] = [
   { id: "onboarding", sectionId: "partner-welcome", number: "", label: "Partner Welcome & Orientation", group: "WELCOME", subtopic: false },
@@ -63,6 +63,7 @@ export default function AdminPartnerPortalClient({ memberName, memberEmail, refe
   const [adminMessage, setAdminMessage] = useState("");
   const [newTopicTitle, setNewTopicTitle] = useState("");
   const [newTopicGroup, setNewTopicGroup] = useState("LEARNING & SUPPORT");
+  const [newTopicParent, setNewTopicParent] = useState("");
   const [resourceTitle, setResourceTitle] = useState("");
   const [resourceDescription, setResourceDescription] = useState("");
   const [resourceUrl, setResourceUrl] = useState("");
@@ -112,10 +113,11 @@ export default function AdminPartnerPortalClient({ memberName, memberEmail, refe
         const mapped: PartnerTopic[] = published.map((section: any) => ({
           id: partnerRenderIds[section.id] ?? section.id,
           sectionId: section.id,
-          number: partnerSequence[section.id] ?? String(section.sortOrder ?? 0).padStart(2, "0"),
+          number: String(section.sequenceNumber ?? partnerSequence[section.id] ?? String(section.sortOrder ?? 0).padStart(2, "0")),
           label: String(section.label ?? "Untitled topic").replace(/\s*·\s*PER PLAN$/i, ""),
           group: String(section.group ?? "LEARNING & SUPPORT"),
-          subtopic: ["analyzer-guide", "broker-account", "tradingview-guide", "metatrader-guide"].includes(section.id),
+          subtopic: Boolean(section.parentSectionId) || ["analyzer-guide", "broker-account", "tradingview-guide", "metatrader-guide"].includes(section.id),
+          parentSectionId: typeof section.parentSectionId === "string" ? section.parentSectionId : undefined,
           content: typeof section.content === "string" ? section.content : "",
           isCustom: section.isCustom === true,
           isPublished: section.isPublished !== false,
@@ -301,7 +303,7 @@ export default function AdminPartnerPortalClient({ memberName, memberEmail, refe
     if (!isAdmin) return;
     setAdminBusy(true); setAdminMessage("");
     try {
-      const sections = topics.map((topic, index) => ({ id: topic.sectionId, label: topic.label, group: topic.group, sortOrder: index, isPublished: topic.isPublished !== false, content: topic.content || "", isCustom: topic.isCustom === true }));
+      const sections = topics.map((topic, index) => ({ id: topic.sectionId, label: topic.label, group: topic.group, sortOrder: index, sequenceNumber: topic.number, parentSectionId: topic.parentSectionId || null, isPublished: topic.isPublished !== false, content: topic.content || "", isCustom: topic.isCustom === true }));
       const response = await fetch("/api/member-portal/admin", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "knowledge_sections_save", sections }) });
       const data = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(data.error || "Unable to save topics.");
@@ -313,8 +315,9 @@ export default function AdminPartnerPortalClient({ memberName, memberEmail, refe
     const label = newTopicTitle.trim(); if (!isAdmin || label.length < 2) return;
     const base = label.toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 36) || "new-topic";
     let sectionId = base, suffix = 2; while (topics.some(topic => topic.sectionId === sectionId)) sectionId = base + "-" + suffix++;
-    setTopics(current => [...current, { id: sectionId, sectionId, number: String(current.length + 1).padStart(2, "0"), label, group: newTopicGroup, subtopic: false, content: "", isCustom: true }]);
-    setNewTopicTitle(""); setAdminMessage("Topic added. Save topics to publish the change.");
+    const parent = topics.find(topic => topic.sectionId === newTopicParent);
+    setTopics(current => [...current, { id: sectionId, sectionId, number: parent ? `${parent.number || "10"}.1` : String(current.length + 1).padStart(2, "0"), label, group: parent?.group || newTopicGroup, subtopic: Boolean(parent), parentSectionId: parent?.sectionId, content: "", isCustom: true }]);
+    setNewTopicTitle(""); setNewTopicParent(""); setAdminMessage("Topic added. Save topics to publish the change.");
   }
   async function addAdminResource(event: FormEvent<HTMLFormElement>) {
     event.preventDefault(); if (!isAdmin) return;
@@ -613,11 +616,13 @@ export default function AdminPartnerPortalClient({ memberName, memberEmail, refe
           <h3>Topics and learning order</h3>
           <div className="pt-admin-topic-list">{topics.map((topic,index)=><div className="pt-admin-topic" key={topic.sectionId}>
             <label>Move topic<select value={index} onChange={event=>setTopics(current=>{const next=[...current];const [item]=next.splice(index,1);next.splice(Number(event.target.value),0,item);return next;})}>{topics.map((entry,i)=><option key={entry.sectionId} value={i}>{i+1}</option>)}</select></label>
+            <label>Sequence number<input value={topic.number} placeholder="e.g. 10.1" onChange={event=>setTopics(current=>current.map(item=>item.sectionId===topic.sectionId?{...item,number:event.target.value.trim()}:item))}/></label>
             <label>Topic title<input value={topic.label} onChange={event=>setTopics(current=>current.map(item=>item.sectionId===topic.sectionId?{...item,label:event.target.value}:item))}/></label>
+            <label>Parent topic<select value={topic.parentSectionId || ""} onChange={event=>setTopics(current=>current.map(item=>item.sectionId===topic.sectionId?{...item,parentSectionId:event.target.value || undefined,subtopic:Boolean(event.target.value),group:current.find(parent=>parent.sectionId===event.target.value)?.group || item.group}:item))}><option value="">Top-level topic</option>{topics.filter(parent=>parent.sectionId!==topic.sectionId && !parent.parentSectionId).map(parent=><option key={parent.sectionId} value={parent.sectionId}>{parent.number} · {parent.label}</option>)}</select></label>
             <label>Section / group<input value={topic.group} onChange={event=>setTopics(current=>current.map(item=>item.sectionId===topic.sectionId?{...item,group:event.target.value.toUpperCase()}:item))}/></label>
             <label>Learning content<textarea rows={3} value={topic.content||""} onChange={event=>setTopics(current=>current.map(item=>item.sectionId===topic.sectionId?{...item,content:event.target.value}:item))}/></label><label className="pt-admin-publish-toggle"><input type="checkbox" checked={topic.isPublished !== false} onChange={event=>setTopics(current=>current.map(item=>item.sectionId===topic.sectionId?{...item,isPublished:event.target.checked}:item))}/> Published to partners</label>
           </div>)}</div>
-          <div className="pt-form"><label>New topic title<input value={newTopicTitle} onChange={event=>setNewTopicTitle(event.target.value)} placeholder="Enter a topic title"/></label><label>Topic group<select value={newTopicGroup} onChange={event=>setNewTopicGroup(event.target.value)}><option>PARTNER ONBOARDING</option><option>LEARNING & SUPPORT</option><option>MARKETING AND ADVERTISEMENT</option><option>ADDITIONAL LEARNING</option></select></label><button className="pt-primary" type="button" onClick={addAdminTopic}>Add topic</button><button className="pt-primary" type="button" disabled={adminBusy} onClick={()=>void saveAdminTopics()}>{adminBusy?"Saving…":"Save and publish topics"}</button></div>
+          <div className="pt-form"><label>New topic title<input value={newTopicTitle} onChange={event=>setNewTopicTitle(event.target.value)} placeholder="Enter a topic title"/></label><label>Topic group<select value={newTopicGroup} onChange={event=>setNewTopicGroup(event.target.value)}><option>PARTNER ONBOARDING</option><option>LEARNING & SUPPORT</option><option>MARKETING AND ADVERTISEMENT</option><option>MARKETING & ADVERTISING</option><option>ADDITIONAL LEARNING</option></select></label><label>Parent topic (optional)<select value={newTopicParent} onChange={event=>setNewTopicParent(event.target.value)}><option value="">Top-level topic</option>{topics.filter(topic=>!topic.parentSectionId).map(topic=><option key={topic.sectionId} value={topic.sectionId}>{topic.number} · {topic.label}</option>)}</select></label><button className="pt-primary" type="button" onClick={addAdminTopic}>Add topic</button><button className="pt-primary" type="button" disabled={adminBusy} onClick={()=>void saveAdminTopics()}>{adminBusy?"Saving…":"Save and publish topics"}</button></div>
           <h3>Publish a resource under the selected topic</h3>
           <form className="pt-form" onSubmit={addAdminResource}><label>Resource title<input required value={resourceTitle} onChange={event=>setResourceTitle(event.target.value)}/></label><label>Resource type<select value={resourceKind} onChange={event=>setResourceKind(event.target.value)}><option>External link</option><option>PDF / document</option><option>Video</option><option>Walkthrough</option><option>Download</option></select></label><label>Resource URL<input required type="url" value={resourceUrl} onChange={event=>setResourceUrl(event.target.value)} placeholder="https://"/></label><label>Description<input value={resourceDescription} onChange={event=>setResourceDescription(event.target.value)}/></label><button className="pt-primary" type="submit" disabled={adminBusy}>{resourceEditId ? "Save resource changes" : "Publish resource to selected topic"}</button>{resourceEditId && <button className="pt-primary" type="button" onClick={()=>{setResourceEditId("");setResourceTitle("");setResourceDescription("");setResourceUrl("");}}>Cancel edit</button>}</form>
           {adminMessage && <p className="pt-status" role="status">{adminMessage}</p>}
