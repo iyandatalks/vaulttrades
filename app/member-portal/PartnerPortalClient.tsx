@@ -23,7 +23,7 @@ type Props = {
 const welcomeScript = "Welcome to VaultTrades. We are pleased to welcome you as a partner. Start here with Partner Welcome and Orientation. Partner Onboarding guides you through setting up your business, submitting the payment links allowed by your plan, joining the VaultTrades Community, growing your business and accessing your plan-based digital products. Learning and Support contains your personal referral centre, referral activity and leads, commission information, Master Reseller Rights and practical support guides. Work through the onboarding steps in order, and use the support guides whenever you need assistance.";
 
 
-type PartnerTopic = { id: string; sectionId: string; number: string; label: string; group: string; subtopic: boolean; content?: string; isCustom?: boolean };
+type PartnerTopic = { id: string; sectionId: string; number: string; label: string; group: string; subtopic: boolean; parentSectionId?: string; content?: string; isCustom?: boolean };
 type PartnerKnowledgeResource = { id: string; section_id: string; title: string; description: string | null; resource_kind: string; resource_url: string; plan_codes: string[]; created_at: string };
 const defaultTopics: PartnerTopic[] = [
   { id: "onboarding", sectionId: "partner-welcome", number: "", label: "Partner Welcome & Orientation", group: "WELCOME", subtopic: false },
@@ -104,10 +104,11 @@ export default function PartnerPortalClient({ memberName, memberEmail, referralC
         const mapped: PartnerTopic[] = published.map((section: any) => ({
           id: partnerRenderIds[section.id] ?? section.id,
           sectionId: section.id,
-          number: partnerSequence[section.id] ?? String(section.sortOrder ?? 0).padStart(2, "0"),
+          number: String(section.sequenceNumber ?? partnerSequence[section.id] ?? String(section.sortOrder ?? 0).padStart(2, "0")),
           label: String(section.label ?? "Untitled topic").replace(/\s*·\s*PER PLAN$/i, ""),
           group: String(section.group ?? "LEARNING & SUPPORT"),
-          subtopic: ["analyzer-guide", "broker-account", "tradingview-guide", "metatrader-guide"].includes(section.id),
+          subtopic: Boolean(section.parentSectionId) || ["analyzer-guide", "broker-account", "tradingview-guide", "metatrader-guide"].includes(section.id),
+          parentSectionId: typeof section.parentSectionId === "string" ? section.parentSectionId : undefined,
           content: typeof section.content === "string" ? section.content : "",
           isCustom: section.isCustom === true,
         }));
