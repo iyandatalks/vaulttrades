@@ -21,7 +21,7 @@ type Props = {
 const welcomeScript = "Welcome to VaultTrades. We are pleased to welcome you as a partner. Start here with Partner Welcome and Orientation. Partner Onboarding guides you through setting up your business, submitting the payment links allowed by your plan, joining the VaultTrades Community, growing your business and accessing your plan-based digital products. Learning and Support contains your personal referral centre, referral activity and leads, commission information, Master Reseller Rights and practical support guides. Work through the onboarding steps in order, and use the support guides whenever you need assistance.";
 
 
-type PartnerTopic = { id: string; sectionId: string; number: string; label: string; group: string; subtopic: boolean; parentSectionId?: string; content?: string; isCustom?: boolean; isPublished?: boolean };
+type PartnerTopic = { id: string; sectionId: string; number: string; label: string; group: string; subtopic: boolean; parentSectionId?: string; isHeading?: boolean; content?: string; isCustom?: boolean; isPublished?: boolean };
 type PartnerKnowledgeResource = { id: string; section_id: string; title: string; description: string | null; resource_kind: string; resource_url: string; plan_codes: string[]; created_at: string };
 const defaultTopics: PartnerTopic[] = [
   { id: "onboarding", sectionId: "partner-welcome", number: "", label: "Partner Welcome & Orientation", group: "WELCOME", subtopic: false },
@@ -34,11 +34,11 @@ const defaultTopics: PartnerTopic[] = [
   { id: "activity", sectionId: "referral-activity", number: "07", label: "Referral Activity & Leads", group: "LEARNING & SUPPORT", subtopic: false },
   { id: "commission", sectionId: "commission-info", number: "08", label: "Commission Information", group: "LEARNING & SUPPORT", subtopic: false },
   { id: "rights", sectionId: "master-reseller-rights", number: "09", label: "Master Reseller Rights", group: "LEARNING & SUPPORT", subtopic: false },
-  { id: "support", sectionId: "partner-support", number: "10", label: "Partner Support & Resources", group: "LEARNING & SUPPORT", subtopic: false },
-  { id: "support-analyzer", sectionId: "analyzer-guide", number: "10.1", label: "How to use the Analyzer", group: "LEARNING & SUPPORT", subtopic: true },
-  { id: "support-broker", sectionId: "broker-account", number: "10.2", label: "How to open a broker account", group: "LEARNING & SUPPORT", subtopic: true },
-  { id: "support-tradingview", sectionId: "tradingview-guide", number: "10.3", label: "How to use TradingView", group: "LEARNING & SUPPORT", subtopic: true },
-  { id: "support-metatrader", sectionId: "metatrader-guide", number: "10.4", label: "Download and use MetaTrader", group: "LEARNING & SUPPORT", subtopic: true },
+  { id: "support", sectionId: "partner-support", number: "", label: "Partner Support & Resources", group: "PARTNER SUPPORT & RESOURCES", subtopic: false, isHeading: true },
+  { id: "support-analyzer", sectionId: "analyzer-guide", number: "", label: "How to use the Analyzer", group: "PARTNER SUPPORT & RESOURCES", subtopic: true, parentSectionId: "partner-support", isHeading: true },
+  { id: "support-broker", sectionId: "broker-account", number: "11", label: "How to open a broker account", group: "PARTNER SUPPORT & RESOURCES", subtopic: true, parentSectionId: "partner-support" },
+  { id: "support-tradingview", sectionId: "tradingview-guide", number: "12", label: "How to use TradingView", group: "PARTNER SUPPORT & RESOURCES", subtopic: true, parentSectionId: "partner-support" },
+  { id: "support-metatrader", sectionId: "metatrader-guide", number: "13", label: "Download and use MetaTrader", group: "PARTNER SUPPORT & RESOURCES", subtopic: true, parentSectionId: "partner-support" },
   { id: "five-steps", sectionId: "five-step-business-guide", number: "11", label: "The Five Steps to Building Your Digital Business", group: "MARKETING & ADVERTISING", subtopic: false },
   { id: "revenue-tracker", sectionId: "revenue-tracker", number: "12", label: "Revenue Tracking & Projections", group: "MARKETING & ADVERTISING", subtopic: false }
 ];
@@ -116,14 +116,13 @@ export default function AdminPartnerPortalClient({ memberName, memberEmail, refe
           number: String(section.sequenceNumber ?? partnerSequence[section.id] ?? String(section.sortOrder ?? 0).padStart(2, "0")),
           label: String(section.label ?? "Untitled topic").replace(/\s*·\s*PER PLAN$/i, ""),
           group: String(section.group ?? "LEARNING & SUPPORT"),
-          subtopic: Boolean(section.parentSectionId) || ["analyzer-guide", "broker-account", "tradingview-guide", "metatrader-guide"].includes(section.id),
+          subtopic: Boolean(section.parentSectionId),
+          isHeading: section.isHeading === true,
           parentSectionId: typeof section.parentSectionId === "string" ? section.parentSectionId : undefined,
           content: typeof section.content === "string" ? section.content : "",
           isCustom: section.isCustom === true,
           isPublished: section.isPublished !== false,
         }));
-        mapped.push({ id: "five-steps", sectionId: "five-step-business-guide", number: "11", label: "The Five Steps to Building Your Digital Business", group: "MARKETING & ADVERTISING", subtopic: false });
-        mapped.push({ id: "revenue-tracker", sectionId: "revenue-tracker", number: "12", label: "Revenue Tracking & Projections", group: "MARKETING & ADVERTISING", subtopic: false });
         setTopics(mapped);
         setKnowledgeResources(Array.isArray(data.resources) ? data.resources : []);
         setActiveTopic(current => mapped.some(topic => topic.id === current) ? current : (mapped[0]?.id ?? current));
@@ -303,7 +302,7 @@ export default function AdminPartnerPortalClient({ memberName, memberEmail, refe
     if (!isAdmin) return;
     setAdminBusy(true); setAdminMessage("");
     try {
-      const sections = topics.map((topic, index) => ({ id: topic.sectionId, label: topic.label, group: topic.group, sortOrder: index, sequenceNumber: topic.number, parentSectionId: topic.parentSectionId || null, isPublished: topic.isPublished !== false, content: topic.content || "", isCustom: topic.isCustom === true }));
+      const sections = topics.map((topic, index) => ({ id: topic.sectionId, label: topic.label, group: topic.group, sortOrder: index, sequenceNumber: topic.number, parentSectionId: topic.parentSectionId || null, isHeading: topic.isHeading === true, isPublished: topic.isPublished !== false, content: topic.content || "", isCustom: topic.isCustom === true }));
       const response = await fetch("/api/member-portal/admin", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "knowledge_sections_save", sections }) });
       const data = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(data.error || "Unable to save topics.");
@@ -528,7 +527,7 @@ export default function AdminPartnerPortalClient({ memberName, memberEmail, refe
       .pt-nav h2{font-size:10px;letter-spacing:.15em;color:#d9b65c;margin:12px 0 9px}
       .pt-nav button{display:block;width:100%;text-align:left;border:0;border-radius:7px;background:transparent;color:#b8c2d0;padding:11px 10px;font-size:12px;cursor:pointer}
       .pt-nav button:disabled{opacity:.42;cursor:not-allowed}.pt-nav button.active{background:#1b2636;color:#f4dfaa;box-shadow:inset 2px 0 #d9b65c}
-      .pt-nav button span{display:inline-block;color:#7f8da0;font-size:10px;width:34px}.pt-nav button.pt-subtopic{padding-left:20px;font-size:11px}.pt-nav button.pt-subtopic span{width:38px}.pt-nav button em{display:inline-block;margin-left:5px;color:#7f8da0;font-size:9px;font-style:normal;font-weight:700}
+      .pt-nav button{display:grid;grid-template-columns:48px minmax(0,1fr);align-items:start;column-gap:8px}.pt-nav button span{display:block;width:auto;min-width:0;text-align:right;font-variant-numeric:tabular-nums;color:#7f8da0;font-size:10px;white-space:nowrap}.pt-nav button.pt-subtopic{padding-left:10px;font-size:11px}.pt-nav button.pt-subtopic span{width:auto}.pt-nav .pt-nav-heading{display:block;width:100%;padding:9px 10px 6px;color:#d9b65c;font-size:10px;letter-spacing:.13em;font-weight:900;line-height:1.5}.pt-nav .pt-nav-subheading{display:block;padding:10px 10px 5px;color:#d9b65c;font-size:11px;font-weight:850;line-height:1.5}.pt-nav button em{display:inline-block;margin-left:5px;color:#7f8da0;font-size:9px;font-style:normal;font-weight:700}
       .pt-card{padding:clamp(18px,3vw,30px);min-width:0}
       .pt-kicker{font-size:10px;letter-spacing:.15em;font-weight:900;color:#d9b65c}
       .pt-card h1{font-size:clamp(25px,3.3vw,36px);line-height:1.12;margin:10px 0 12px}
@@ -619,7 +618,7 @@ export default function AdminPartnerPortalClient({ memberName, memberEmail, refe
             <label>Sequence number<input value={topic.number} placeholder="e.g. 10.1" onChange={event=>setTopics(current=>current.map(item=>item.sectionId===topic.sectionId?{...item,number:event.target.value.trim()}:item))}/></label>
             <label>Topic title<input value={topic.label} onChange={event=>setTopics(current=>current.map(item=>item.sectionId===topic.sectionId?{...item,label:event.target.value}:item))}/></label>
             <label>Parent topic<select value={topic.parentSectionId || ""} onChange={event=>setTopics(current=>current.map(item=>item.sectionId===topic.sectionId?{...item,parentSectionId:event.target.value || undefined,subtopic:Boolean(event.target.value),group:current.find(parent=>parent.sectionId===event.target.value)?.group || item.group}:item))}><option value="">Top-level topic</option>{topics.filter(parent=>parent.sectionId!==topic.sectionId && !parent.parentSectionId).map(parent=><option key={parent.sectionId} value={parent.sectionId}>{parent.number} · {parent.label}</option>)}</select></label>
-            <label>Section / group<input value={topic.group} onChange={event=>setTopics(current=>current.map(item=>item.sectionId===topic.sectionId?{...item,group:event.target.value.toUpperCase()}:item))}/></label>
+            <label className="pt-admin-publish-toggle"><input type="checkbox" checked={topic.isHeading === true} onChange={event=>setTopics(current=>current.map(item=>item.sectionId===topic.sectionId?{...item,isHeading:event.target.checked,number:event.target.checked?"":item.number}:item))}/> Display as a section heading (no number)</label><label>Section / group<input value={topic.group} onChange={event=>setTopics(current=>current.map(item=>item.sectionId===topic.sectionId?{...item,group:event.target.value.toUpperCase()}:item))}/></label>
             <label>Learning content<textarea rows={3} value={topic.content||""} onChange={event=>setTopics(current=>current.map(item=>item.sectionId===topic.sectionId?{...item,content:event.target.value}:item))}/></label><label className="pt-admin-publish-toggle"><input type="checkbox" checked={topic.isPublished !== false} onChange={event=>setTopics(current=>current.map(item=>item.sectionId===topic.sectionId?{...item,isPublished:event.target.checked}:item))}/> Published to partners</label>
           </div>)}</div>
           <div className="pt-form"><label>New topic title<input value={newTopicTitle} onChange={event=>setNewTopicTitle(event.target.value)} placeholder="Enter a topic title"/></label><label>Topic group<select value={newTopicGroup} onChange={event=>setNewTopicGroup(event.target.value)}><option>PARTNER ONBOARDING</option><option>LEARNING & SUPPORT</option><option>MARKETING AND ADVERTISEMENT</option><option>MARKETING & ADVERTISING</option><option>ADDITIONAL LEARNING</option></select></label><label>Parent topic (optional)<select value={newTopicParent} onChange={event=>setNewTopicParent(event.target.value)}><option value="">Top-level topic</option>{topics.filter(topic=>!topic.parentSectionId).map(topic=><option key={topic.sectionId} value={topic.sectionId}>{topic.number} · {topic.label}</option>)}</select></label><button className="pt-primary" type="button" onClick={addAdminTopic}>Add topic</button><button className="pt-primary" type="button" disabled={adminBusy} onClick={()=>void saveAdminTopics()}>{adminBusy?"Saving…":"Save and publish topics"}</button></div>
@@ -627,7 +626,7 @@ export default function AdminPartnerPortalClient({ memberName, memberEmail, refe
           <form className="pt-form" onSubmit={addAdminResource}><label>Resource title<input required value={resourceTitle} onChange={event=>setResourceTitle(event.target.value)}/></label><label>Resource type<select value={resourceKind} onChange={event=>setResourceKind(event.target.value)}><option>External link</option><option>PDF / document</option><option>Video</option><option>Walkthrough</option><option>Download</option></select></label><label>Resource URL<input required type="url" value={resourceUrl} onChange={event=>setResourceUrl(event.target.value)} placeholder="https://"/></label><label>Description<input value={resourceDescription} onChange={event=>setResourceDescription(event.target.value)}/></label><button className="pt-primary" type="submit" disabled={adminBusy}>{resourceEditId ? "Save resource changes" : "Publish resource to selected topic"}</button>{resourceEditId && <button className="pt-primary" type="button" onClick={()=>{setResourceEditId("");setResourceTitle("");setResourceDescription("");setResourceUrl("");}}>Cancel edit</button>}</form>
           {adminMessage && <p className="pt-status" role="status">{adminMessage}</p>}
         </section>}
-        <nav className="pt-nav" aria-label="Partner portal topics">{topics.map((topic, index) => <div key={topic.id}>{(index === 0 || topics[index - 1].group !== topic.group) && <h2>{topic.group}</h2>}<button type="button" className={`${activeTopic === topic.id ? "active" : ""} ${topic.subtopic ? "pt-subtopic" : ""}`} onClick={() => setActiveTopic(topic.id)}>{topic.number && <span>{topic.number}</span>}{topic.label}{(topic.sectionId === "payment-links" || topic.sectionId === "digital-products") && <em>PER PLAN</em>}</button></div>)}</nav>
+        <nav className="pt-nav" aria-label="Partner portal topics">{topics.map((topic, index) => <div key={topic.id}>{(index === 0 || topics[index - 1].group !== topic.group) && <h2>{topic.group}</h2>}{topic.isHeading ? (topic.sectionId === "partner-support" ? <h2 className="pt-nav-heading">{topic.label}</h2> : <h3 className="pt-nav-subheading">{topic.label}</h3>) : <button type="button" className={`${activeTopic === topic.id ? "active" : ""} ${topic.subtopic ? "pt-subtopic" : ""}`} onClick={() => setActiveTopic(topic.id)}>{topic.number && <span>{topic.number}</span>}<span className="pt-nav-title">{topic.label}{(topic.sectionId === "payment-links" || topic.sectionId === "digital-products") && <em>PER PLAN</em>}</span></button>}</div>)}</nav>
         <section>
           {renderTopic()}
           {topics.find(topic => topic.id === activeTopic)?.content?.trim() && !topics.find(topic => topic.id === activeTopic)?.isCustom && <div className="pt-card"><span className="pt-kicker">ADMINISTRATOR-PUBLISHED GUIDE</span><h2>{topics.find(topic => topic.id === activeTopic)?.label}</h2><p className="pt-lead" style={{ whiteSpace: "pre-wrap" }}>{topics.find(topic => topic.id === activeTopic)?.content}</p></div>}
