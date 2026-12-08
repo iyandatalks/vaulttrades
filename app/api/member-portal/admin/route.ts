@@ -84,7 +84,7 @@ export async function POST(request: Request) {
       seen.add(id);
       const sequenceNumber = String(item?.sequenceNumber ?? "").trim();
       const parentSectionId = item?.parentSectionId == null || item?.parentSectionId === "" ? null : String(item.parentSectionId).trim();
-      if (sequenceNumber && !/^\\d{1,2}(?:\\.\\d{1,2})?$/.test(sequenceNumber)) return NextResponse.json({ error: "Use a sequence such as 10, 10.1 or 10.2." }, { status: 400 });
+      if (sequenceNumber && !/^\d{1,2}(?:\.\d{1,2})?$/.test(sequenceNumber)) return NextResponse.json({ error: "Use a sequence such as 10, 10.1 or 10.2." }, { status: 400 });
       if (parentSectionId && (!/^[a-z0-9-]{2,48}$/.test(parentSectionId) || parentSectionId === id)) return NextResponse.json({ error: "Choose a valid parent topic." }, { status: 400 });
       sections.push({ id, label, group, sortOrder, ...(sequenceNumber ? { sequenceNumber } : {}), ...(parentSectionId ? { parentSectionId } : {}), isPublished: item?.isPublished !== false, ...(typeof item?.content === "string" ? { content: item.content.slice(0, 20000) } : {}), ...(item?.isCustom === true ? { isCustom: true } : {}) });
     }
