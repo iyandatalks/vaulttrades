@@ -40,6 +40,24 @@ export default function RevenueTrackerCentre({ mode }: Props) {
   const [horizon,setHorizon] = useState("12");
   const [projectionCurrency,setProjectionCurrency] = useState("USD");
   const [filter,setFilter] = useState("all");
+  const [periodPreset,setPeriodPreset] = useState("all");
+  const [dateFrom,setDateFrom] = useState("");
+  const [dateTo,setDateTo] = useState("");
+
+  function applyPeriod(value:string) {
+    setPeriodPreset(value);
+    if(value==="all"){setDateFrom("");setDateTo("");return;}
+    const now=new Date();
+    const start=new Date(now.getFullYear(),now.getMonth(),now.getDate());
+    const end=new Date(now.getFullYear(),now.getMonth(),now.getDate());
+    if(value==="week"){const day=(start.getDay()+6)%7;start.setDate(start.getDate()-day);}
+    if(value==="month"){start.setDate(1);}
+    if(value==="last_month"){start.setDate(1);start.setMonth(start.getMonth()-1);end.setDate(0);}
+    if(value==="year"){start.setMonth(0,1);}
+    if(value==="last_year"){start.setFullYear(start.getFullYear()-1,0,1);end.setFullYear(end.getFullYear()-1,11,31);}
+    const asDate=(d:Date)=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+    setDateFrom(asDate(start));setDateTo(asDate(end));
+  }
 
   async function load() {
     setLoading(true);
@@ -62,10 +80,14 @@ export default function RevenueTrackerCentre({ mode }: Props) {
   }
   useEffect(()=>{ void load(); },[]);
 
-  const actualRows = rows.filter(r=>!r.is_demo && r.status==="verified");
-  const demoRows = rows.filter(r=>r.is_demo);
+  const filteredRows = useMemo(()=>rows.filter(r=>{
+    const day=new Date(r.transaction_at).toISOString().slice(0,10);
+    return (!dateFrom || day>=dateFrom) && (!dateTo || day<=dateTo);
+  }),[rows,dateFrom,dateTo]);
+  const actualRows = filteredRows.filter(r=>!r.is_demo && r.status==="verified");
+  const demoRows = filteredRows.filter(r=>r.is_demo);
   const pendingRows = rows.filter(r=>!r.is_demo && r.status==="pending");
-  const visibleRows = useMemo(()=>rows.filter(r=>filter==="all" || (filter==="demo"?r.is_demo:!r.is_demo && r.status===filter)),[rows,filter]);
+  const visibleRows = useMemo(()=>filteredRows.filter(r=>filter==="all" || (filter==="demo"?r.is_demo:!r.is_demo && r.status===filter)),[filteredRows,filter]);
   const totalByCurrency = (list:Transaction[],code:string) => list.filter(r=>r.currency===code).reduce((sum,r)=>sum+Number(r.amount),0);
   const products = useMemo(()=>{
     const map = new Map<string,{count:number;revenueByCurrency:Record<string,number>}>();
@@ -117,6 +139,17 @@ export default function RevenueTrackerCentre({ mode }: Props) {
       .vt-revenue-centre{color:#172333;color-scheme:light}.vt-revenue-centre h2,.vt-revenue-centre label,.vt-revenue-centre td,.vt-revenue-centre strong{color:#172333}.vt-revenue-stat,.vt-revenue-panel{background:#fff;color:#172333;border-color:#d9e0e7}.vt-revenue-stat small,.vt-revenue-muted{color:#526174}.vt-revenue-hero{padding:22px;border-radius:18px;background:linear-gradient(135deg,#10243c,#173b58);color:#fff;margin-bottom:18px}.vt-revenue-kicker{font-size:11px;letter-spacing:.14em;font-weight:800;color:#8fd4ce}.vt-revenue-hero h1{font-size:clamp(24px,4vw,34px);margin:8px 0}.vt-revenue-hero p{color:#d2e0eb;max-width:850px;line-height:1.6}.vt-revenue-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:12px;margin:16px 0}.vt-revenue-stat,.vt-revenue-panel{border:1px solid rgba(130,150,170,.28);border-radius:14px;padding:16px;background:rgba(127,145,165,.055)}.vt-revenue-stat small,.vt-revenue-muted{display:block;color:#526174;font-size:12px}.vt-revenue-stat strong{display:block;font-size:23px;margin-top:8px;overflow-wrap:anywhere}.vt-revenue-panel{margin:14px 0}.vt-revenue-panel h2{font-size:19px;margin:0 0 12px}.vt-revenue-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}.vt-revenue-fields label{display:grid;gap:6px;font-size:13px;font-weight:650;color:#243449}.vt-revenue-fields input,.vt-revenue-fields select,.vt-revenue-filter{width:100%;padding:10px 11px;border:1px solid rgba(130,150,170,.45);border-radius:9px;background:#fff;color:#172333}.vt-revenue-fields input::placeholder{color:#64748b;opacity:1}.vt-revenue-action{border:0;border-radius:9px;padding:11px 16px;background:#1b806f;color:white;font-weight:750;cursor:pointer}.vt-revenue-action:disabled{opacity:.55;cursor:wait}.vt-revenue-table-wrap{overflow:auto}.vt-revenue-table{width:100%;border-collapse:collapse;font-size:13px;min-width:760px}.vt-revenue-table th,.vt-revenue-table td{text-align:left;padding:10px;border-bottom:1px solid rgba(130,150,170,.2);vertical-align:top}.vt-revenue-table td small{display:block;color:#526174;font-size:11px;margin-top:3px}.vt-revenue-table th{font-size:11px;color:#526174;text-transform:uppercase;letter-spacing:.06em}.vt-revenue-pill{display:inline-block;padding:4px 8px;border-radius:99px;background:rgba(130,150,170,.16);font-size:11px;font-weight:750}.vt-revenue-bars{display:grid;gap:9px}.vt-revenue-bar-row{display:grid;grid-template-columns:65px 1fr auto;align-items:center;gap:9px;font-size:12px}.vt-revenue-bar-track{height:10px;border-radius:20px;background:rgba(130,150,170,.18);overflow:hidden}.vt-revenue-bar-fill{height:100%;border-radius:20px;background:#3a9e8e}.vt-revenue-ring{width:116px;height:116px;border-radius:50%;display:grid;place-items:center;background:conic-gradient(#3a9e8e calc(var(--progress)*1%),rgba(130,150,170,.18) 0);position:relative;margin:12px auto}.vt-revenue-ring:before{content:"";position:absolute;inset:10px;border-radius:50%;background:#fff}.vt-revenue-ring span{position:relative;font-weight:800;font-size:20px}.vt-revenue-note{padding:10px 12px;border-left:3px solid #d7a843;background:rgba(215,168,67,.1);font-size:12px;line-height:1.5;margin:12px 0}.vt-revenue-two{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px}.vt-revenue-centre button+button{margin-left:6px}@media(max-width:640px){.vt-revenue-hero,.vt-revenue-panel{padding:14px}.vt-revenue-bar-row{grid-template-columns:52px 1fr auto}}
     `}</style>
     <header className="vt-revenue-hero"><span className="vt-revenue-kicker">VAULTTRADES · BUSINESS INTELLIGENCE</span><h1>Revenue Tracking & Projection Centre</h1><p>Track customer purchases, product performance and marketing attribution. Verified transactions are actual revenue; illustrative history and forecasts are clearly separated.</p></header>
+    <section className="vt-revenue-panel" aria-label="Revenue reporting period">
+      <h2>Reporting period</h2>
+      <div className="vt-revenue-fields">
+        <label>Quick period<select value={periodPreset} onChange={e=>applyPeriod(e.target.value)}>
+          <option value="all">All time</option><option value="today">Today</option><option value="week">This week</option><option value="month">This month</option><option value="last_month">Last month</option><option value="year">This year</option><option value="last_year">Previous year</option><option value="custom">Custom period</option>
+        </select></label>
+        <label>From date<input type="date" value={dateFrom} onChange={e=>{setDateFrom(e.target.value);setPeriodPreset("custom");}} /></label>
+        <label>To date<input type="date" value={dateTo} min={dateFrom||undefined} onChange={e=>{setDateTo(e.target.value);setPeriodPreset("custom");}} /></label>
+      </div>
+      <p className="vt-revenue-muted">{dateFrom||dateTo ? "Showing records "+(dateFrom||"from the beginning")+" to "+(dateTo||"the latest available date")+". All revenue summaries, product and source breakdowns, charts and transaction lists follow this period." : "Showing all available transaction history. Choose a quick period or enter your own start and end dates."}</p>
+    </section>
     {isAdmin ? <>
       <div className="vt-revenue-grid">
         <div className="vt-revenue-stat"><small>Verified transactions</small><strong>{actualRows.length}</strong></div><div className="vt-revenue-stat"><small>Verified customers</small><strong>{new Set(actualRows.map(r=>r.customer_email||r.customer_name.toLowerCase())).size}</strong></div>
@@ -125,11 +158,11 @@ export default function RevenueTrackerCentre({ mode }: Props) {
         <div className="vt-revenue-stat"><small>Awaiting verification</small><strong>{pendingRows.length}</strong></div>
       </div>
       <div className="vt-revenue-two">
-        <section className="vt-revenue-panel"><h2>Top purchased product</h2>{topProduct?<><strong>{topProduct.name}</strong><p>{topProduct.count} verified purchases · {Object.entries(topProduct.revenueByCurrency).map(([code,value])=>money(value,code)).join(" · ")}</p><p className="vt-revenue-muted">Ranked by verified purchase count in the transaction ledger.</p></>:<p className="vt-revenue-muted">No verified actual sales yet.</p>}</section>
+        <section className="vt-revenue-panel"><h2>Top purchased product</h2>{topProduct?<><strong>{topProduct.name}</strong><p>{topProduct.count} verified purchases · {Object.entries(topProduct.revenueByCurrency).map(([code,value])=>money(value,code)).join(" · ")}</p><p className="vt-revenue-muted">Ranked by verified purchase count in the transaction ledger.</p></>:<p className="vt-revenue-muted">No verified actual sales in this reporting period.</p>}</section>
         <section className="vt-revenue-panel"><h2>Marketing source attribution</h2>{sourcesSummary.map(x=><div className="vt-revenue-bar-row" key={x.key}><span>{sourceLabels[x.key]}</span><div className="vt-revenue-bar-track"><div className="vt-revenue-bar-fill" style={{width:(actualRows.length?x.count/actualRows.length*100:0)+"%"}}/></div><strong>{x.count}</strong></div>)}</section>
       </div>
-      <section className="vt-revenue-panel"><h2>Revenue history · January 2025 to November 2026</h2><div className="vt-revenue-bars">{months.map(x=><div className="vt-revenue-bar-row" key={x.label}><span>{x.label}</span><div><div className="vt-revenue-bar-track"><div className="vt-revenue-bar-fill" style={{width:(x.actual/maxBar*100)+"%"}}/></div><div className="vt-revenue-bar-track" style={{marginTop:3}}><div className="vt-revenue-bar-fill" style={{width:(x.demo/maxBar*100)+"%",background:"#c49b55"}}/></div></div><strong>{money(x.actual,projectionCurrency)}</strong></div>)}</div><p className="vt-revenue-muted">Green = verified transactions · Gold = illustrative history. Illustrative records are excluded from verified revenue. Values are shown in {projectionCurrency} only.</p></section>
-      <section className="vt-revenue-panel"><h2>Product performance · transaction ledger</h2>{products.length?<div className="vt-revenue-table-wrap"><table className="vt-revenue-table"><thead><tr><th>Product</th><th>Verified purchases</th><th>Verified revenue by currency</th></tr></thead><tbody>{products.map((item,index)=><tr key={item.name}><td>{index+1}. {item.name}</td><td>{item.count}</td><td>{Object.entries(item.revenueByCurrency).map(([code,value])=>money(value,code)).join(" · ")}</td></tr>)}</tbody></table></div>:<p className="vt-revenue-muted">Product rankings will appear when verified purchases are recorded.</p>}<p className="vt-revenue-muted">This ranking compares completed purchases. A true conversion rate requires matching lead or product-visit counts, which are not currently captured in this ledger.</p></section>
+      <section className="vt-revenue-panel"><h2>Monthly revenue · selected reporting period</h2><div className="vt-revenue-bars">{months.map(x=><div className="vt-revenue-bar-row" key={x.label}><span>{x.label}</span><div><div className="vt-revenue-bar-track"><div className="vt-revenue-bar-fill" style={{width:(x.actual/maxBar*100)+"%"}}/></div><div className="vt-revenue-bar-track" style={{marginTop:3}}><div className="vt-revenue-bar-fill" style={{width:(x.demo/maxBar*100)+"%",background:"#c49b55"}}/></div></div><strong>{money(x.actual,projectionCurrency)}</strong></div>)}</div><p className="vt-revenue-muted">Green = verified transactions · Gold = illustrative history. Illustrative records are excluded from verified revenue. Values are shown in {projectionCurrency} only.</p></section>
+      <section className="vt-revenue-panel"><h2>Product performance · transaction ledger</h2>{products.length?<div className="vt-revenue-table-wrap"><table className="vt-revenue-table"><thead><tr><th>Product</th><th>Verified purchases</th><th>Verified revenue by currency</th></tr></thead><tbody>{products.map((item,index)=><tr key={item.name}><td>{index+1}. {item.name}</td><td>{item.count}</td><td>{Object.entries(item.revenueByCurrency).map(([code,value])=>money(value,code)).join(" · ")}</td></tr>)}</tbody></table></div>:<p className="vt-revenue-muted">Product rankings will appear when verified purchases are recorded.</p>}<p className="vt-revenue-muted">This ranking compares completed purchases within the selected reporting period. A true conversion rate requires matching lead or product-visit counts, which are not currently captured in this ledger.</p></section>
       <section className="vt-revenue-panel"><h2>Build a revenue projection</h2><p className="vt-revenue-muted">Adjust the assumptions to model a conservative, base or ambitious scenario. This is a planning estimate, not a promise of income.</p><div className="vt-revenue-fields">
         <label>Scenario name<input value={settings?.name||"Base case"} readOnly /></label>
         <label>Monthly lead target<input type="number" min="0" value={leads} onChange={e=>setLeads(e.target.value)}/></label>
@@ -155,7 +188,7 @@ export default function RevenueTrackerCentre({ mode }: Props) {
         <label>Payment reference (optional)<input maxLength={120} value={reference} onChange={e=>setReference(e.target.value)}/></label>
         <div><button className="vt-revenue-action" disabled={busy}>{busy?"Submitting…":"Submit transaction for verification"}</button></div>
       </form></section>
-      <section className="vt-revenue-panel"><h2>Your submitted sales</h2><div className="vt-revenue-grid"><div className="vt-revenue-stat"><small>Verified purchases</small><strong>{actualRows.length}</strong></div><div className="vt-revenue-stat"><small>Awaiting verification</small><strong>{pendingRows.length}</strong></div></div><div className="vt-revenue-table-wrap"><table className="vt-revenue-table"><thead><tr><th>Date</th><th>Customer</th><th>Product</th><th>Amount</th><th>Source</th><th>Status</th></tr></thead><tbody>{rows.map(r=><tr key={r.id}><td>{new Date(r.transaction_at).toLocaleDateString()}</td><td>{r.customer_name}</td><td>{r.product_name}</td><td>{money(Number(r.amount),r.currency)}</td><td>{sourceLabels[r.traffic_source]||r.traffic_source}</td><td><span className="vt-revenue-pill">{r.status.toUpperCase()}</span></td></tr>)}</tbody></table></div></section>
+      <section className="vt-revenue-panel"><h2>Your submitted sales</h2><div className="vt-revenue-grid"><div className="vt-revenue-stat"><small>Verified purchases</small><strong>{actualRows.length}</strong></div><div className="vt-revenue-stat"><small>Awaiting verification</small><strong>{pendingRows.length}</strong></div></div><div className="vt-revenue-table-wrap"><table className="vt-revenue-table"><thead><tr><th>Date</th><th>Customer</th><th>Product</th><th>Amount</th><th>Source</th><th>Status</th></tr></thead><tbody>{visibleRows.map(r=><tr key={r.id}><td>{new Date(r.transaction_at).toLocaleDateString()}</td><td>{r.customer_name}</td><td>{r.product_name}</td><td>{money(Number(r.amount),r.currency)}</td><td>{sourceLabels[r.traffic_source]||r.traffic_source}</td><td><span className="vt-revenue-pill">{r.status.toUpperCase()}</span></td></tr>)}</tbody></table></div></section>
       <div className="vt-revenue-note">Projection controls and consolidated business analytics are reserved for the main-office administrator. You can submit actual transactions and see the status of your own submissions only.</div>
     </>}
     {loading&&<p className="vt-revenue-muted">Loading revenue records…</p>}
