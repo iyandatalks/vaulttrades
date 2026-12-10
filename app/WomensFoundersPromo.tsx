@@ -32,7 +32,7 @@ export default function WomensFoundersPromo() {
       .catch(() => setPartnerContextReady(true));
   }, []);
 
-  const opportunityUrl = `https://makemoneyonline.vaulttradesve.com/opportunity${partnerCode ? `?ref=${encodeURIComponent(partnerCode)}` : ""}`;
+  const opportunityUrl = `https://makemoneyonline.vaulttradesve.com/global-founders${partnerCode ? `?ref=${encodeURIComponent(partnerCode)}` : ""}#global-registration`;
 
   return (
     <section className="vt-womens-promo">
