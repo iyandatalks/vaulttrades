@@ -8,5 +8,5 @@ export default async function LegacyFoundersRedirect({ searchParams }: { searchP
     else if (value !== undefined) query.set(key, value);
   }
   const suffix = query.toString();
-  redirect(`/digitalstore24-sales${suffix ? `?${suffix}` : ""}`);
+  redirect(`https://makemoneyonline.vaulttradesve.com/global-founders${suffix ? `?${suffix}` : ""}#global-registration`);
 }
