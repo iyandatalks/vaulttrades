@@ -2,7 +2,7 @@
 
 import VaultTradesFaq from "../VaultTradesFaq";
 import "../plans/plans.css";
-import "./global-opportunity.css";
+import "../digitalstore24-sales/global-opportunity.css";
 
 const PAYPAL_PAYMENT_URLS = {
   global: "https://www.paypal.com/ncp/payment/GZ6JRVPCET6KC",
