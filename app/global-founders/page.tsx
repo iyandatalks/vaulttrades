@@ -1,12 +1,5 @@
-import { redirect } from "next/navigation";
+import GlobalFoundersContent from "./GlobalFoundersContent";
 
-export default async function LegacyGlobalFoundersRedirect({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
-  const params = await searchParams;
-  const query = new URLSearchParams();
-  for (const [key, value] of Object.entries(params)) {
-    if (Array.isArray(value)) value.forEach(item => query.append(key, item));
-    else if (value !== undefined) query.set(key, value);
-  }
-  const suffix = query.toString();
-  redirect(`/digitalstore24-sales${suffix ? `?${suffix}` : ""}`);
+export default function GlobalFoundersPage() {
+  return <GlobalFoundersContent />;
 }
