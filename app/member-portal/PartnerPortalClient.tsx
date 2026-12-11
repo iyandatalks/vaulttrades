@@ -298,7 +298,7 @@ export default function PartnerPortalClient({ memberName, memberEmail, referralC
     // Resolve the 90-day module by its stable section ID as well as its navigation ID.
     // This prevents the generic Knowledge Base fallback if saved navigation IDs differ.
     if (selectedTopic?.sectionId === "wealth-building-90-days" || activeTopic === "wealth-building-90-days") {
-      return <WealthBuilding90DayModule />;
+      return <WealthBuilding90DayModule plan={activePlan} />;
     }
     switch (activeTopic) {
       case "five-steps":
@@ -306,7 +306,7 @@ export default function PartnerPortalClient({ memberName, memberEmail, referralC
       case "product-first-90-days":
         return <ProductFirst90DayModule />;
       case "wealth-building-90-days":
-        return <WealthBuilding90DayModule />;
+        return <WealthBuilding90DayModule plan={activePlan} />;
       case "revenue-tracker":
         return <RevenueTrackerCentre mode="partner" />;
       case "onboarding":
