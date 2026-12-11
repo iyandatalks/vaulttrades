@@ -21,7 +21,7 @@ type Props = {
 const welcomeScript = "Welcome to VaultTrades. We are pleased to welcome you as a partner. Start here with Partner Welcome and Orientation. Partner Onboarding guides you through setting up your business, submitting the payment links allowed by your plan, joining the VaultTrades Community, growing your business and accessing your plan-based digital products. Learning and Support contains your personal referral centre, referral activity and leads, commission information, Master Reseller Rights and practical support guides. Work through the onboarding steps in order, and use the support guides whenever you need assistance.";
 
 
-type PartnerTopic = { id: string; sectionId: string; number: string; label: string; group: string; subtopic: boolean; parentSectionId?: string; isHeading?: boolean; content?: string; isCustom?: boolean; isPublished?: boolean };
+type PartnerTopic = { id: string; sectionId: string; number: string; label: string; group: string; subtopic: boolean; parentSectionId?: string; isHeading?: boolean; content?: string; isCustom?: boolean; isPublished?: boolean; accessPlans?: string[] };
 type PartnerKnowledgeResource = { id: string; section_id: string; title: string; description: string | null; resource_kind: string; resource_url: string; plan_codes: string[]; created_at: string };
 const defaultTopics: PartnerTopic[] = [
   { id: "onboarding", sectionId: "partner-welcome", number: "", label: "Partner Welcome & Orientation", group: "WELCOME", subtopic: false },
@@ -42,7 +42,8 @@ const defaultTopics: PartnerTopic[] = [
   { id: "marketing-material-invitations", sectionId: "marketing-material-invitations", number: "14", label: "Webinars and promotional flyers", group: "MARKETING & ADVERTISING", subtopic: false },
   { id: "plans-and-packages", sectionId: "plans-and-packages", number: "15", label: "Plans and Packages", group: "MARKETING & ADVERTISING", subtopic: false },
   { id: "five-steps", sectionId: "five-step-business-guide", number: "16", label: "Five Steps to Building Your Digital Business", group: "MARKETING & ADVERTISING", subtopic: false },
-  { id: "revenue-tracker", sectionId: "revenue-tracker", number: "17", label: "Revenue Tracking & Projections", group: "MARKETING & ADVERTISING", subtopic: false }
+  { id: "revenue-tracker", sectionId: "revenue-tracker", number: "17", label: "Revenue Tracking & Projections", group: "MARKETING & ADVERTISING", subtopic: false },
+  { id: "wealth-building-90-days", sectionId: "wealth-building-90-days", number: "19", label: "Wealth Building & Capital Leverage · 90 Days", group: "ADDITIONAL LEARNING", subtopic: false, accessPlans: ["vortex"] }
 ];
 const partnerRenderIds: Record<string, string> = Object.fromEntries(defaultTopics.map(topic => [topic.sectionId, topic.id]));
 const partnerSequence: Record<string, string> = Object.fromEntries(defaultTopics.map(topic => [topic.sectionId, topic.number]));
@@ -124,6 +125,7 @@ export default function AdminPartnerPortalClient({ memberName, memberEmail, refe
           content: typeof section.content === "string" ? section.content : "",
           isCustom: section.isCustom === true,
           isPublished: section.isPublished !== false,
+          accessPlans: Array.isArray(section.accessPlans) ? section.accessPlans : [],
         }));
         setTopics(mapped);
         setKnowledgeResources(Array.isArray(data.resources) ? data.resources : []);
@@ -304,7 +306,7 @@ export default function AdminPartnerPortalClient({ memberName, memberEmail, refe
     if (!isAdmin) return;
     setAdminBusy(true); setAdminMessage("");
     try {
-      const sections = topics.map((topic, index) => ({ id: topic.sectionId, label: topic.label, group: topic.group, sortOrder: index, sequenceNumber: topic.number, parentSectionId: topic.parentSectionId || null, isHeading: topic.isHeading === true, isPublished: topic.isPublished !== false, content: topic.content || "", isCustom: topic.isCustom === true }));
+      const sections = topics.map((topic, index) => ({ id: topic.sectionId, label: topic.label, group: topic.group, sortOrder: index, sequenceNumber: topic.number, parentSectionId: topic.parentSectionId || null, isHeading: topic.isHeading === true, isPublished: topic.isPublished !== false, accessPlans: topic.accessPlans || [], content: topic.content || "", isCustom: topic.isCustom === true }));
       const response = await fetch("/api/member-portal/admin", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "knowledge_sections_save", sections }) });
       const data = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(data.error || "Unable to save topics.");
@@ -621,7 +623,7 @@ export default function AdminPartnerPortalClient({ memberName, memberEmail, refe
             <label>Topic title<input value={topic.label} onChange={event=>setTopics(current=>current.map(item=>item.sectionId===topic.sectionId?{...item,label:event.target.value}:item))}/></label>
             <label>Parent topic<select value={topic.parentSectionId || ""} onChange={event=>setTopics(current=>current.map(item=>item.sectionId===topic.sectionId?{...item,parentSectionId:event.target.value || undefined,subtopic:Boolean(event.target.value),group:current.find(parent=>parent.sectionId===event.target.value)?.group || item.group}:item))}><option value="">Top-level topic</option>{topics.filter(parent=>parent.sectionId!==topic.sectionId && (!parent.parentSectionId || parent.isHeading)).map(parent=><option key={parent.sectionId} value={parent.sectionId}>{parent.number} · {parent.label}</option>)}</select></label>
             <label className="pt-admin-publish-toggle"><input type="checkbox" checked={topic.isHeading === true} onChange={event=>setTopics(current=>current.map(item=>item.sectionId===topic.sectionId?{...item,isHeading:event.target.checked,number:event.target.checked?"":item.number}:item))}/> Display as a section heading (no number)</label><label>Section / group<input value={topic.group} onChange={event=>setTopics(current=>current.map(item=>item.sectionId===topic.sectionId?{...item,group:event.target.value.toUpperCase()}:item))}/></label>
-            <label>Learning content<textarea rows={3} value={topic.content||""} onChange={event=>setTopics(current=>current.map(item=>item.sectionId===topic.sectionId?{...item,content:event.target.value}:item))}/></label><label className="pt-admin-publish-toggle"><input type="checkbox" checked={topic.isPublished !== false} onChange={event=>setTopics(current=>current.map(item=>item.sectionId===topic.sectionId?{...item,isPublished:event.target.checked}:item))}/> Published to partners</label>
+            <label>Learning content<textarea rows={3} value={topic.content||""} onChange={event=>setTopics(current=>current.map(item=>item.sectionId===topic.sectionId?{...item,content:event.target.value}:item))}/></label><label className="pt-admin-publish-toggle"><input type="checkbox" checked={topic.isPublished !== false} onChange={event=>setTopics(current=>current.map(item=>item.sectionId===topic.sectionId?{...item,isPublished:event.target.checked}:item))}/> Published to partners</label>{topic.sectionId === "wealth-building-90-days" && <fieldset className="pt-admin-publish-toggle"><legend>Who can access this lesson?</legend>{[["nexus","Nexus"],["nexus_plus","Nexus Plus"],["vortex","Vortex"]].map(([code,label])=><label key={code}><input type="checkbox" checked={(topic.accessPlans || ["vortex"]).includes(code)} onChange={event=>setTopics(current=>current.map(item=>item.sectionId===topic.sectionId?{...item,accessPlans:event.target.checked?[...(item.accessPlans||["vortex"]),code]:(item.accessPlans||["vortex"]).filter(value=>value!==code)}:item))}/>{label}</label>)}</fieldset>}
           </div>)}</div>
           <div className="pt-form"><label>New topic title<input value={newTopicTitle} onChange={event=>setNewTopicTitle(event.target.value)} placeholder="Enter a topic title"/></label><label>Topic group<select value={newTopicGroup} onChange={event=>setNewTopicGroup(event.target.value)}><option>PARTNER ONBOARDING</option><option>LEARNING & SUPPORT</option><option>MARKETING AND ADVERTISEMENT</option><option>MARKETING & ADVERTISING</option><option>ADDITIONAL LEARNING</option></select></label><label>Parent topic (optional)<select value={newTopicParent} onChange={event=>setNewTopicParent(event.target.value)}><option value="">Top-level topic</option>{topics.filter(topic=>!topic.parentSectionId || topic.isHeading).map(topic=><option key={topic.sectionId} value={topic.sectionId}>{topic.number} · {topic.label}</option>)}</select></label><button className="pt-primary" type="button" onClick={addAdminTopic}>Add topic</button><button className="pt-primary" type="button" disabled={adminBusy} onClick={()=>void saveAdminTopics()}>{adminBusy?"Saving…":"Save and publish topics"}</button></div>
           <h3>Publish a resource under the selected topic</h3>
