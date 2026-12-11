@@ -125,7 +125,7 @@ export default function AdminPartnerPortalClient({ memberName, memberEmail, refe
           content: typeof section.content === "string" ? section.content : "",
           isCustom: section.isCustom === true,
           isPublished: section.isPublished !== false,
-          accessPlans: Array.isArray(section.accessPlans) ? section.accessPlans : [],
+          accessPlans: Array.isArray(section.accessPlans) ? section.accessPlans : section.id === "wealth-building-90-days" ? ["vortex"] : [],
         }));
         setTopics(mapped);
         setKnowledgeResources(Array.isArray(data.resources) ? data.resources : []);
