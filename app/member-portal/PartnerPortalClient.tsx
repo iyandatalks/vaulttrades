@@ -5,6 +5,7 @@ import FiveStepBusinessBlueprint from "./FiveStepBusinessBlueprint";
 import RevenueTrackerCentre from "./RevenueTrackerCentre";
 import AnalyzerLearningModule from "./AnalyzerLearningModule";
 import ProductFirst90DayModule from "./ProductFirst90DayModule";
+import WealthBuilding90DayModule from "./WealthBuilding90DayModule";
 import { useEffect, useMemo, useState } from "react";
 import type { FormEvent } from "react";
 
@@ -46,7 +47,8 @@ const defaultTopics: PartnerTopic[] = [
   { id: "plans-and-packages", sectionId: "plans-and-packages", number: "15", label: "Plans and Packages", group: "MARKETING & ADVERTISING", subtopic: false },
   { id: "five-steps", sectionId: "five-step-business-guide", number: "16", label: "Five Steps to Building Your Digital Business", group: "MARKETING & ADVERTISING", subtopic: false },
   { id: "revenue-tracker", sectionId: "revenue-tracker", number: "17", label: "Revenue Tracking & Projections", group: "MARKETING & ADVERTISING", subtopic: false },
-  { id: "product-first-90-days", sectionId: "product-first-90-days", number: "18", label: "Use Your Product First: 90-Day Plan", group: "MARKETING & ADVERTISING", subtopic: false }
+  { id: "product-first-90-days", sectionId: "product-first-90-days", number: "18", label: "Use Your Product First: 90-Day Plan", group: "MARKETING & ADVERTISING", subtopic: false },
+  { id: "wealth-building-90-days", sectionId: "wealth-building-90-days", number: "19", label: "Wealth Building & Capital Leverage · 90 Days", group: "ADDITIONAL LEARNING", subtopic: false }
 ];
 const partnerRenderIds: Record<string, string> = Object.fromEntries(defaultTopics.map(topic => [topic.sectionId, topic.id]));
 const partnerSequence: Record<string, string> = Object.fromEntries(defaultTopics.map(topic => [topic.sectionId, topic.number]));
@@ -297,6 +299,8 @@ export default function PartnerPortalClient({ memberName, memberEmail, referralC
         return <FiveStepBusinessBlueprint />;
       case "product-first-90-days":
         return <ProductFirst90DayModule />;
+      case "wealth-building-90-days":
+        return <WealthBuilding90DayModule />;
       case "revenue-tracker":
         return <RevenueTrackerCentre mode="partner" />;
       case "onboarding":
