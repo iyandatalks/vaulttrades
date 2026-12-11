@@ -87,7 +87,7 @@ export async function POST(request: Request) {
       if (sequenceNumber && !/^\d{1,2}(?:\.\d{1,2})?$/.test(sequenceNumber)) return NextResponse.json({ error: "Use a sequence such as 10, 10.1 or 10.2." }, { status: 400 });
       if (parentSectionId && (!/^[a-z0-9-]{2,48}$/.test(parentSectionId) || parentSectionId === id)) return NextResponse.json({ error: "Choose a valid parent topic." }, { status: 400 });
       const accessPlans = Array.isArray(item?.accessPlans) ? item.accessPlans.filter((code: unknown) => ["nexus","nexus_plus","vortex"].includes(String(code))) : [];
-      sections.push({ id, label, group, sortOrder, ...(sequenceNumber ? { sequenceNumber } : {}), ...(parentSectionId ? { parentSectionId } : {}), ...(item?.isHeading === true ? { isHeading: true } : {}), isPublished: item?.isPublished !== false, ...(accessPlans.length ? { accessPlans } : {}), ...(typeof item?.content === "string" ? { content: item.content.slice(0, 20000) } : {}), ...(item?.isCustom === true ? { isCustom: true } : {}) });
+      sections.push({ id, label, group, sortOrder, ...(sequenceNumber ? { sequenceNumber } : {}), ...(parentSectionId ? { parentSectionId } : {}), ...(item?.isHeading === true ? { isHeading: true } : {}), isPublished: item?.isPublished !== false, ...(Array.isArray(item?.accessPlans) ? { accessPlans } : {}), ...(typeof item?.content === "string" ? { content: item.content.slice(0, 20000) } : {}), ...(item?.isCustom === true ? { isCustom: true } : {}) });
     }
     const updatedAt = new Date().toISOString();
     const [{ error: sectionsError }, { error: versionError }] = await Promise.all([
