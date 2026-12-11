@@ -294,6 +294,12 @@ export default function PartnerPortalClient({ memberName, memberEmail, referralC
   ];
 
   function renderTopic() {
+    const selectedTopic = topics.find(item => item.id === activeTopic);
+    // Resolve the 90-day module by its stable section ID as well as its navigation ID.
+    // This prevents the generic Knowledge Base fallback if saved navigation IDs differ.
+    if (selectedTopic?.sectionId === "wealth-building-90-days" || activeTopic === "wealth-building-90-days") {
+      return <WealthBuilding90DayModule />;
+    }
     switch (activeTopic) {
       case "five-steps":
         return <FiveStepBusinessBlueprint />;
