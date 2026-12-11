@@ -69,6 +69,11 @@ export async function GET(request: Request) {
   let sections: any[] = [];
   try { sections = sectionSetting?.setting_value ? JSON.parse(sectionSetting.setting_value) : []; } catch { sections = []; }
   if (!Array.isArray(sections)) sections = [];
+  // Plan-restricted lessons are filtered server-side. Administrators retain visibility to manage access.
+  if (!isAdmin) sections = sections.filter((section: any) => {
+    const allowed = Array.isArray(section?.accessPlans) ? section.accessPlans : [];
+    return allowed.length === 0 || (plan !== null && allowed.includes(plan));
+  });
   const parsedSchemaVersion = Number.parseInt(String(sectionVersionSetting?.setting_value ?? "1"), 10);
   const sectionSchemaVersion = Number.isFinite(parsedSchemaVersion) ? parsedSchemaVersion : 1;
 
