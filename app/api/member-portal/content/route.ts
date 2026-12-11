@@ -71,8 +71,8 @@ export async function GET(request: Request) {
   if (!Array.isArray(sections)) sections = [];
   // Plan-restricted lessons are filtered server-side. Administrators retain visibility to manage access.
   if (!isAdmin) sections = sections.filter((section: any) => {
-    const allowed = Array.isArray(section?.accessPlans) ? section.accessPlans : [];
-    return allowed.length === 0 || (plan !== null && allowed.includes(plan));
+    if (!Array.isArray(section?.accessPlans)) return true;
+    return plan !== null && section.accessPlans.includes(plan);
   });
   const parsedSchemaVersion = Number.parseInt(String(sectionVersionSetting?.setting_value ?? "1"), 10);
   const sectionSchemaVersion = Number.isFinite(parsedSchemaVersion) ? parsedSchemaVersion : 1;
