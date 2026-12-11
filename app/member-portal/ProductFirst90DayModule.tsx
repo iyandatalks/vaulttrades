@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useState } from "react";
 
 const phases = [
   {
@@ -95,7 +95,6 @@ export default function ProductFirst90DayModule() {
   const [activePhase, setActivePhase] = useState(0);
   const completion = Math.round((completed.length / phases.reduce((n, p) => n + p.tasks.length, 0)) * 100);
   const phase = phases[activePhase];
-  const allTasks = useMemo(() => phases.flatMap((p, i) => p.tasks.map((task, j) => ({ id: i + "-" + j, task }))), []);
   return (
     <section className="p90-module">
       <style jsx>{`
