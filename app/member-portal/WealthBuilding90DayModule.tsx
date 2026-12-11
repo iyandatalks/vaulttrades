@@ -141,6 +141,7 @@ export default function WealthBuilding90DayModule({ plan }: { plan: Plan }) {
   const [message,setMessage]=useState("");
   const [speaking,setSpeaking]=useState(false);
   const [activeStage,setActiveStage]=useState(0);
+  const [playbookOpen,setPlaybookOpen]=useState(0);
   const day=dailyTasks[selectedDay-1];
   useEffect(()=>{
     let cancelled=false;
