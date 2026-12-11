@@ -3,6 +3,7 @@
 import Image from "next/image";
 import FiveStepBusinessBlueprint from "./FiveStepBusinessBlueprint";
 import RevenueTrackerCentre from "./RevenueTrackerCentre";
+import WealthBuilding90DayModule from "./WealthBuilding90DayModule";
 import { useEffect, useMemo, useState } from "react";
 import type { FormEvent } from "react";
 
@@ -345,6 +346,12 @@ export default function AdminPartnerPortalClient({ memberName, memberEmail, refe
   }
 
   function renderTopic() {
+    const selectedTopic = topics.find(item => item.id === activeTopic);
+    // Administrators use this component too; resolve the shared wealth lesson here
+    // so it does not fall through to the generic "material will be published" placeholder.
+    if (selectedTopic?.sectionId === "wealth-building-90-days" || activeTopic === "wealth-building-90-days") {
+      return <WealthBuilding90DayModule plan={activePlan} />;
+    }
     switch (activeTopic) {
       case "five-steps":
         return <FiveStepBusinessBlueprint />;
