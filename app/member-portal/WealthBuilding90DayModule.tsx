@@ -171,12 +171,27 @@ export default function WealthBuilding90DayModule({ plan }: { plan: Plan }) {
     finally{setSaving(false);}
   }
   function openDay(n:number){setSelectedDay(n);setActiveStage(Math.floor((n-1)/15));if(!progress[n]?.opened_at)void updateProgress("open",n);}
-  function narrate(text:string){
+  async function narrate(text:string){
     if(!("speechSynthesis" in window)){setMessage("Narration is not supported in this browser.");return;}
-    if(speaking){window.speechSynthesis.cancel();setSpeaking(false);return;}
-    window.speechSynthesis.cancel();const utterance=new SpeechSynthesisUtterance(text);utterance.rate=.94;
+    const synthesis=window.speechSynthesis;
+    if(speaking){synthesis.cancel();setSpeaking(false);return;}
+    synthesis.cancel();setSpeaking(true);setMessage("");
+    let voices=synthesis.getVoices();
+    if(!voices.length){
+      await new Promise<void>(resolve=>{
+        let finished=false;
+        const done=()=>{if(finished)return;finished=true;synthesis.removeEventListener("voiceschanged",done);resolve();};
+        synthesis.addEventListener("voiceschanged",done,{once:true});
+        window.setTimeout(done,1200);
+      });
+      voices=synthesis.getVoices();
+    }
+    const voice=voices.find(item=>item.name.toLowerCase().includes("google uk english female")&&item.lang.toLowerCase().startsWith("en-gb"))
+      ??voices.find(item=>item.lang.toLowerCase().startsWith("en-gb"));
+    const utterance=new SpeechSynthesisUtterance(text);utterance.lang="en-GB";utterance.rate=.94;
+    if(voice)utterance.voice=voice;
     utterance.onend=()=>setSpeaking(false);utterance.onerror=()=>{setSpeaking(false);setMessage("Narration could not start. Check your browser's available voices.");};
-    setSpeaking(true);window.speechSynthesis.speak(utterance);
+    synthesis.speak(utterance);
   }
   const narration=useMemo(()=>`Day ${selectedDay}. ${day.title}. ${day.instruction} Your journal instruction is: ${day.journal}`,[selectedDay,day]);
   return <main className="wealth90">
