@@ -510,6 +510,19 @@ const vortexPlaybooks = [
   {title:"10. The Vortex member's operating rule",body:"Use the Analyzer consistently, follow the 90-day daily programme, protect capital and build business revenue honestly. Use the digital product as a business asset that can support customer value and cash generation—not as a promise of funding. Use capital-access programmes only when their terms are understood and the costs are affordable to lose. Progress comes from consistency, discipline and focus; income is variable and never guaranteed."}
 ];
 
+const vortexActions = [
+  ["List the products and reseller rights included in your plan.","Identify one customer problem the product can help address.","Record the costs and the terms attached to your rights."],
+  ["Write down the example property's value and the proposed loan amount.","Identify the lender's valuation, affordability and security checks.","Explain why collateral does not remove repayment obligations."],
+  ["Choose one product and describe its customer value accurately.","Track enquiries, completed sales, refunds and cleared cash.","Keep business revenue separate from personal and trading funds."],
+  ["Read the provider's official evaluation and account rules.","Record the fee, loss limits, payout terms and termination conditions.","Proceed only if the fee is affordable to lose."],
+  ["Create separate records for reseller, digital-product, referral and affiliation income.","Record only completed qualifying sales and cleared commissions.","Subtract refunds, fees and operating costs before calculating net cash."],
+  ["Obtain the broker's written introducing-broker agreement.","Confirm qualifying activity, commission reversals and payment dates.","Check regulatory requirements and required customer disclosures."],
+  ["Read the affiliate programme's attribution and payment terms.","Record qualifying actions and actual cleared commissions.","Disclose your commercial relationship when promoting the offer."],
+  ["Record gross sales, fees, refunds, expenses and net cash.","Meet business obligations and retain a cash buffer.","Transfer only an affordable surplus into a separate reserve."],
+  ["Update each of the five income-channel totals weekly.","Record costs, refunds and net cash separately.","Compare the current week with the previous week using actual receipts."],
+  ["Follow the daily execution programme and use the Analyzer responsibly.","Review risk, business records and affordability each week.","Do not treat projected income or capital access as guaranteed."]
+];
+
 export default function WealthBuilding90DayModule({ plan }: { plan: Plan }) {
   const [selectedDay,setSelectedDay]=useState(1);
   const [progress,setProgress]=useState<Record<number,ProgressRow>>({});
