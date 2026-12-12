@@ -6,118 +6,495 @@ type Day = { title: string; instruction: string; journal: string };
 type ProgressRow = { day: number; opened_at: string | null; journalled_at: string | null; xp_points: number };
 
 const stages = [
-  { title: "Set up your trading operation", range: "Days 1–15", level: "BEGINNER", aim: "Get the Analyzer, broker workspace, risk limit and journal ready. Start applying the same daily routine." },
-  { title: "Build a measurable routine", range: "Days 16–30", level: "AMATEUR MILESTONE", aim: "Build a 30-day record of decisions, risk and discipline. Review the evidence, not just the money." },
-  { title: "Build your capital access plan", range: "Days 31–45", level: "CAPITAL PLANNING", aim: "Choose whether to continue with demo, use affordable personal capital or research a provider's capital-access programme." },
-  { title: "Protect the account", range: "Days 46–60", level: "RISK CONTROL", aim: "Calculate the real drawdown buffer, define stopping rules and protect the account from avoidable breaches." },
-  { title: "Turn payouts into retained money", range: "Days 61–75", level: "MONEY MANAGEMENT", aim: "Understand payout conditions and decide how money received will be retained and allocated." },
-  { title: "Build your next capital cycle", range: "Days 76–90", level: "INDEPENDENT OPERATOR", aim: "Complete your 90-day review and set the next trading, savings and business targets from actual records." }
+  {
+    "title": "Set your 90-day financial goal",
+    "range": "Days 1–15",
+    "level": "BEGINNER · GOAL SETTING",
+    "aim": "Choose a realistic financial objective, calculate the numbers behind it and write a practical daily and weekly execution plan."
+  },
+  {
+    "title": "Measure progress and improve your routine",
+    "range": "Days 16–30",
+    "level": "AMATEUR MILESTONE · PERFORMANCE REVIEW",
+    "aim": "Execute the plan you set, keep an honest daily record and use evidence to identify what should improve."
+  },
+  {
+    "title": "Review your capital and growth opportunities",
+    "range": "Days 31–45",
+    "level": "CAPITAL PLANNING · GROWTH REVIEW",
+    "aim": "Understand what money is genuinely available, decide whether your current target and business approach remain appropriate, and consider growth only when affordable."
+  },
+  {
+    "title": "Strengthen risk management and your financial safety net",
+    "range": "Days 46–60",
+    "level": "RISK MANAGEMENT · FINANCIAL RESILIENCE",
+    "aim": "Apply the prescribed risk-management process, understand account limits and make sensible decisions about retaining money and protecting essential finances."
+  },
+  {
+    "title": "Create a payout and income-buffer strategy",
+    "range": "Days 61–75",
+    "level": "PAYOUT PLANNING · INCOME CONTINUITY",
+    "aim": "Understand when money is actually paid, distinguish personal-account withdrawals from prop-firm payouts, and calculate a practical buffer from money received."
+  },
+  {
+    "title": "Evaluate your 90 days and plan the next cycle",
+    "range": "Days 76–90",
+    "level": "PRACTITIONER · ADVANCED OPERATOR",
+    "aim": "Compile a complete evidence-based performance report, identify what needs improvement and use the results to set the next 90-day plan."
+  }
 ];
 
 const dailyTasks: Day[] = [
-  {title:"Open your VaultTrades workspace",instruction:"Sign in to the member portal. Open the Analyzer included in your plan. Open your Trade Journal and Risk Management tools. Confirm that you can access each one. Do not place a live trade today just to test the system.",journal:"Record which Analyzer, journal and risk tools you can access. List anything you cannot access so it can be resolved before trading."},
-  {title:"Choose your trading instrument and hours",instruction:"Choose one instrument you can monitor consistently. Check its broker trading hours, contract specifications, spread and typical volatility. Choose a realistic daily review time that fits your life. Do not switch instruments all day.",journal:"Record the instrument, broker, time zone, review time and the reason you selected it."},
-  {title:"Match the Analyzer to the live chart",instruction:"Open the selected instrument and timeframe in the Analyzer and on your broker or TradingView chart. Confirm that the instrument and timeframe match. Compare the current displayed direction and levels. The Analyzer does not place orders; you remain responsible for execution.",journal:"Record the instrument, timeframe and whether the chart and Analyzer were correctly matched."},
-  {title:"Understand the trade card before acting",instruction:"Open an available Analyzer trade card. Identify its status, direction, entry, stop loss and take-profit levels. WAIT means there is no active trade to execute. ACTIVE means the setup is being tracked; it is not proof that an order was placed in your broker.",journal:"Write down what WAIT and ACTIVE mean in the Analyzer you use. Record one example you reviewed."},
-  {title:"Set your personal loss limit",instruction:"Write down the maximum amount you can afford to lose in one trading day without affecting rent, food, school fees, debt payments or other essentials. This is your personal stop-trading limit. If you cannot afford a loss, use demo and do not deposit money.",journal:"Record your daily stop-trading limit in money and the rule that makes you stop."},
-  {title:"Calculate position risk before entry",instruction:"Use the Risk Analyzer or your broker's position-size calculator. Enter the account currency, instrument, entry, stop distance and the amount you are prepared to risk. Confirm the contract specification with your broker. If the risk is too large, reduce size or skip the trade.",journal:"Record one sample calculation: account value, entry, stop, position size and potential loss. Label it demo if it is not a live trade."},
-  {title:"Run your first complete market review",instruction:"At your chosen time, open the Analyzer, select your instrument and timeframe, and wait for the displayed conditions. Check entry, stop and target information. If the setup does not meet your rules, do not trade. The daily maximum is one trade, not a quota.",journal:"Record whether a valid setup appeared, your decision and the reason. Record NO TRADE if you stood aside."},
-  {title:"Practise the no-trade decision",instruction:"Review the market but do not force an entry. If the setup is incomplete, conflicting, outside your chosen hours or beyond your risk limit, stand aside. Practise treating no trade as a valid decision rather than a missed opportunity.",journal:"Record the reason you did not trade, or the reason the setup qualified. Note whether you felt pressure to enter."},
-  {title:"Plan the trade before execution",instruction:"For any qualifying setup, write the direction, entry, stop loss, target, position size and maximum cash loss before placing an order. Check that the trade fits your broker's rules and your personal daily limit. If any value is unclear, do not enter.",journal:"Record the complete plan before execution. If no setup qualified, record the plan you would require before entering."},
-  {title:"Use the one-trade maximum",instruction:"Today you may take no more than one valid trade. Once you have entered and completed your planned trade, stop looking for another entry. If the first setup is invalid or too risky, do not replace it with a weaker setup.",journal:"Record whether you respected the one-trade maximum and whether you stopped after your decision."},
-  {title:"Record the actual outcome",instruction:"If you traded, record the actual entry and exit, stop or target result, costs and any slippage. Do not record the intended target as a profit if it was not reached. If you did not trade, record the reason and the market condition.",journal:"Record actual outcome, costs and whether you followed the original plan. No trade is also a journal entry."},
-  {title:"Check your emotional response",instruction:"Before and after your market review, identify whether you feel rushed, fearful, overconfident or focused. If emotion is affecting your decision, stand aside. Never increase size after a loss or take another trade to recover money.",journal:"Record your emotional state before the decision and what you did to keep it from controlling the trade."},
-  {title:"Review your stop-loss discipline",instruction:"Review whether every trade had a stop loss before entry and whether you respected it. Never widen a stop to avoid accepting a loss. If the stop is too wide for your account, reduce position size or skip the trade.",journal:"Record whether the stop was set and respected. Write down any deviation and the correction."},
-  {title:"Review your first 14 days",instruction:"Read your journal from Days 1–13. Count days reviewed, valid setups, trades, no-trade decisions and rule violations. Identify the single behaviour that most needs improvement. Do not increase risk because you want faster results.",journal:"Write your strongest habit, your most repeated mistake and one specific correction for the next day."},
-  {title:"Complete your first checkpoint",instruction:"Review the workspace, instrument, daily time, risk limit and journal. Confirm that you can explain the Analyzer's displayed entry, stop, target and status. Continue with demo if you are still unsure. Your first checkpoint is process readiness, not profit.",journal:"Record your Day 15 checkpoint: what is ready, what still needs work and whether you are using demo or personal capital."},
-  {title:"Start a 30-day performance record",instruction:"Continue the same daily routine. Create a 30-day record that separates days reviewed, days with valid setups, trades taken and days with no trade. Do not count a day as a trade merely because you opened the Analyzer.",journal:"Record today's review, setup status, decision and whether you journalled it."},
-  {title:"Calculate your trade costs",instruction:"Find the spread, commission, swap or other charges that apply to your instrument and broker. Add actual costs to your journal. A trade's gross result is not its net result after costs.",journal:"Record the cost items that apply to your account and the actual cost of today's trade, if any."},
-  {title:"Separate decision quality from outcome",instruction:"Review your latest trade. Ask whether you followed the plan before looking at whether it won or lost. A correctly planned losing trade is different from a profitable trade taken by breaking your rules. Correct process errors first.",journal:"Classify the decision as followed plan / broke plan. Explain the classification."},
-  {title:"Calculate your win and loss figures",instruction:"Using completed trades only, count wins, losses and breakeven outcomes. Calculate win rate as wins divided by completed trades. Do not use win rate alone to decide whether a method is profitable.",journal:"Record wins, losses, breakeven trades and the number of completed trades to date."},
-  {title:"Compare average win and average loss",instruction:"Add the net results of winning trades and divide by the number of wins. Do the same for losses. Compare the average win with the average loss after costs. Do not alter the figures to make the record look better.",journal:"Record average win, average loss and whether the sample is large enough to be meaningful."},
-  {title:"Measure your largest drawdown",instruction:"Review your account or demo equity record and identify the largest peak-to-trough decline during this period. Record it in money and percentage terms. If you do not have enough data, start recording daily balance and equity consistently.",journal:"Record your largest observed drawdown and the period in which it occurred."},
-  {title:"Check whether you are overtrading",instruction:"Count how many trades you took on each day. Identify any day with more than one trade. If you exceeded the maximum, write down what triggered the extra entry and how you will prevent it. Do not normalise revenge trading.",journal:"Record your trade count and whether you respected the daily maximum."},
-  {title:"Identify your most expensive mistake",instruction:"Review your journal and identify the mistake that caused the greatest avoidable loss or rule breach. Choose one control: smaller size, stricter setup criteria, fixed trading hours or stopping after the first trade.",journal:"Name the mistake, its actual cost if known and the control you will apply."},
-  {title:"Check your trading sample",instruction:"Separate live trades from demo trades and separate instruments or strategies. Do not combine unrelated results into one performance figure. If the sample is small, keep collecting evidence rather than drawing a conclusion.",journal:"Record the number of live and demo trades separately, by instrument or strategy."},
-  {title:"Write your personal trading rules",instruction:"Write five rules you will follow before, during and after a trade. Include your one-trade maximum, stop-loss rule, daily loss limit, setup qualification and journal requirement. Keep the rules visible when you trade.",journal:"Paste or write your five rules in your journal and confirm that they are specific enough to follow."},
-  {title:"Review your risk per trade",instruction:"Compare the amount risked on each trade. Check whether position size changed after a win or loss. Keep risk consistent with your plan and account limits. Do not increase risk to meet a target or recover a loss.",journal:"Record your planned risk range and any trade that exceeded it."},
-  {title:"Complete your weekly review",instruction:"Review the last seven calendar days. Count completed journal entries, valid setups, trades and rule violations. Choose one process improvement for the coming week. Do not change several rules at once without evidence.",journal:"Write the weekly totals and the one improvement you will implement."},
-  {title:"Prepare your 30-day report",instruction:"Compile the 30-day record: trading days reviewed, trades, wins, losses, costs, net result, largest drawdown, no-trade decisions and rule adherence. Include losing days. Do not present demo results as live earnings.",journal:"Record your report totals and attach or reference your journal period."},
-  {title:"Reach the Amateur milestone",instruction:"Review your first 30 days. If you have completed the process consistently, mark the Amateur milestone. It recognises participation and record keeping, not trading profitability. If you missed days, continue the routine and build the record honestly.",journal:"Write what changed in your routine over 30 days and the next habit you will strengthen."},
-  {title:"Choose your capital route",instruction:"Decide which route fits your actual finances: demo practice, affordable personal capital or a provider evaluation. You do not need to buy a challenge. Do not borrow or use money needed for essential expenses.",journal:"Record your chosen route and the financial reason for that choice."},
-  {title:"Build a separate capital reserve",instruction:"If you intend to consider a challenge later, create a separate savings category. Set an amount you can save from genuine surplus after essentials. Do not move emergency savings or borrowed money into this reserve.",journal:"Record the reserve balance and the affordable amount you can add without affecting essentials."},
-  {title:"Understand the pay-after-passing model",instruction:"Find the official terms for the Nova-style pay-after-passing programme listed in your VaultTrades Referral Centre. Confirm the evaluation conditions, payment trigger, activation fee, deadline, country eligibility and what happens if you fail. Do not assume passing is guaranteed.",journal:"Record the provider's official link, pass conditions, amount due after passing and payment deadline."},
-  {title:"Verify the two-phase challenge price",instruction:"If considering the advertised $99 two-phase route, open the provider's official page and verify today's price. Check phase-one and phase-two targets, drawdown, minimum days, time limits, reset fees and payout rules. Do not rely on an old advert.",journal:"Record the verified price, currency, date checked and all additional fees."},
-  {title:"Compare instant-access arrangements",instruction:"Find the instant-access programme's official rules. Compare upfront fee, daily loss, overall drawdown, consistency rules, payout eligibility and account termination conditions. Instant access does not mean unrestricted capital or guaranteed withdrawals.",journal:"Record the provider, fee, loss limits, payout conditions and the main disadvantage."},
-  {title:"Check provider eligibility",instruction:"Confirm that the provider accepts residents of your country and supports your payment method. Read the contract and refund policy. Check the firm's legal identity and independent reputation. Do not pay through an unofficial agent or private wallet.",journal:"Record country eligibility, legal entity, payment method and refund conditions."},
-  {title:"Compare total cost, not headline price",instruction:"Add the evaluation fee, activation fee, platform fee, reset fee, data fee, payout fee and any other mandatory charge. Compare the total amount at risk with your separate reserve. If you cannot afford to lose the total, do not purchase.",journal:"Record the full cost and whether it is affordable to lose without affecting essentials."},
-  {title:"Understand what a prop account is",instruction:"Read whether the provider account is simulated or live and what contractual access you receive. The advertised account size is not cash in your bank, a personal deposit or a loan. You can lose access if you breach the agreement.",journal:"Record whether the account is simulated or live and the contractual conditions attached."},
-  {title:"Make a go / no-go decision",instruction:"Use your 30-day journal and provider comparison. Proceed only if your process is consistent enough for the provider's rules and the fee is affordable to lose. Otherwise choose demo or continue saving. No purchase is required to progress through this programme.",journal:"Record GO or NO-GO and the evidence behind your decision."},
-  {title:"Read the evaluation rules line by line",instruction:"If you have chosen an evaluation, save the official rulebook. Highlight daily loss, maximum loss, trailing drawdown, news restrictions, overnight rules, minimum days, consistency rules and prohibited strategies. Ask the provider for written clarification where unclear.",journal:"List the rules that could cause a breach and the source where each rule is stated."},
-  {title:"Plan your evaluation without rushing",instruction:"Set a review schedule that fits the evaluation deadline and your normal routine. Do not increase trade frequency to finish faster. If the provider's time limit makes disciplined execution impossible, choose a different route or do not buy.",journal:"Record the deadline, your intended review hours and your decision if no setup appears."},
-  {title:"Keep business cash separate",instruction:"If you have VaultTrades sales or other business income, record gross receipts, payment fees, refunds, operating expenses and net cash separately. Do not treat pending sales or expected commissions as available money for a challenge fee.",journal:"Record actual cleared business receipts and the amount remaining after costs."},
-  {title:"Complete your capital decision",instruction:"Choose personal/demo, pay-after-passing, two-phase or instant-access only after comparing the full costs and conditions. Record why the route fits. If none fits, remain on demo and continue saving.",journal:"Record your selected capital pathway or your decision to wait, with the next review date."},
-  {title:"Write down the account's daily loss limit",instruction:"For an evaluation or account, open the provider rulebook and write the daily loss limit, the time it resets and whether it includes floating losses, commissions and swaps. Do not assume the daily reset follows your local midnight.",journal:"Record the exact daily loss formula and the source document."},
-  {title:"Write down the maximum drawdown rule",instruction:"Record the overall loss limit and whether it is calculated from initial balance, highest balance, highest equity or another reference. Identify whether it is static or trailing. If the rule is unclear, ask the provider before trading.",journal:"Record the exact maximum drawdown amount, calculation and whether it trails."},
-  {title:"Calculate your starting buffer",instruction:"Calculate the distance between current account equity and the applicable breach threshold. Do not use the headline account size as your risk budget. Keep your own stopping point well inside the provider's limit.",journal:"Record current equity, breach threshold and remaining buffer."},
-  {title:"Set your own safety limit",instruction:"Set a personal daily stop below the provider's maximum daily loss. The gap is your safety margin for spread, slippage and calculation differences. Stop trading when your personal limit is reached even if the provider still allows more loss.",journal:"Record your personal stop amount and how much margin remains before the provider's limit."},
-  {title:"Calculate the monetary risk before every entry",instruction:"Use the Risk Analyzer with the actual instrument, stop distance and position size. Confirm the possible loss in account currency. Include spread and commission where possible. If the risk is larger than your allowed amount, reduce size or skip.",journal:"Record today's sample risk calculation and the maximum permitted risk."},
-  {title:"Check balance versus equity",instruction:"Understand how open profit and floating loss affect the provider's calculations. Check whether commissions, swaps and open trades count toward drawdown. Never rely only on the closed balance if the provider calculates equity.",journal:"Write how your provider calculates drawdown and which costs or floating amounts are included."},
-  {title:"Check news and holding restrictions",instruction:"Read the provider's rules for high-impact news, overnight positions, weekend holding and market closures. Put relevant restrictions into your trading calendar. Do not assume a rule from another firm applies to this one.",journal:"Record the restrictions that apply to your account and how you will check them."},
-  {title:"Check prohibited strategies",instruction:"Read rules on copy trading, expert advisers, latency arbitrage, account sharing, hedging across accounts, high-frequency activity and consistency. Use only methods expressly permitted by the provider. Ask for written clarification before using a tool.",journal:"Record the prohibited or restricted practices and any written clarification received."},
-  {title:"Practise stopping after a loss",instruction:"Set a clear stop condition. If your personal daily loss limit is reached, close the trading session and do not re-enter to recover. If the provider's rules require earlier action, follow the stricter limit.",journal:"Record whether you reached a stop condition and whether you stopped as planned."},
-  {title:"Check the risk buffer before the session",instruction:"Before reviewing setups, calculate remaining daily and overall buffer. If the remaining amount is too small for your normal risk, reduce exposure or do not trade. Never increase size because the account is close to a target.",journal:"Record your opening daily and overall buffers and your trade/no-trade decision."},
-  {title:"Review the last five trading decisions",instruction:"Look at the last five decisions and identify whether each met the setup, risk and provider rules. If you cannot verify compliance, treat the decision as a process issue and correct it before the next trade.",journal:"Record the five decisions and the number that fully followed your rules."},
-  {title:"Create a breach response plan",instruction:"Write exactly what you will do if you approach a drawdown threshold: stop trading, save the account statement, identify the cause, check the provider rule and do not deposit more money or buy a reset impulsively.",journal:"Record your breach response steps and the person or provider support channel you would contact."},
-  {title:"Reconcile your account record",instruction:"Compare your journal with the broker or provider statement. Check entries, exits, costs, balance, equity and any rule warnings. Correct missing or inaccurate records; do not change the original outcome to make it look better.",journal:"Record any difference found between journal and account statement and how it was resolved."},
-  {title:"Complete your capital-protection checkpoint",instruction:"Confirm that you know the daily limit, maximum drawdown, calculation method, remaining buffer, personal stop and prohibited practices. If any item is unknown, do not trade the account until it is clarified.",journal:"Record PASS or NOT READY for each risk-control item and the action needed."},
-  {title:"Find the official payout policy",instruction:"Open the provider's current payout policy. Confirm the first payout date, minimum amount, profit split, payment method, verification, processing time and any fees. Save the exact policy version or page.",journal:"Record the official payout link, date checked and the key eligibility conditions."},
-  {title:"Check payout eligibility",instruction:"Confirm what makes a profit eligible: minimum trading days, consistency, minimum profit, account age, identity checks or other conditions. A dashboard profit is not an approved payout.",journal:"Record each eligibility condition and whether you currently meet it."},
-  {title:"Calculate your share",instruction:"Use the provider's actual profit split and fee schedule to calculate a possible payout. Deduct fees and account costs. Label the figure as an estimate until the provider approves it and the money arrives.",journal:"Record gross eligible profit, profit split, fees and estimated net payout."},
-  {title:"Check what happens during payout processing",instruction:"Find out whether trading is paused, restricted or reviewed after a payout request. Check whether the account balance or drawdown reference changes after withdrawal. Do not assume the account remains unchanged.",journal:"Record the exact trading restrictions and account recalculation after a payout."},
-  {title:"Build a payout buffer",instruction:"Before withdrawing, check how the withdrawal affects the remaining account balance and drawdown room. Do not withdraw so much that normal trading risk becomes unsafe or the account is close to breach.",journal:"Record the pre-withdrawal buffer and the projected buffer after the withdrawal."},
-  {title:"Verify your payment details",instruction:"Check that the payout name, bank or payment account, currency and verification details match the provider's requirements. Use only the official payment process and never share passwords or one-time codes with an agent.",journal:"Record which verification items are complete and what remains outstanding."},
-  {title:"Prepare your money allocation",instruction:"Create separate allocations for tax, essential household obligations, emergency savings, business costs and optional reinvestment. Decide the allocation before a payout arrives so you are not making an emotional decision.",journal:"Record your allocation order and the account or category where each amount will be kept."},
-  {title:"Separate trading, payout and savings records",instruction:"Keep personal-account trading results, demo results, proprietary-provider payouts, broker statements and personal savings records separate. A simulated account balance or pending payout is not cash received. Do not combine different account types into one performance figure.",journal:"Record where your trading statements, payout confirmations and savings records are stored."},
-  {title:"Check tax and record obligations",instruction:"Keep payout confirmations, statements, fee receipts and currency conversion records. Determine your tax obligations in your country and obtain qualified tax advice where needed. Do not assume a foreign provider payout is tax-free.",journal:"List the records saved and the tax question you need to resolve."},
-  {title:"Understand account continuity",instruction:"Read what happens if the provider pauses an account, changes terms, terminates access or changes payout eligibility. Save your statements and correspondence. Do not assume you can transfer an account or its history to another firm.",journal:"Record the provider's account-termination and continuity rules."},
-  {title:"Consider a second account only on evidence",instruction:"A second provider or account is optional. Consider it only if you can afford its fees independently, understand its separate rules and can manage both without increasing trading frequency or risk.",journal:"Record whether a second account is necessary. If not, write why one account is sufficient."},
-  {title:"Create your payout checklist",instruction:"Before any request, check eligibility, minimum amount, profit split, verification, payment details, fees, processing period and post-payout account rules. Submit only through the provider's official dashboard.",journal:"Save your completed payout checklist. If no payout is available, record the requirements still outstanding."},
-  {title:"Review a payout scenario",instruction:"Use a hypothetical amount and the provider's actual terms to calculate the amount you would receive and how you would allocate it. Do not record a hypothetical payout as income received.",journal:"Record the hypothetical gross amount, deductions, net amount and allocation plan."},
-  {title:"Complete your retention checkpoint",instruction:"Confirm that you can explain how a payout is approved, received, recorded and allocated. Confirm that you will not put all proceeds back into trading or spend money before it clears.",journal:"Record your payout and retention procedure in five short steps."},
-  {title:"Calculate your personal capital position",instruction:"List your current savings, essential monthly expenses, debts, emergency reserve and any genuinely disposable trading capital. Do not count credit limits, borrowed money or expected commissions as capital.",journal:"Record your current position using actual figures or mark figures you still need to verify."},
-  {title:"Set a savings target you can maintain",instruction:"Choose a monthly savings amount that remains affordable after essential expenses and debt obligations. Automate it only if your income is stable enough. Keep the reserve separate from trading funds.",journal:"Record your monthly savings target and the date you will review it."},
-  {title:"Understand personal-account exposure",instruction:"Calculate what a 0.5% gain and a 0.5% loss would mean on your own account size before costs. Treat both outcomes equally. This is arithmetic, not a daily target or expected return.",journal:"Record the gain and loss illustration for your account size and note that actual results can differ."},
-  {title:"Verify your broker",instruction:"Check the broker's legal entity, regulatory status for your jurisdiction, client-money arrangements, trading costs, execution model and withdrawal process. Do not select a broker solely because it offers referral commission.",journal:"Record the regulator register, legal entity, account type and withdrawal terms you verified."},
-  {title:"Build your personal trading profile",instruction:"Summarise the instruments you understand, the timeframes you monitor, your average risk, your observed drawdown and your journal evidence. Do not claim a profitable track record unless the statements support it.",journal:"Write a factual one-page profile using your actual records and clearly label demo experience."},
-  {title:"Map your next 90 days",instruction:"Choose one trading-process goal, one capital-protection goal and one savings goal for the next 90 days. Make each measurable and realistic. Do not set a required daily profit.",journal:"Record the three goals, their measures and review dates."},
-  {title:"Review your personal savings record",instruction:"Compare your savings balance with the target you set. Record actual contributions and withdrawals. If the target is too high for your current circumstances, reduce it rather than borrowing or using essential funds.",journal:"Record your starting balance, contributions, withdrawals and current reserve."},
-  {title:"Review your personal capital options",instruction:"Compare your current personal savings, available demo practice and any affordable trading capital. Do not count a provider account balance as money you own. Decide which capital option is appropriate for your actual financial position.",journal:"Record your available personal capital, demo status and the option you will use next."},
-  {title:"Set your personal finance boundaries",instruction:"Write down the money you will never use for trading or capital-access fees: rent, food, school fees, debt repayments, emergency savings and borrowed money. Keep these funds separate from any trading reserve.",journal:"Record your protected funds and the account or budget category where they are kept."},
-  {title:"Separate trading from personal finances",instruction:"Keep your trading statements, savings records, essential household budget and any business records separate. Do not treat a broker balance, simulated prop account balance or pending payment as cash available for personal spending.",journal:"Record where each financial record is kept and identify any amount you had previously counted incorrectly."},
-  {title:"Create your personal capital review routine",instruction:"Choose one day each week to review savings, trading risk and essential expenses. Before making any new commitment, check that it fits your written budget and does not rely on expected profits or commissions.",journal:"Record your weekly review day and the financial checks you will complete."},
-  {title:"Review your 90-day trading evidence",instruction:"Compile the full trading record: days reviewed, valid setups, trades, win/loss outcomes, costs, net result, largest drawdown, no-trade days and rule adherence. Keep live, demo and provider accounts separate.",journal:"Record the final trading totals and the location of the supporting journal or statements."},
-  {title:"Review your capital and income system",instruction:"Compare your starting capital position with today's position. Record savings, actual payouts, actual business income, costs and liabilities separately. Do not treat access to a prop account as personal wealth.",journal:"Record what improved, what did not and which figures are verified."},
-  {title:"Set your next 90-day operating plan",instruction:"Choose the process you will continue, the risk limit you will maintain, the savings amount you can afford and the business activity you will pursue. Schedule a weekly review. Your next stage must be based on evidence, not pressure.",journal:"Write your next 90-day plan and the date of your first weekly review."},
-  {title:"Reconcile your personal cash position",instruction:"List your current savings, essential expenses, debts and any trading capital you can genuinely afford. Keep expected profits, pending payouts and business projections out of your available-cash total.",journal:"Record verified savings, essential obligations and genuinely available surplus."},
-  {title:"Verify your capital provider's rules",instruction:"Open the official broker or proprietary-provider terms. Confirm account type, country eligibility, drawdown rules, restrictions, fees and withdrawal conditions. Do not rely on old adverts or a third-party summary.",journal:"Record the provider terms you checked and any question that still needs written confirmation."},
-  {title:"Prepare your capital-protection checklist",instruction:"Before your next trading session, confirm your daily loss limit, maximum drawdown, stop-loss process, position-sizing method and stop-trading condition. Do not place a trade if any of these are unclear.",journal:"Record your completed capital-protection checklist and any item you still need to resolve."},
-  {title:"Set your next capital reserve target",instruction:"Calculate a realistic reserve target from your actual disposable monthly surplus. Keep emergency savings and household money separate. If you plan to pay a provider fee, the full fee must already be available and affordable to lose before you commit.",journal:"Record the reserve target, current balance, monthly contribution and earliest review date."},
-  {title:"Schedule your weekly operating review",instruction:"Choose one fixed time each week to review Analyzer use, journal completion, risk, savings and business cashflow. Put the review in your calendar. At each review, choose one improvement and one action for the following week.",journal:"Record the weekly review day and time, the five figures you will check and your first review date."},
-  {title:"Complete the 90-day milestone",instruction:"Review all 90 days. Confirm that you have opened the daily instructions, journalled your actions, reviewed your trading process and created a capital plan. Celebrate consistency and honest progress—not an income figure that was never guaranteed.",journal:"Write your 90-day reflection: what you can now do, what evidence you have, what you will stop doing and your next measurable step."}
-];
-
-const vortexActions = [
-  ["Open your Vortex membership details and list the digital products and strategies included.","Check the Master Reseller Rights for the exact products you are authorised to use and resell.","Open the Analyzer, demonstrate its actual function and record what it does not do."],
-  ["Identify what the bank receives as funding and what the borrower offers as security.","Write down the collateral value, loan amount, affordability checks and repayment obligation in the R1.3 million house example.","Compare that with a digital product: it can support a business and generate revenue, but it is not automatically accepted as collateral."],
-  ["Choose one product included in your rights and identify the customer problem it solves.","Demonstrate the real product and explain its access, limitations, price and customer requirements.","Record every completed sale and deduct refunds, payment costs and expenses before treating money as available."],
-  ["Open the official Nova-style pay-after-passing terms and write down the evaluation and payment trigger.","Open the official two-phase challenge terms and verify the current advertised $99 fee and every additional charge.","Compare instant access terms. Choose only an affordable route—or continue practising without buying."],
-  ["Check which plan and products you personally own resale rights for.","Use your own authorised payment link only for the plan you own; follow VaultTrades checkout and referral rules for other plans.","Reconcile each completed sale, refund and commission in the correct income category."],
-  ["Shortlist a regulated broker and verify its legal entity and jurisdiction.","Request and read the written IB agreement, including the exact client activity that qualifies for commission.","Disclose the relationship and track only commissions actually earned; never encourage unnecessary trading."],
-  ["Choose a third-party service that is relevant to your customers.","Read the affiliate terms, attribution window, payout threshold, refund reversals and advertising restrictions.","Disclose that you may earn a commission and record cleared payments separately."],
-  ["Record gross cleared receipts from completed sales and commissions.","Deduct payment costs, refunds, operating expenses and applicable tax reserves.","Move only genuinely available surplus into a separate capital reserve; do not use household essentials or borrowed money."],
-  ["Create separate columns for Master Reseller, digital-product, referral, IB and affiliation income.","Enter only completed, eligible and cleared payments; keep trading P&L separate.","Review the net cash figure weekly and reconcile it against payment and bank records."],
-  ["Use the Analyzer and complete the shared 90-day daily programme.","Use the product business to create customer value and documented revenue, not to promise funding.","Review your capital reserve and provider terms before any commitment; do not treat access to a prop account as personal wealth."]
+  {
+    "title": "Choose what you want to achieve",
+    "instruction": "Write down what you want to achieve over the next 90 days. State whether your goal is trading profit, business income, savings or a combination. Keep each type of income separate.",
+    "journal": "Record your 90-day objective and identify which figures are goals rather than guaranteed income."
+  },
+  {
+    "title": "Put a number on your goal",
+    "instruction": "Choose one specific amount and currency. For example, R350,000 in 90 days. Do not choose a number only because it sounds impressive; consider your starting point and available resources.",
+    "journal": "Record your target amount, currency and why you chose it."
+  },
+  {
+    "title": "Check your starting position",
+    "instruction": "Write down your current available trading capital, savings, business cash and essential monthly expenses. Do not count borrowed money, pending commissions or expected payouts as available cash.",
+    "journal": "Record each starting figure separately and note where it came from."
+  },
+  {
+    "title": "Separate income from account balance",
+    "instruction": "Understand that an account balance, trading profit, a prop-firm account size and money paid into your bank account are different things. Only cleared money received is cash income.",
+    "journal": "Write a short explanation of the difference and identify which measure your goal uses."
+  },
+  {
+    "title": "Calculate the calendar-day average",
+    "instruction": "Divide your 90-day target by 90 to understand the simple calendar-day average. For R350,000, that is about R3,888.89 per calendar day. This is arithmetic, not a daily trading quota or a forecast.",
+    "journal": "Record the calculation and explain why it is not a guaranteed daily return."
+  },
+  {
+    "title": "Calculate your active-day target",
+    "instruction": "Count the actual days you expect to work on the goal. Divide the target by those days, then assess whether that amount is realistic. Do not force a trade on a day with no valid setup.",
+    "journal": "Record your planned active days and the resulting average target."
+  },
+  {
+    "title": "Break the target into weekly milestones",
+    "instruction": "Divide the 90-day goal into weekly checkpoints. Use milestones to measure progress, not as pressure to increase risk or chase losses.",
+    "journal": "Record your weekly milestone amounts and review dates."
+  },
+  {
+    "title": "Check whether the goal is achievable",
+    "instruction": "Compare the target with your starting capital, time available, past results and other income sources. If the numbers do not make sense, reduce or extend the target rather than taking excessive risk.",
+    "journal": "Record the evidence supporting your target and any adjustment needed."
+  },
+  {
+    "title": "Set a trading-time routine",
+    "instruction": "Choose the days and times you can consistently review the market without interfering with work, family or essential responsibilities.",
+    "journal": "Record your chosen days, time window and time zone."
+  },
+  {
+    "title": "Set your personal money boundaries",
+    "instruction": "Identify money that must not be used for trading: housing, food, transport, school fees, debt payments, medical costs and emergency needs. Never risk money you cannot afford to lose.",
+    "journal": "List the funds that are unavailable for trading and confirm your boundary."
+  },
+  {
+    "title": "Choose how you will measure progress",
+    "instruction": "Decide which figures you will record: actual net trading result, business income received, expenses, savings, days followed and rule compliance. Keep these measures separate.",
+    "journal": "Write your scorecard measures and where each figure will be recorded."
+  },
+  {
+    "title": "Plan for days with no trade",
+    "instruction": "A valid programme includes days when no setup qualifies. Decide in advance that you will record the review and stand aside rather than inventing a trade to meet a daily target.",
+    "journal": "Record your no-trade rule and how you will count a no-trade day."
+  },
+  {
+    "title": "Write your SMART goal",
+    "instruction": "Make the goal specific, measurable, achievable, relevant to your circumstances and time-bound. Include the amount, deadline, starting point and the method you will use to review it.",
+    "journal": "Write your complete SMART goal in one paragraph."
+  },
+  {
+    "title": "Build your written execution plan",
+    "instruction": "Bring together your target, weekly milestones, available time, money boundaries, measurement method and review dates into one simple plan.",
+    "journal": "Save your 90-day execution plan and note anything still unresolved."
+  },
+  {
+    "title": "Complete the Day 15 goal checkpoint",
+    "instruction": "Read your plan from beginning to end. Check that the target is measurable, the numbers are calculated, the routine is practical and essential money is protected. Change unrealistic assumptions now.",
+    "journal": "Record your final target, daily/weekly measures and the one commitment you will follow from Day 16."
+  },
+  {
+    "title": "Begin your daily performance record",
+    "instruction": "Start recording each day's activity against the plan. Separate trading results, business income, expenses and savings. Record zero or no activity honestly.",
+    "journal": "Enter today's figures and mark any category with no activity as zero or not applicable."
+  },
+  {
+    "title": "Record actual results, not expectations",
+    "instruction": "Write down money actually realised and received. Do not record an open trade, projected commission or hoped-for payout as income.",
+    "journal": "Record realised results and identify any amounts that are still pending."
+  },
+  {
+    "title": "Compare results with your target",
+    "instruction": "Compare your cumulative actual result with the milestone you set. Note whether you are ahead, on track or behind without changing risk to catch up.",
+    "journal": "Record target to date, actual result and the difference."
+  },
+  {
+    "title": "Review your Monday performance",
+    "instruction": "Look at your records for Monday. Assess whether your planned routine was followed and whether the day was productive for your chosen activity.",
+    "journal": "Record Monday's activity, outcome and one observation."
+  },
+  {
+    "title": "Review your Tuesday performance",
+    "instruction": "Look at Tuesday's records using the same measures. Compare like with like; do not judge a day from one unusually good or bad result.",
+    "journal": "Record Tuesday's activity, outcome and one observation."
+  },
+  {
+    "title": "Review your Wednesday performance",
+    "instruction": "Review Wednesday's consistency, decision quality and actual results. Identify whether time pressure or other commitments affected your routine.",
+    "journal": "Record Wednesday's activity, outcome and one observation."
+  },
+  {
+    "title": "Review your Thursday performance",
+    "instruction": "Review Thursday using your daily scorecard. Note whether the routine and market conditions suited your plan.",
+    "journal": "Record Thursday's activity, outcome and one observation."
+  },
+  {
+    "title": "Review your Friday performance",
+    "instruction": "Review Friday and compare the five weekdays. A small sample is only an early indication; do not treat it as proof of a pattern.",
+    "journal": "Record Friday's activity, outcome and one observation."
+  },
+  {
+    "title": "Identify your strongest days",
+    "instruction": "Compare the weekdays using several weeks of records where possible. Consider consistency and rule-following as well as money earned.",
+    "journal": "List the strongest days and the evidence supporting that view."
+  },
+  {
+    "title": "Identify your weakest days",
+    "instruction": "Look for days where you repeatedly miss your routine, make rushed decisions or record weaker outcomes. Avoid conclusions based on one isolated day.",
+    "journal": "List weaker days and the likely reasons, separating facts from guesses."
+  },
+  {
+    "title": "Review your time commitment",
+    "instruction": "Check whether the hours you allocated are realistic and whether you can maintain them alongside your responsibilities.",
+    "journal": "Record planned versus actual time and any schedule adjustment."
+  },
+  {
+    "title": "Review your decision discipline",
+    "instruction": "Review whether you followed your written rules, avoided forced trades and recorded no-trade days. A profitable result does not make a rule violation acceptable.",
+    "journal": "Count rule-followed days and deviations; describe one correction."
+  },
+  {
+    "title": "Make one evidence-based adjustment",
+    "instruction": "Choose one improvement supported by your records, such as changing a review time, reducing distractions or improving record keeping. Do not change everything at once.",
+    "journal": "Record the change, why the evidence supports it and when you will review it."
+  },
+  {
+    "title": "Prepare your 15-day progress summary",
+    "instruction": "Summarise the period: target, actual realised result, days active, routine followed, expenses and any changes. Keep trading and business figures separate.",
+    "journal": "Record your 15-day totals and the main lesson."
+  },
+  {
+    "title": "Complete the Day 30 checkpoint",
+    "instruction": "Decide whether the original target remains realistic. Keep it, revise it or extend the timeline based on evidence—not pressure. Carry the improved routine into the next stage.",
+    "journal": "Record your decision, revised milestones if any and the next improvement to test."
+  },
+  {
+    "title": "Understand what capital means",
+    "instruction": "Trading capital is money allocated to trading and exposed to loss. It is not the same as household savings, emergency money or business revenue.",
+    "journal": "Write down which of your funds are trading capital and which are not."
+  },
+  {
+    "title": "List your essential expenses",
+    "instruction": "List the regular costs that must be paid before you consider saving or trading with surplus money.",
+    "journal": "Record your essential monthly expenses and their due dates."
+  },
+  {
+    "title": "Calculate genuine surplus",
+    "instruction": "Subtract essential expenses and required obligations from money actually received. Only a genuine remaining surplus can be considered for optional saving or investment.",
+    "journal": "Record the calculation and the amount, if any, that is genuinely available."
+  },
+  {
+    "title": "Separate your money categories",
+    "instruction": "Keep household money, business operating money, trading capital and optional savings clearly distinguished in your records. Do not move money between them without recording it.",
+    "journal": "Record the accounts or categories you use and their purpose."
+  },
+  {
+    "title": "Review your first 30 days of results",
+    "instruction": "Use your actual records to see what has been earned, spent, saved or lost. Do not use projections to fill gaps.",
+    "journal": "Record the first 30-day totals and any missing information."
+  },
+  {
+    "title": "Check your current trading capital",
+    "instruction": "Compare your current account value with your starting value and deposits or withdrawals. Identify realised and unrealised results separately.",
+    "journal": "Record starting capital, additions, withdrawals and current value."
+  },
+  {
+    "title": "Review your current VaultTrades plan",
+    "instruction": "Check which VaultTrades digital products and reseller rights are included in your current plan. Consider whether you are using the rights and tools you already have effectively.",
+    "journal": "Record your current plan, included products and how you are using them."
+  },
+  {
+    "title": "Consider additional business income",
+    "instruction": "If you want another income stream, identify a real activity you can undertake, such as promoting an eligible digital product or following an approved referral arrangement. Sales and commissions are not guaranteed.",
+    "journal": "Record the activity you may pursue, the work required and any costs."
+  },
+  {
+    "title": "Evaluate whether a plan upgrade makes sense",
+    "instruction": "Compare the additional products and resale rights of a higher plan with its actual price and your business objectives. Upgrade only if affordable from genuine surplus and supported by a realistic business plan.",
+    "journal": "Record the benefits, cost, affordability and your decision to stay or upgrade."
+  },
+  {
+    "title": "Check your customer and sales activity",
+    "instruction": "If you are promoting products, record genuine enquiries, completed sales, refunds and cleared payments. Do not count interest or leads as revenue.",
+    "journal": "Record actual customer activity and cleared revenue, if any."
+  },
+  {
+    "title": "Review your time and business capacity",
+    "instruction": "Consider how much time you can realistically spend on trading and business activity without neglecting existing responsibilities.",
+    "journal": "Record available hours and the activity that deserves priority."
+  },
+  {
+    "title": "Decide whether your target needs changing",
+    "instruction": "Use your first 30–45 days of evidence to decide whether your original target, weekly milestones or timeline should change.",
+    "journal": "Record the original and revised target, with the reason for any change."
+  },
+  {
+    "title": "Make a simple capital allocation plan",
+    "instruction": "Decide what stays in trading capital, what must remain for essential expenses and whether any genuine surplus can be saved. Do not treat a prop-firm headline account size as your own money.",
+    "journal": "Record the amount and purpose of each allocation."
+  },
+  {
+    "title": "Write your growth decision",
+    "instruction": "Choose whether to focus on consistent execution, build a separate savings reserve, develop eligible product sales or maintain the current approach. You do not need to add a new activity.",
+    "journal": "Record your chosen focus and why it fits your current position."
+  },
+  {
+    "title": "Complete the Day 45 checkpoint",
+    "instruction": "Check that your capital categories are clear, your target is evidence-based and any growth decision is affordable. Do not proceed with a fee or upgrade you cannot afford to lose.",
+    "journal": "Record your capital position, growth decision and next review date."
+  },
+  {
+    "title": "Know your account balance and equity",
+    "instruction": "Balance is the account figure after closed results; equity also reflects open positions. Understand which figure your broker or provider uses for its limits.",
+    "journal": "Record your balance, equity and the platform where you checked them."
+  },
+  {
+    "title": "Understand risk on one trade",
+    "instruction": "Before an entry, know the maximum amount that could be lost if the stop loss is reached. Risk is determined by position size, stop distance and the instrument's contract details.",
+    "journal": "Record one example of potential loss using a demo or historical setup."
+  },
+  {
+    "title": "Use the prescribed risk-management method",
+    "instruction": "Use the VaultTrades Risk Management resource and the correct position-size calculation for your account, instrument and stop distance. Do not invent a new risk percentage to meet a target.",
+    "journal": "Record the calculation inputs and the maximum permitted amount."
+  },
+  {
+    "title": "Understand what the stop loss does",
+    "instruction": "A stop loss defines where a trade should close if price moves against the position. It does not guarantee the exact exit price in fast or illiquid conditions.",
+    "journal": "Explain in your own words what a stop loss can and cannot guarantee."
+  },
+  {
+    "title": "Understand consecutive losses",
+    "instruction": "Several losses can reduce account equity quickly. Calculate how a sequence of losses at your planned risk would affect your account.",
+    "journal": "Record a simple three-loss example and the remaining account value."
+  },
+  {
+    "title": "Know your provider's daily loss rule",
+    "instruction": "If you use a prop-firm account, read the provider's official daily loss formula, reset time and treatment of floating losses and fees. Rules differ by provider.",
+    "journal": "Record the exact rule and link or document where it appears."
+  },
+  {
+    "title": "Know your provider's maximum drawdown",
+    "instruction": "Find out whether the maximum loss is static, balance-based, equity-based or trailing. Never assume the advertised account size is your risk allowance.",
+    "journal": "Record the calculation method and breach threshold."
+  },
+  {
+    "title": "Keep a margin below account limits",
+    "instruction": "Follow the Risk Management resource and leave room below any provider breach threshold. Your own risk process should be more conservative than the maximum permitted loss.",
+    "journal": "Record the applicable threshold and how your process stays within it."
+  },
+  {
+    "title": "Do not chase losses",
+    "instruction": "If a trade loses, do not increase position size or take another trade to recover it. Follow the one-valid-trade daily rule and your prescribed risk limits.",
+    "journal": "Record whether you followed the rule and how you responded to any loss."
+  },
+  {
+    "title": "Understand execution differences",
+    "instruction": "Spreads, slippage and commissions can affect actual results. You cannot set these market or broker conditions yourself; account for costs where possible and use the prescribed risk calculation.",
+    "journal": "Record the costs or execution differences observed, if any."
+  },
+  {
+    "title": "Decide how to protect essential money",
+    "instruction": "Essential expenses and emergency funds must remain separate from trading. Do not transfer household money into an account to recover losses or meet a target.",
+    "journal": "Confirm where essential funds are kept and that they are not being risked."
+  },
+  {
+    "title": "Review whether to retain or withdraw realised profit",
+    "instruction": "Consider your actual cash needs, trading capital and risk exposure. A withdrawal reduces money exposed to the market; leaving money in an account does not make it protected savings.",
+    "journal": "Record the options considered and the reason for your decision."
+  },
+  {
+    "title": "Consider a future capital-access fee carefully",
+    "instruction": "If you are considering a prop-firm evaluation, calculate the full fee and related costs. Use only affordable surplus; passing and payouts are not guaranteed.",
+    "journal": "Record the total cost, source of funds and whether you can afford to lose it."
+  },
+  {
+    "title": "Write your personal risk checklist",
+    "instruction": "Create a short checklist covering account value, position risk, stop loss, provider rules, daily stopping conditions and the decision to stand aside.",
+    "journal": "Save the checklist and confirm it is available before each trading session."
+  },
+  {
+    "title": "Complete the Day 60 checkpoint",
+    "instruction": "Review whether you followed the risk process, protected essential funds and avoided chasing losses. Correct any weakness before continuing.",
+    "journal": "Record your risk-management review and one action to strengthen it."
+  },
+  {
+    "title": "Understand what a buffer is",
+    "instruction": "A payout buffer is money from a payout that you deliberately retain for future needs instead of spending or withdrawing all of it immediately. It is not profit that is still inside an open trade.",
+    "journal": "Write a simple definition of a buffer and where the money must be held."
+  },
+  {
+    "title": "Separate personal accounts from prop-firm payouts",
+    "instruction": "A personal trading account holds your own capital and remains exposed to market losses. A prop-firm payout is paid under a provider agreement and its eligibility and timing rules.",
+    "journal": "Record which account type you use and how withdrawals or payouts work."
+  },
+  {
+    "title": "Review your personal-account withdrawal routine",
+    "instruction": "If you trade a personal account, decide how often to withdraw realised profits based on actual needs and the capital you intend to keep at risk. Do not assume profits are safe while left in the account.",
+    "journal": "Record your intended review and withdrawal frequency and why."
+  },
+  {
+    "title": "Read the prop-firm payout conditions",
+    "instruction": "Check the provider's official payout schedule, minimum amount, profit split, consistency rules, verification steps and reasons a payout can be delayed or refused.",
+    "journal": "Record the conditions and the official source."
+  },
+  {
+    "title": "Choose what your buffer should cover",
+    "instruction": "List the essential expenses you want the buffer to support, such as food, transport or utilities. Do not base it on luxury spending or projected trading profits.",
+    "journal": "Record the monthly essential amount you want the buffer to cover."
+  },
+  {
+    "title": "Set a realistic buffer target",
+    "instruction": "Multiply the essential monthly amount by the number of months you want to cover. Start with a target you can build gradually from money actually received.",
+    "journal": "Record your monthly amount, chosen months and total buffer target."
+  },
+  {
+    "title": "Practise allocating a hypothetical payout",
+    "instruction": "For example, if a qualifying payout of $1,200 is actually received, you might allocate $200 to immediate needs and retain $1,000 as a buffer. This is an illustration, not a promised payout or prescribed split.",
+    "journal": "Record your own illustrative allocation and explain why it suits your needs."
+  },
+  {
+    "title": "Prioritise obligations before saving",
+    "instruction": "Before retaining money, account for taxes where applicable, business obligations, debt payments and essential household needs. Do not assume the full gross payout is available to spend.",
+    "journal": "Record the obligations that must be met before allocating a buffer."
+  },
+  {
+    "title": "Choose where the buffer will be kept",
+    "instruction": "Use an appropriately accessible savings or bank account and keep the buffer separate from active trading capital. Consider account fees, access and applicable protections.",
+    "journal": "Record the account or savings category you would use; do not share account numbers."
+  },
+  {
+    "title": "Set a withdrawal decision rule",
+    "instruction": "Write a simple rule for how much of a payout can be used now and how much should be retained, based on actual receipts and your essential budget.",
+    "journal": "Record your allocation rule in plain language."
+  },
+  {
+    "title": "Understand that a buffer is not guaranteed income",
+    "instruction": "A buffer can help cover expenses for a period, but it can run down. Future payouts, trading profits and continued prop-firm access are not guaranteed.",
+    "journal": "Record what could reduce your buffer and how you would respond."
+  },
+  {
+    "title": "Calculate how long your buffer could last",
+    "instruction": "Divide the buffer balance by the essential monthly amount it is intended to cover. This gives an estimate, assuming no additional withdrawals or deposits.",
+    "journal": "Record the balance, monthly amount and estimated months covered."
+  },
+  {
+    "title": "Review your business income buffer separately",
+    "instruction": "If you receive reseller, referral or affiliate income, separate cleared business revenue from trading payouts. Account for refunds, fees, tax and operating costs before retaining surplus.",
+    "journal": "Record business receipts, costs and any amount genuinely available to save."
+  },
+  {
+    "title": "Write your payout and buffer plan",
+    "instruction": "Set out the conditions for receiving money, the order in which obligations are paid, the allocation to immediate needs and the amount retained.",
+    "journal": "Save your written payout and buffer plan."
+  },
+  {
+    "title": "Complete the Day 75 checkpoint",
+    "instruction": "Check that your plan distinguishes personal withdrawals from prop-firm payouts and only allocates money after it is received. Adjust the buffer target to your actual circumstances.",
+    "journal": "Record your buffer target, current saved amount and next review date."
+  },
+  {
+    "title": "Gather your complete 90-day records",
+    "instruction": "Collect your daily journal, trading statements, business income records, expenses, deposits, withdrawals and savings records for the full period.",
+    "journal": "List the records you have and identify any missing statements."
+  },
+  {
+    "title": "Count your active and review days",
+    "instruction": "Count the days you followed your routine, reviewed the market, traded and stood aside. These are different measures and should not be combined.",
+    "journal": "Record each count separately."
+  },
+  {
+    "title": "Calculate your realised trading result",
+    "instruction": "Use closed trades and actual deposits, withdrawals and costs to calculate the trading result for the period. Keep open positions separate and do not count deposits as profit.",
+    "journal": "Record the calculation and the statement or journal used."
+  },
+  {
+    "title": "Calculate your trading win rate",
+    "instruction": "Count completed winning and losing trades. Divide winning trades by all completed trades and multiply by 100. Win rate alone does not prove profitability.",
+    "journal": "Record wins, losses, total trades and win rate."
+  },
+  {
+    "title": "Review average win and average loss",
+    "instruction": "Calculate the average net result of winning trades and losing trades after known costs. Compare the figures without excluding inconvenient outcomes.",
+    "journal": "Record average win, average loss and the sample size."
+  },
+  {
+    "title": "Measure your largest drawdown",
+    "instruction": "Find the largest decline from a previous account peak to a later low in your recorded balance or equity. State which measure you used.",
+    "journal": "Record the amount, percentage and period of the largest drawdown."
+  },
+  {
+    "title": "Calculate your rule-following rate",
+    "instruction": "Count the days or trades where you followed your written process and compare them with the total recorded. Explain any missing entries.",
+    "journal": "Record compliant entries, total entries and the resulting percentage."
+  },
+  {
+    "title": "Review your weekday performance",
+    "instruction": "Compare Monday to Friday using enough observations to avoid overreacting to one week. Include activity, net results and process consistency.",
+    "journal": "Record the strongest and weakest weekday observations and the number of samples."
+  },
+  {
+    "title": "Review your business income separately",
+    "instruction": "Total cleared reseller, digital-product, referral and affiliate income separately. Subtract refunds, payment fees and operating costs to understand net business cash.",
+    "journal": "Record each income category and the net amount after costs."
+  },
+  {
+    "title": "Review savings and payout buffers",
+    "instruction": "Record the amount actually saved, the current buffer balance and any withdrawals made from it. Do not include money still in a trading account as a cash buffer.",
+    "journal": "Record opening balance, additions, withdrawals and closing balance."
+  },
+  {
+    "title": "Compare your result with your original goal",
+    "instruction": "Compare the original 90-day target with actual realised results. Calculate the gap or excess and explain the main reasons without hiding losses or expenses.",
+    "journal": "Record original target, actual result and variance."
+  },
+  {
+    "title": "Identify your three strongest practices",
+    "instruction": "Use your records to identify the habits or decisions that most consistently supported your process.",
+    "journal": "List three strengths and the evidence for each."
+  },
+  {
+    "title": "Identify your three improvement areas",
+    "instruction": "Identify repeated weaknesses such as inconsistent review times, poor record keeping, risk breaches or unrealistic targets. Choose improvements you can control.",
+    "journal": "List three improvement areas and one practical correction for each."
+  },
+  {
+    "title": "Build your next 90-day SMART goal",
+    "instruction": "Use actual performance, current capital, essential expenses and available time to set a new specific, measurable, achievable, relevant and time-bound goal.",
+    "journal": "Write the next goal, its weekly milestones and the measures you will track."
+  },
+  {
+    "title": "Complete your Day 90 review",
+    "instruction": "Summarise what happened, what you learned, what remains affordable and what you will change. Your next plan must be based on evidence, not an assumed promise of income.",
+    "journal": "Save your 90-day report and the first action for the next cycle."
+  }
 ];
 
 const vortexPlaybooks = [
@@ -198,7 +575,7 @@ export default function WealthBuilding90DayModule({ plan }: { plan: Plan }) {
     <style jsx>{`
       .wealth90{color:#e8edf5}.hero{padding:clamp(22px,4vw,34px);border:1px solid #39485c;border-radius:16px;background:linear-gradient(135deg,#17283d,#101827)}.eyebrow{font-size:10px;letter-spacing:.15em;font-weight:900;color:#e5c477;text-transform:uppercase}.hero h1{font-size:clamp(28px,4vw,42px);line-height:1.1;color:white;margin:12px 0}.wealth90 p{line-height:1.75}.lead{color:#bfccdc;max-width:900px;font-size:14px}.panel{margin-top:16px;padding:18px;border:1px solid #364459;border-radius:13px;background:#151f30}.panel h2{font-size:20px;color:#fff;margin:0 0 10px}.panel h3{color:#f0d38c}.muted{font-size:12px;color:#aebbd0}.callout{margin-top:14px;padding:14px;border-left:3px solid #e5c477;background:#253248;color:#f4e7c4;line-height:1.75}.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;margin:14px 0}.stat{padding:13px;border:1px solid #364459;border-radius:10px;background:#172438}.stat b{display:block;color:#e5c477;font-size:22px}.stat span{font-size:10px;color:#aebbd0}.days{display:grid;grid-template-columns:repeat(15,minmax(0,1fr));gap:5px;margin:12px 0}.days button{padding:8px 2px;border:1px solid #46546a;border-radius:7px;background:#202d41;color:#dce5f0;font-size:10px;cursor:pointer}.days button.active{border-color:#e5c477;background:#3a3425;color:#ffe7a4}.days button.opened{box-shadow:inset 0 -3px #d8b65e}.days button.journalled{background:#234238;border-color:#5b9a7b}.stageTabs{display:flex;gap:7px;flex-wrap:wrap;margin:12px 0}.stageTabs button,.action{padding:9px 12px;border:1px solid #59677a;border-radius:8px;background:#202d41;color:#f1d58b;font-size:12px;font-weight:800;cursor:pointer}.stageTabs button.active{border-color:#e5c477;background:#3a3425}.instruction{padding:18px;border:1px solid #46546a;border-radius:11px;background:#1b293c}.instruction h3{margin:6px 0 10px;font-size:20px}.instruction p{font-size:14px;color:#d7e0ed}.actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:14px}.checkline{display:flex;gap:10px;align-items:flex-start;padding:13px;margin-top:12px;border:1px solid #405067;border-radius:9px;background:#19273a;font-size:13px;line-height:1.65}.checkline input{margin-top:4px;accent-color:#e5c477}.playbook{padding:14px;margin-top:9px;border:1px solid #3d4c61;border-radius:9px;background:#1b293c}.playbook summary{cursor:pointer;color:#f0d38c;font-weight:800}.playbook p{font-size:13px;color:#d0dae7}.warning{padding:14px;border:1px solid #80603b;border-radius:9px;background:#352a1e;color:#f4dfbd;font-size:12px;line-height:1.75}.wealth90 a{color:#f0d38c}@media(max-width:700px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.days{grid-template-columns:repeat(5,minmax(0,1fr))}.panel{padding:14px}}
     `}</style>
-    <header className="hero"><span className="eyebrow">PARTNER KNOWLEDGE BASE · 90-DAY EXECUTION PROGRAMME</span><h1>Wealth Building & Capital Leverage</h1><p className="lead">This is your 90-day operating programme. Open today's instruction, follow the steps, apply the Analyzer, then confirm that you have journalled. Your progress is personal and saved to your member profile.</p><div className="callout"><b>Your daily rule:</b> Review the Analyzer, take no more than one valid trade, never force a setup and journal the decision every trading day. Opening a day records that you have followed that day’s instruction. You must separately confirm that you completed the action and journalled it.</div></header>
+    <header className="hero"><span className="eyebrow">PARTNER KNOWLEDGE BASE · 90-DAY EXECUTION PROGRAMME</span><h1>Wealth Building & Capital Leverage</h1><p className="lead">This is your 90-day wealth-building and execution programme. Set a measurable goal, follow your written plan, record actual results and review your progress. Your progress is personal and saved to your member profile.</p><div className="callout"><b>Your daily rule:</b> Follow the objective for the day, record what you actually did and keep trading, business income, expenses and savings separate. If you trade, follow the prescribed Risk Management process; never force a trade to meet a financial target. Opening a day records that you have opened the instruction. You must separately confirm that you completed the action and journalled it.</div></header>
     {plan==="vortex"?<section className="panel"><span className="eyebrow">VORTEX MEMBERS · ADDITIONAL WEALTH-BUILDING PLAYBOOK</span><h2>The Vortex wealth-building model</h2><p>These additional playbooks explain how your digital product, reseller rights, business revenue and external capital-access arrangements can work together. They are separate from the 90-day daily programme, which is available to all three plans.</p>{vortexPlaybooks.map((item,index)=><details className="playbook" key={item.title} open={playbookOpen===index} onToggle={event=>{if(event.currentTarget.open)setPlaybookOpen(index);}}><summary>{item.title}</summary><p>{item.body}</p><b className="muted">Do these actions:</b><ol>{vortexActions[index].map((step,stepIndex)=><li key={stepIndex}>{step}</li>)}</ol><button className="action" onClick={()=>narrate(item.title+". "+item.body+". "+vortexActions[index].join(". "))}>{speaking?"Stop narration":"▶ Listen to this playbook"}</button></details>)}<div className="warning"><b>Important distinction:</b> A digital product is not automatically bank collateral and a prop-firm account is not a personal cash loan. The practical model is to use a legitimate product business to create documented revenue, retain an affordable surplus and decide whether that surplus can cover a capital-access fee. No income, loan, evaluation pass or payout is guaranteed.</div></section>:<section className="panel"><span className="eyebrow">ADDITIONAL VORTEX PLAYBOOKS</span><h2>Vortex-only wealth and revenue playbooks</h2><p>The additional playbooks on Master Reseller revenue, introducing-broker arrangements, third-party affiliation and capital-access models are reserved for Vortex members. Your 90-day execution programme remains available to you under your current plan.</p></section>}
     
 
