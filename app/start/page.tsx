@@ -19,6 +19,7 @@ export default function StartPage() {
   const [resolvedPartnerCode, setResolvedPartnerCode] = useState("");
   const [partnerAttributionReady, setPartnerAttributionReady] = useState(false);
   const [generalContactWhatsApp, setGeneralContactWhatsApp] = useState("");
+  const [publishedStory, setPublishedStory] = useState<{title:string;body:string;imageUrl:string;videoUrl:string;mediaType:"image"|"video"} | null>(null);
   useEffect(() => {
     const host = window.location.hostname.toLowerCase();
     const queryCode = new URLSearchParams(window.location.search).get("ref") || "";
@@ -26,7 +27,7 @@ export default function StartPage() {
     setParamsHasPartner(Boolean(queryCode) || partnerHost);
     if (queryCode) { setResolvedPartnerCode(queryCode.toUpperCase()); setPartnerAttributionReady(true); }
     if (partnerHost) fetch("/api/partner-site", { cache: "no-store" }).then(r => r.json()).then(data => {
-      if (data.assigned && data.partnerCode) { setResolvedPartnerCode(String(data.partnerCode).toUpperCase()); setGeneralContactWhatsApp(String(data.generalContactWhatsApp || "")); }
+      if (data.assigned && data.partnerCode) { setResolvedPartnerCode(String(data.partnerCode).toUpperCase()); setGeneralContactWhatsApp(String(data.generalContactWhatsApp || "")); const story = data.story; if (story && (story.title || story.body || story.imageUrl || story.videoUrl)) setPublishedStory({ title: String(story.title || ""), body: String(story.body || ""), imageUrl: String(story.imageUrl || ""), videoUrl: String(story.videoUrl || ""), mediaType: story.mediaType === "video" ? "video" : "image" }); }
       else setError("This partner website has not yet been assigned to an active VaultTrades partner account. Please contact VaultTrades before accepting enquiries.");
     }).catch(() => setError("We could not verify this partner website. Please try again later.")).finally(() => setPartnerAttributionReady(true));
     else setPartnerAttributionReady(true);
@@ -129,6 +130,25 @@ export default function StartPage() {
         </div>
         <div className="vts-bottom-note">A clearer process. A chance to learn. Your decision.</div>
       </section>
+
+      {publishedStory && (
+        <section aria-label="Partner story" style={{ background: "#0b111c", color: "#f5f1e8", padding: "clamp(34px,6vw,72px) 20px", borderBottom: "1px solid rgba(215,180,90,.28)" }}>
+          <div style={{ width: "min(1120px,100%)", margin: "0 auto", display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(min(100%,360px),1fr))", gap: 34, alignItems: "center" }}>
+            <div style={{ minWidth: 0 }}>
+              <div style={{ color: "#d7b45a", fontSize: 11, fontWeight: 900, letterSpacing: ".16em", marginBottom: 12 }}>A VAULTTRADES PARTNER STORY</div>
+              <h2 style={{ color: "#f5f1e8", fontSize: "clamp(26px,4vw,42px)", lineHeight: 1.12, margin: "0 0 20px" }}>{publishedStory.title}</h2>
+              <p style={{ color: "#c2cad5", fontSize: 15, lineHeight: 1.9, whiteSpace: "pre-wrap", margin: 0 }}>{publishedStory.body}</p>
+            </div>
+            <div style={{ minWidth: 0 }}>
+              {publishedStory.mediaType === "video" && publishedStory.videoUrl ? (
+                <video key={publishedStory.videoUrl} src={publishedStory.videoUrl} controls playsInline preload="metadata" style={{ display: "block", width: "100%", maxHeight: 620, objectFit: "contain", background: "#05080d", borderRadius: 10 }} />
+              ) : publishedStory.imageUrl ? (
+                <img src={publishedStory.imageUrl} alt="VaultTrades partner story" style={{ display: "block", width: "100%", maxHeight: 620, objectFit: "contain", background: "#05080d", borderRadius: 10 }} />
+              ) : null}
+            </div>
+          </div>
+        </section>
+      )}
 
       <section aria-label="Women’s Provincial Founding Partners" style={{ background: "#0a0e17", borderTop: "1px solid #3a3020", borderBottom: "1px solid #3a3020", padding: "26px 20px" }}>
         <div style={{ width: "min(1120px, 100%)", margin: "0 auto", display: "grid", gridTemplateColumns: "minmax(120px, 190px) 1fr auto", gap: 20, alignItems: "center" }}>
