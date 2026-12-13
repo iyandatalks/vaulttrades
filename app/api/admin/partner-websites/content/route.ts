@@ -1,6 +1,50 @@
 import {NextResponse} from "next/server";
 import {createClient} from "@/lib/supabase/server";
 import {createAdminClient} from "@/lib/supabase/admin";
+
 export const dynamic="force-dynamic";
-async function admin(){const s=await createClient();const {data:{user}}=await s.auth.getUser();if(!user)return {response:NextResponse.json({error:"Sign in required."},{status:401})};const db=createAdminClient();const {data:p}=await db.from("users").select("role").eq("auth_user_id",user.id).maybeSingle();if(p?.role!=="admin")return {response:NextResponse.json({error:"Administrator access required."},{status:403})};return {db};}
-export async function POST(request:Request){const a=await admin();if("response"in a)return a.response;const form=await request.formData();const profileId=String(form.get("profileId")||"");const file=form.get("media") ?? form.get("photo");const mediaType=file instanceof File && file.type.startsWith("video/")?"video":"image";const clipDuration=Number(form.get("clipDurationSeconds")||0);if(!profileId||!(file instanceof File))return NextResponse.json({error:"Select a partner and upload an image or video."},{status:400});const allowedImage=["image/jpeg","image/png","image/webp"].includes(file.type);const allowedVideo=["video/mp4","video/webm","video/quicktime"].includes(file.type);if((!allowedImage&&!allowedVideo)||(allowedImage&&file.size>5242880)||(allowedVideo&&file.size>52428800))return NextResponse.json({error:"Use JPG, PNG or WebP up to 5 MB, or MP4, WebM or MOV up to 50 MB."},{status:400});if(allowedVideo&&(!(clipDuration>0)||clipDuration>30))return NextResponse.json({error:"The partner welcome video must be 30 seconds or shorter."},{status:400});const {data:partner}=await a.db.from("users").select("id").eq("id",profileId).maybeSingle();if(!partner)return NextResponse.json({error:"Partner account not found."},{status:404});const bucket="partner-website-media";const {data:existing}=await a.db.storage.getBucket(bucket);if(!existing){const {error}=await a.db.storage.createBucket(bucket,{public:true,fileSizeLimit:52428800,allowedMimeTypes:["image/jpeg","image/png","image/webp","video/mp4","video/webm","video/quicktime"]});if(error&&!/already exists/i.test(error.message))return NextResponse.json({error:"Could not initialise partner media storage."},{status:500});}const ext=file.type==="image/png"?"png":file.type==="image/webp"?"webp":file.type==="video/mp4"?"mp4":file.type==="video/webm"?"webm":file.type==="video/quicktime"?"mov":"jpg";const path=profileId+"/"+crypto.randomUUID()+"."+ext;const {error}=await a.db.storage.from(bucket).upload(path,await file.arrayBuffer(),{contentType:file.type,upsert:false,cacheControl:"31536000"});if(error)return NextResponse.json({error:"Partner media upload failed."},{status:500});const {data}=a.db.storage.from(bucket).getPublicUrl(path);return NextResponse.json({ok:true,mediaUrl:data.publicUrl,mediaType,imageUrl:mediaType==="image"?data.publicUrl:null,videoUrl:mediaType==="video"?data.publicUrl:null});}
+
+async function admin(){
+  const auth=await createClient();
+  const {data:{user}}=await auth.auth.getUser();
+  if(!user)return {response:NextResponse.json({error:"Sign in required."},{status:401})};
+  const db=createAdminClient();
+  const {data:profile}=await db.from("users").select("role").eq("auth_user_id",user.id).maybeSingle();
+  if(profile?.role!=="admin")return {response:NextResponse.json({error:"Administrator access required."},{status:403})};
+  return {db};
+}
+
+export async function POST(request:Request){
+  try{
+    const access=await admin();
+    if("response" in access)return access.response;
+    const body=await request.json();
+    const profileId=typeof body.profileId==="string"?body.profileId:"";
+    const mediaType=body.mediaType==="video"?"video":body.mediaType==="image"?"image":null;
+    const contentType=typeof body.contentType==="string"?body.contentType:"";
+    const fileSize=Number(body.fileSize);
+    const clipDuration=Number(body.clipDurationSeconds||0);
+    const allowedImage=["image/jpeg","image/png","image/webp"].includes(contentType);
+    const allowedVideo=["video/mp4","video/webm","video/quicktime"].includes(contentType);
+    if(!profileId||!mediaType)return NextResponse.json({error:"Select a partner and choose an image or video."},{status:400});
+    if((mediaType==="image"&&!allowedImage)||(mediaType==="video"&&!allowedVideo))return NextResponse.json({error:"Unsupported media format. Use JPG, PNG, WebP, MP4, WebM or MOV."},{status:400});
+    if(!Number.isFinite(fileSize)||fileSize<=0||fileSize>(mediaType==="video"?52428800:5242880))return NextResponse.json({error:mediaType==="video"?"Video must be no larger than 50 MB.":"Image must be no larger than 5 MB."},{status:400});
+    if(mediaType==="video"&&(!Number.isFinite(clipDuration)||clipDuration<=0||clipDuration>30))return NextResponse.json({error:"The partner welcome video must be 30 seconds or shorter."},{status:400});
+    const {data:partner,error:partnerError}=await access.db.from("users").select("id").eq("id",profileId).maybeSingle();
+    if(partnerError||!partner)return NextResponse.json({error:"Partner account not found."},{status:404});
+    const bucket="partner-website-media";
+    const {data:existing,error:bucketError}=await access.db.storage.getBucket(bucket);
+    if(bucketError||!existing){
+      const {error:createError}=await access.db.storage.createBucket(bucket,{public:true,fileSizeLimit:52428800,allowedMimeTypes:["image/jpeg","image/png","image/webp","video/mp4","video/webm","video/quicktime"]});
+      if(createError&&!/already exists/i.test(createError.message))return NextResponse.json({error:"Could not initialise partner media storage: "+createError.message},{status:500});
+    }
+    const extension=contentType==="image/png"?"png":contentType==="image/webp"?"webp":contentType==="video/mp4"?"mp4":contentType==="video/webm"?"webm":contentType==="video/quicktime"?"mov":"jpg";
+    const path=profileId+"/"+crypto.randomUUID()+"."+extension;
+    const {data:signedUpload,error:signedError}=await access.db.storage.from(bucket).createSignedUploadUrl(path,{upsert:false});
+    if(signedError||!signedUpload)return NextResponse.json({error:"Could not authorise direct media upload: "+(signedError?.message||"Unknown storage error")},{status:500});
+    return NextResponse.json({ok:true,path:signedUpload.path||path,token:signedUpload.token,mediaType});
+  }catch(error){
+    const message=error instanceof Error?error.message:"Unexpected media upload authorisation error.";
+    return NextResponse.json({error:message},{status:500});
+  }
+}
