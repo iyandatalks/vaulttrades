@@ -48,7 +48,7 @@ export async function POST(request: Request) {
   const validCustomDomain = Boolean(sourceRequest?.domain_preference === "custom_domain"
     && sourceRequest.custom_domain?.toLowerCase() === domain
     && sourceRequest.custom_domain_verification_status === "verified"
-    && /^(?=.{4,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\\.)+[a-z]{2,}$/i.test(domain));
+    && /^(?=.{4,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,}$/i.test(domain));
   if (!profileId || (!validSubdomain && !validCustomDomain) || domain === "www.vaulttradesve.com") {
     return NextResponse.json({ error: "Use a valid VaultTrades subdomain or the partner's verified custom domain." }, { status: 400 });
   }
