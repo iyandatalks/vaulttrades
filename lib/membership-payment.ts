@@ -14,7 +14,8 @@ type MembershipPayment = {
 const MEMBERSHIP_ENTITLEMENTS: Record<string, string> = {
   nexus: "vaulttrades_nexus",
   nexus_plus: "vaulttrades_nexus_plus",
-  vortex: "vaulttrades_vortex",\n  global: "vaulttrades_global_master_reseller",
+  vortex: "vaulttrades_vortex",
+  global: "vaulttrades_global_master_reseller",
 };
 
 export async function activateVerifiedMembership(
