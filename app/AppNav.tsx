@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
+import SiteLanguageSelector from "./SiteLanguageSelector";
 
 const publicTabs = [
   { href: "/", label: "Home" },
@@ -18,11 +19,7 @@ export default function AppNav() {
     setIsPartnerSubdomain(host.endsWith(".vaulttradesve.com") && host !== "www.vaulttradesve.com");
   }, []);
 
-  // Partner acquisition pages use their own focused branding and funnel navigation.
-  // Do not expose central Home, Products or Sign in links on partner subdomains.
   if (isPartnerSubdomain) return null;
-
-  const tabs = publicTabs;
 
   return (
     <header className="vt-site-header">
@@ -33,12 +30,12 @@ export default function AppNav() {
           <span className="vt-nav-slogan">Focus. Discipline. Consistency.</span>
         </Link>
         <nav className="vt-nav-links" aria-label="VaultTrades navigation">
-          {tabs.map(tab => {
+          {publicTabs.map(tab => {
             const tabPath = tab.href.split("?")[0];
             const active = pathname === tabPath || (tabPath !== "/" && pathname.startsWith(tabPath));
             return <Link key={tab.href} href={tab.href} className={"vt-nav-link" + (active ? " active" : "")}>{tab.label}</Link>;
           })}
-
+          <SiteLanguageSelector />
         </nav>
       </div>
     </header>
