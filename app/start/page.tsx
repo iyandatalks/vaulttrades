@@ -23,14 +23,69 @@ export default function StartPage() {
   useEffect(() => {
     const host = window.location.hostname.toLowerCase();
     const queryCode = new URLSearchParams(window.location.search).get("ref") || "";
-    const partnerHost = host.endsWith(".vaulttradesve.com") && host !== "www.vaulttradesve.com";
+    const isMainHost = host === "vaulttradesve.com" || host === "www.vaulttradesve.com";
+    const isPreviewHost = host.endsWith(".vercel.app") || host === "localhost" || host === "127.0.0.1";
+    const partnerHost = !isMainHost && !isPreviewHost;
     setParamsHasPartner(Boolean(queryCode) || partnerHost);
-    if (queryCode) { setResolvedPartnerCode(queryCode.toUpperCase()); setPartnerAttributionReady(true); }
-    if (partnerHost) fetch("/api/partner-site", { cache: "no-store" }).then(r => r.json()).then(data => {
-      if (data.assigned && data.partnerCode) { setResolvedPartnerCode(String(data.partnerCode).toUpperCase()); setGeneralContactWhatsApp(String(data.generalContactWhatsApp || "")); const story = data.story; if (story && (story.title || story.body || story.imageUrl || story.videoUrl)) setPublishedStory({ title: String(story.title || ""), body: String(story.body || ""), imageUrl: String(story.imageUrl || ""), videoUrl: String(story.videoUrl || ""), mediaType: story.mediaType === "video" ? "video" : "image" }); }
-      else setError("This partner website has not yet been assigned to an active VaultTrades partner account. Please contact VaultTrades before accepting enquiries.");
-    }).catch(() => setError("We could not verify this partner website. Please try again later.")).finally(() => setPartnerAttributionReady(true));
-    else setPartnerAttributionReady(true);
+    if (queryCode) setResolvedPartnerCode(queryCode.toUpperCase());
+
+    if (!partnerHost) {
+      setPartnerAttributionReady(true);
+      return;
+    }
+
+    let active = true;
+    let loading = false;
+    const refreshPublishedSite = async () => {
+      if (loading || document.visibilityState === "hidden") return;
+      loading = true;
+      try {
+        const response = await fetch("/api/partner-site", {
+          cache: "no-store",
+          headers: { "Cache-Control": "no-cache" },
+        });
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.error || "Partner website details are temporarily unavailable.");
+        if (!active) return;
+        if (data.assigned && data.partnerCode) {
+          setResolvedPartnerCode(String(data.partnerCode).toUpperCase());
+          setGeneralContactWhatsApp(String(data.generalContactWhatsApp || ""));
+          const story = data.story;
+          if (story && (story.title || story.body || story.imageUrl || story.videoUrl)) {
+            setPublishedStory({
+              title: String(story.title || ""),
+              body: String(story.body || ""),
+              imageUrl: String(story.imageUrl || ""),
+              videoUrl: String(story.videoUrl || ""),
+              mediaType: story.mediaType === "video" ? "video" : "image",
+            });
+          } else {
+            setPublishedStory(null);
+          }
+          setError("");
+        } else {
+          setPublishedStory(null);
+          setGeneralContactWhatsApp("");
+          setError("This partner website has not yet been assigned to an active VaultTrades partner account. Please contact VaultTrades before accepting enquiries.");
+        }
+      } catch (error) {
+        if (active) setError(error instanceof Error ? error.message : "We could not verify this partner website. Please try again later.");
+      } finally {
+        loading = false;
+        if (active) setPartnerAttributionReady(true);
+      }
+    };
+
+    void refreshPublishedSite();
+    const interval = window.setInterval(refreshPublishedSite, 15000);
+    window.addEventListener("focus", refreshPublishedSite);
+    document.addEventListener("visibilitychange", refreshPublishedSite);
+    return () => {
+      active = false;
+      window.clearInterval(interval);
+      window.removeEventListener("focus", refreshPublishedSite);
+      document.removeEventListener("visibilitychange", refreshPublishedSite);
+    };
   }, []);
   const [website, setWebsite] = useState("");
   const publicWhatsAppUrl = generalContactWhatsApp ? "https://wa.me/" + generalContactWhatsApp.replace(/\D/g, "").replace(/^0/, "27") : "";
