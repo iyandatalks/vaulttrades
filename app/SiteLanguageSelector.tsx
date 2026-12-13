@@ -60,7 +60,7 @@ export default function SiteLanguageSelector({ floating = false }: { floating?: 
 
   function changeLanguage(next: string) {
     setLanguage(next);
-    writeLanguageCookie(next === "en" ? "/" : "/en/" + next);
+    writeLanguageCookie(next === "en" ? "/en/en" : "/en/" + next);
     window.location.reload();
   }
 
