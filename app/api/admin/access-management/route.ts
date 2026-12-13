@@ -29,19 +29,21 @@ export async function GET(request: NextRequest) {
     context.db.from("community_member_names").select("auth_user_id,display_name,is_approved").in("auth_user_id", ids),
     context.db.from("partner_portal_access_overrides").select("auth_user_id,decision,reason,updated_at").in("auth_user_id", ids),
     context.db.from("product_licenses").select("user_id,entitlement_code,status,start_at,end_at,source_payment_snapshot")
-      .in("user_id", (profiles || []).map(row => row.id)).in("entitlement_code", ["nexus","vaulttrades_nexus","nexus_plus","vaulttrades_nexus_plus","vortex","vaulttrades_vortex"])
+      .in("user_id", (profiles || []).map(row => row.id)).in("entitlement_code", ["nexus","vaulttrades_nexus","nexus_plus","vaulttrades_nexus_plus","vortex","vaulttrades_vortex","global_master_reseller"])
       .eq("status", "active"),
   ]) : [{ data: [] as any[] }, { data: [] as any[] }, { data: [] as any[] }];
   if (community.error || overrides.error || licenses.error) return NextResponse.json({ error: "Access status could not be loaded." }, { status: 500 });
   const communityById = new Map((community.data || []).map(row => [row.auth_user_id, row]));
   const overrideById = new Map((overrides.data || []).map(row => [row.auth_user_id, row]));
   const planByUserId = new Map<string, "nexus" | "nexus_plus" | "vortex">();
+  const globalByUserId = new Set<string>();
   const now = Date.now();
   for (const license of licenses.data || []) {
     const start = license.start_at ? new Date(license.start_at).getTime() : 0;
     const end = license.end_at ? new Date(license.end_at).getTime() : Number.POSITIVE_INFINITY;
     if (!Number.isFinite(start) || start > now || end <= now) continue;
     const code = String(license.entitlement_code || "").toLowerCase();
+    if (code === "global_master_reseller") { globalByUserId.add(license.user_id); continue; }
     const plan = code === "vortex" || code === "vaulttrades_vortex" ? "vortex"
       : code === "nexus_plus" || code === "vaulttrades_nexus_plus" ? "nexus_plus"
       : code === "nexus" || code === "vaulttrades_nexus" ? "nexus" : null;
@@ -57,6 +59,8 @@ export async function GET(request: NextRequest) {
     portal_override: overrideById.get(profile.auth_user_id)?.decision || "automatic",
     portal_override_reason: overrideById.get(profile.auth_user_id)?.reason || "",
     current_plan: planByUserId.get(profile.id) || null,
+    has_global_access: globalByUserId.has(profile.id),
+    language_feature_eligible: globalByUserId.has(profile.id) || planByUserId.get(profile.id) === "vortex",
   })) });
 }
 
@@ -90,6 +94,34 @@ export async function POST(request: NextRequest) {
     .eq("auth_user_id", authUserId).maybeSingle();
   if (targetError || !target) return NextResponse.json({ error: "The selected VaultTrades account could not be found." }, { status: 404 });
   if (target.role === "admin" && action === "register_partner") return NextResponse.json({ error: "An administrator account cannot be changed into a partner account." }, { status: 400 });
+
+  if (action === "assign_global_master_reseller") {
+    const { data: existing, error: existingError } = await context.db.from("product_licenses")
+      .select("id,start_at,end_at").eq("user_id", target.id)
+      .eq("entitlement_code", "global_master_reseller").eq("status", "active");
+    if (existingError) return NextResponse.json({ error: "Existing Global access could not be checked." }, { status: 500 });
+    const current = (existing || []).some(row => {
+      const start = row.start_at ? new Date(row.start_at).getTime() : 0;
+      const end = row.end_at ? new Date(row.end_at).getTime() : Number.POSITIVE_INFINITY;
+      return Number.isFinite(start) && start <= Date.now() && end > Date.now();
+    });
+    if (current) return NextResponse.json({ ok: true, message: `Global Master Reseller access is already active for ${target.email}. No duplicate licence was created.` });
+    const end = new Date(Date.now() + 24 * 30.4375 * 24 * 60 * 60 * 1000).toISOString();
+    const { error: insertError } = await context.db.from("product_licenses").insert({
+      user_id: target.id, email: target.email,
+      purchased_product_code: "global_master_reseller", entitlement_code: "global_master_reseller", status: "active",
+      payment_reference: `admin-global:${context.user.id}:${crypto.randomUUID()}`,
+      approved_at: now, approved_by: context.user.id, start_at: now, end_at: end, platform: "web",
+      source_payment_snapshot: { source: "admin_manual_grant", granted_by: context.user.id, product_code: "global_master_reseller", product_name: "VaultTrades Global Master Reseller Rights", duration_months: 24, entitlements: ["global_master_reseller", "global_digital_product_access"], reason },
+      updated_at: now,
+    });
+    if (insertError) return NextResponse.json({ error: "Global Master Reseller access could not be assigned.", details: insertError.message }, { status: 500 });
+    await context.db.from("admin_access_management_audit").insert({
+      target_auth_user_id: authUserId, action: "assign_global_master_reseller",
+      details: { productCode: "global_master_reseller", durationMonths: 24, reason }, performed_by: context.user.id,
+    });
+    return NextResponse.json({ ok: true, message: `Global Master Reseller access assigned to ${target.email} for 24 months. Existing paid plan and separate tool subscriptions were not changed.` });
+  }
 
   if (action === "assign_membership_plan") {
     const planCode = typeof body.planCode === "string" ? body.planCode : "";
