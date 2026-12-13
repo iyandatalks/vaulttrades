@@ -12,5 +12,5 @@ export default async function GlobalFoundersCheckoutPage({
 }) {
   const params = await searchParams;
   const referralCode = String(params.ref ?? "").trim().toUpperCase();
-  redirect("/order?product=global" + (referralCode ? "&ref=" + encodeURIComponent(referralCode) : ""));
+  redirect("/membership/checkout?plan=global" + (referralCode ? "&ref=" + encodeURIComponent(referralCode) : ""));
 }
