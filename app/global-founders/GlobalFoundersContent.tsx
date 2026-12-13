@@ -5,10 +5,7 @@ import "../plans/plans.css";
 import "../digitalstore24-sales/global-opportunity.css";
 
 const PAYPAL_PAYMENT_URLS = {
-  global: "https://www.paypal.com/ncp/payment/GZ6JRVPCET6KC",
-  vortex: "https://www.paypal.com/ncp/payment/UEF2B7PU3FJRU",
-  nexusPlus: "https://www.paypal.com/ncp/payment/FYDV4X5ELLUCS",
-  nexus: "https://www.paypal.com/ncp/payment/NPHGR52G8QXUS",
+
 };
 
 
@@ -19,6 +16,12 @@ const plans = [
 ];
 
 export default function GlobalOpportunityPage() {
+  function continueToOrder(event: React.MouseEvent<HTMLAnchorElement>, product: string) {
+    event.preventDefault();
+    const params = new URLSearchParams(window.location.search);
+    params.set("product", product);
+    window.location.assign("/order?" + params.toString());
+  }
 
   return (
     <main className="vt-plans vt-global-opportunity">
@@ -44,7 +47,7 @@ export default function GlobalOpportunityPage() {
             <li><span>✓</span> Worldwide founding position; no limits</li>
           </ul>
           <p className="vt-global-note">The Global offer includes 24 months of digital product access. Master Reseller Rights are governed by the applicable reseller agreement. Marketplace listing is not guaranteed and is subject to VaultTrades approval.</p>
-          <a className="vt-plan-select" href={PAYPAL_PAYMENT_URLS.global} target="_blank" rel="noopener noreferrer">Purchase Global Opportunity · US$1,200 <span>→</span></a>
+          <a className="vt-plan-select" href="/order?product=global" onClick={(event) => continueToOrder(event, "global")}>Purchase Global Opportunity · US$1,200 <span>→</span></a>
         </div>
       </section>
 
@@ -64,7 +67,7 @@ export default function GlobalOpportunityPage() {
               <div className="vt-plan-once">DIGITAL PRODUCT · ONCE-OFF</div>
               <p className="vt-plan-intro">{plan.intro}</p>
               <ul>{plan.features.map(feature => <li key={feature}><span>✓</span>{feature}</li>)}</ul>
-              <a className="vt-plan-select" href={PAYPAL_PAYMENT_URLS[plan.name === "Nexus" ? "nexus" : plan.name === "Nexus Plus" ? "nexusPlus" : "vortex"]} target="_blank" rel="noopener noreferrer">Purchase {plan.name} · US${plan.price} <span>→</span></a>
+              <a className="vt-plan-select" href={"/order?product=" + (plan.name === "Nexus" ? "nexus" : plan.name === "Nexus Plus" ? "nexus_plus" : "vortex")} onClick={(event) => continueToOrder(event, plan.name === "Nexus" ? "nexus" : plan.name === "Nexus Plus" ? "nexus_plus" : "vortex")}>Purchase {plan.name} · US${plan.price} <span>→</span></a>
             </article>
           ))}
         </div>
@@ -73,12 +76,12 @@ export default function GlobalOpportunityPage() {
       <section className="vt-global-services">
         <div className="vt-plans-kicker">ADDITIONAL ANNUAL SERVICES</div>
         <h2>Build your branded online presence.</h2>
-        <p>These services are separate from the Global Master Reseller Opportunity and the individual product plan prices.</p>
+        <p>Website and domain services are optional add-ons. They are not included in any Master Reseller purchase and are charged separately, in addition to the price of the Global Opportunity or individual product plan you select.</p>
         <div className="vt-global-service-grid">
           <article><h3>Website service</h3><strong>US$39 <small>/ year</small></strong><p>Website setup and annual service.</p><p className="vt-global-service-footnote">Available separately through the partner portal.</p></article>
           <article><h3>Domain service</h3><strong>US$30 <small>/ year</small></strong><p>Domain setup and annual renewal.</p><p className="vt-global-service-footnote">Available separately through the partner portal.</p></article>
         </div>
-        <p className="vt-global-service-footnote">Website and domain services are optional, separately purchased annual services. They are not included in the US$1,200 opportunity or the individual plan prices.</p>
+        <p className="vt-global-service-footnote">These are additional annual service costs on top of your chosen Master Reseller purchase. You do not need to buy them to purchase Nexus, Nexus Plus, Vortex or the Global Opportunity. If you choose to use them, they are purchased and renewed separately.</p>
       </section>
 
 
@@ -109,7 +112,7 @@ export default function GlobalOpportunityPage() {
       <section className="vt-global-registration" id="global-product-information">
         <div className="vt-plans-kicker">PRODUCT INFORMATION</div>
         <h2>Choose the digital product that fits your needs.</h2>
-        <p>Select the relevant PayPal payment link above to purchase the Global Founders opportunity or an individual digital product. Each offer has its own payment destination.</p>
+        <p>Select a product and complete the order form first. After submitting your details, you will be taken to the secure PayPal payment page for your selected offer.</p>
       </section>
       <footer className="vt-global-footer"><strong>VAULTTRADES VE</strong><span>Discover · Trade · Grow</span></footer>
     </main>
