@@ -7,6 +7,7 @@ type Member = {
   role: string | null; display_name: string; community_approved: boolean;
   portal_override: "grant" | "revoke" | "automatic"; portal_override_reason: string;
   current_plan: "nexus" | "nexus_plus" | "vortex" | null;
+  has_global_access: boolean; language_feature_eligible: boolean;
 };
 
 export default function AdminAccessManagement() {
@@ -98,13 +99,13 @@ export default function AdminAccessManagement() {
         <span className="status">Role: {member.role || "member"}</span>
         <span className="status">Community: {member.community_approved ? "Approved" : "Not approved"}</span>
         <span className="status">Portal: {member.portal_override === "automatic" ? "Automatic" : `Manual ${member.portal_override}`}</span>
-        <span className="status">Plan: {member.current_plan ? ({ nexus: "Nexus", nexus_plus: "Nexus Plus", vortex: "Vortex" } as const)[member.current_plan] : "Not assigned"}</span>
+        <span className="status">Plan: {member.current_plan ? ({ nexus: "Nexus", nexus_plus: "Nexus Plus", vortex: "Vortex" } as const)[member.current_plan] : "Not assigned"}</span>\n        <span className="status">Global: {member.has_global_access ? "Active" : "Not active"}</span>\n        <span className="status">VaultTrades language feature: {member.language_feature_eligible ? "Eligible" : "Not eligible"}</span>
         <div className="muted">Account ID: {member.auth_user_id}</div>
         <h4>Membership plan (after payment verification)</h4>
         <p className="muted">Assign the verified one-time membership plan. This controls Knowledge Base and EA tier eligibility. Monthly Analyzer and Journal + Core Tools subscriptions remain separate.</p>
         <button disabled={!!busy} onClick={() => void act(member, "assign_membership_plan", { planCode: "nexus" })}>Assign Plan 1 · Nexus</button>
         <button disabled={!!busy} onClick={() => void act(member, "assign_membership_plan", { planCode: "nexus_plus" })}>Assign Plan 2 · Nexus Plus</button>
-        <button disabled={!!busy} onClick={() => void act(member, "assign_membership_plan", { planCode: "vortex" })}>Assign Plan 3 · Vortex</button>
+        <button disabled={!!busy} onClick={() => void act(member, "assign_membership_plan", { planCode: "vortex" })}>Assign Plan 3 · Vortex</button>\n        <button disabled={!!busy || member.has_global_access} onClick={() => void act(member, "assign_global_master_reseller")}>Assign Global · $1,200 · 24 months</button>
         <h4>Community access</h4>
         <button disabled={!!busy} onClick={() => void act(member, "community_access", { approved: true, displayName: member.display_name })}>Grant Community</button>
         <button className="danger" disabled={!!busy} onClick={() => void act(member, "community_access", { approved: false, displayName: member.display_name })}>Revoke Community</button>
