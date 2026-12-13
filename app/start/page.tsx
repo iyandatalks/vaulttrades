@@ -4,7 +4,6 @@ import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import "./start.css";
-import VaultTradesFaq from "../VaultTradesFaq";
 
 export default function StartPage() {
   const router = useRouter();
