@@ -142,13 +142,12 @@ export default function StartPage() {
               <div><span>02 / BUSINESS</span><strong>A business<br />you can build.</strong></div>
             </div>
             <div className="vts-promise">FOCUS. DISCIPLINE. CONSISTENCY.</div>
-            <a href="/opportunity" style={{display:"inline-flex",marginTop:22,padding:"13px 18px",border:"1px solid rgba(212,166,55,.65)",borderRadius:5,color:"#f4e8c9",fontSize:11,fontWeight:900,letterSpacing:".08em",textDecoration:"none"}}>READ THE PARTNER STORY & OPPORTUNITY ↓</a>
           </div>
 
           <div className="vts-form-wrap" id="get-access">
             <div className="vts-form-kicker">YOUR NEXT STEP STARTS HERE</div>
             <h2>Get the opportunity overview.</h2>
-            <p className="vts-form-intro">You can review the plans, inclusions and costs on this page before deciding. Leave your details only if you would like a partner to follow up and answer questions.</p>
+            <p className="vts-form-intro">Submit your details to receive the opportunity overview. You can review the plans, inclusions and costs on the next page, and a partner can follow up to answer your questions.</p>
             <form onSubmit={submitLead} className="vts-form">
               <label>First name<input value={firstName} onChange={(e) => setFirstName(e.target.value)} autoComplete="given-name" maxLength={100} placeholder="Your first name" required /></label>
               <label>Email address<input type="email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" maxLength={254} placeholder="you@example.com" required /></label>
@@ -185,64 +184,7 @@ export default function StartPage() {
         <style jsx>{`@media(max-width:700px){section[aria-label="Global Business Opportunity"] > div{grid-template-columns:100px 1fr!important;gap:12px!important}section[aria-label="Global Business Opportunity"] > div > a{grid-column:1/-1;text-align:center}}`}</style>
       </section>
 
-      <section className="vts-memberships" aria-labelledby="vts-memberships-title">
-        <div className="vts-memberships-inner">
-          <div className="vts-memberships-heading">
-            <div className="vts-kicker">CHOOSE YOUR MASTER RESELLER PLAN</div>
-            <h2 id="vts-memberships-title">Three plans. <em>One business opportunity.</em></h2>
-            <p>Every plan includes lifetime Master Reseller Rights, access to the core digital product with plan-based eligibility, onboarding, learning resources and business-building support.</p>
-          </div>
-          <div className="vts-membership-grid">
-            <article className="vts-membership-card">
-              <span>PLAN 1 · ENTRY LEVEL</span><h3>Nexus</h3><strong>$120 <small>USD · once-off</small></strong>
-              <p className="vts-plan-summary">Start your branded digital-products business with the core product and entry-level feature access.</p>
-              <ul>
-                <li>Lifetime Master Reseller Rights</li>
-                <li>Core digital-product access with Nexus-level eligibility</li>
-                <li>Partner onboarding and the Five Steps business guide</li>
-                <li>Learning, marketing and support resources</li>
-                <li>Master Reseller commission eligibility up to $120 per qualifying sale</li>
-              </ul>
-              <a href={"/membership/checkout?plan=nexus" + (resolvedPartnerCode ? "&ref=" + encodeURIComponent(resolvedPartnerCode) : "")}>Choose Nexus <b>→</b></a>
-            </article>
-            <article className="vts-membership-card featured">
-              <span>PLAN 2 · EXPANDED ACCESS</span><h3>Nexus Plus</h3><strong>$220 <small>USD · once-off</small></strong>
-              <p className="vts-plan-summary">Everything in Nexus, with expanded core product eligibility and the Trading Journal.</p>
-              <ul>
-                <li>Everything included in Nexus</li>
-                <li>Expanded core digital-product access</li>
-                <li>Trading Journal</li>
-                <li>Partner onboarding, marketing and learning resources</li>
-                <li>Master Reseller commission eligibility up to $220 per qualifying sale</li>
-              </ul>
-              <a href={"/membership/checkout?plan=nexus_plus" + (resolvedPartnerCode ? "&ref=" + encodeURIComponent(resolvedPartnerCode) : "")}>Choose Nexus Plus <b>→</b></a>
-            </article>
-            <article className="vts-membership-card">
-              <span>PLAN 3 · FULL AVAILABLE ACCESS</span><h3>Vortex</h3><strong>$520 <small>USD · once-off</small></strong>
-              <p className="vts-plan-summary">The highest membership level, with full available core product access and additional tools.</p>
-              <ul>
-                <li>Everything included in Nexus Plus</li>
-                <li>Full access to all currently available core product features</li>
-                <li>Trading Journal</li>
-                <li>Additional risk-management and position-sizing tools</li>
-                <li>Master Reseller commission eligibility up to $520 per qualifying sale</li>
-              </ul>
-              <a href={"/membership/checkout?plan=vortex" + (resolvedPartnerCode ? "&ref=" + encodeURIComponent(resolvedPartnerCode) : "")}>Choose Vortex <b>→</b></a>
-            </article>
-          </div>
-          <div className="vts-price-clarity">
-            <div className="vts-price-parts">
-              <div><span>MEMBERSHIP · ONCE-OFF · LIFETIME RIGHTS</span><strong>Nexus $120 · Nexus Plus $220 · Vortex $520</strong></div>
-              <div><span>DOMAIN SETUP · ANNUAL SERVICE</span><strong>$30 USD per year</strong></div>
-              <div><span>WEBSITE SETUP · ANNUAL SERVICE</span><strong>$39 USD per year</strong></div>
-            </div>
-            <div className="vts-separate-tools"><strong>First-year total:</strong> Nexus $189 · Nexus Plus $289 · Vortex $589. The membership is a once-off purchase; the domain and website services renew annually. Any optional additional service or subscription, if selected, is separate and should be reviewed before purchase.</div>
-          </div>
-          <p className="vts-memberships-note">You may promote all three membership plans. Your own active plan sets the maximum Master Reseller commission you can earn on a qualifying sale. Commission is paid only after a completed qualifying sale and referral attribution have been verified. Income is not guaranteed.</p>
-        </div>
-      </section>
-      <VaultTradesFaq />
-      <section className="vts-disclaimer"><strong>Important:</strong> Trading involves risk and losses are possible. No trading profits, business income or reseller commissions are guaranteed. Take time to understand the opportunity and its terms before making a decision.</section>
+
     </main>
   );
 }
