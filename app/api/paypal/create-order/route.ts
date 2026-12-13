@@ -19,7 +19,8 @@ export async function POST(request: Request) {
       const plans: Record<string, { name: string; amount: number }> = {
         nexus: { name: "VaultTrades Nexus", amount: 120 },
         nexus_plus: { name: "VaultTrades Nexus Plus", amount: 220 },
-        vortex: { name: "VaultTrades Vortex", amount: 520 },\n        global: { name: "VaultTrades Global Master Reseller Opportunity", amount: 1200 },
+        vortex: { name: "VaultTrades Vortex", amount: 520 },
+        global: { name: "VaultTrades Global Master Reseller Opportunity", amount: 1200 },
       };
       const plan = plans[planCode];
       if (!plan) return NextResponse.json({ error: "Choose a valid VaultTrades digital-product offer." }, { status: 400 });
