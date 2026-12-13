@@ -4,11 +4,6 @@ import VaultTradesFaq from "../VaultTradesFaq";
 import "../plans/plans.css";
 import "../digitalstore24-sales/global-opportunity.css";
 
-const PAYPAL_PAYMENT_URLS = {
-
-};
-
-
 const plans = [
   { number: "INDIVIDUAL DIGITAL PRODUCT · 01", name: "Nexus", price: 120, intro: "The entry-level VaultTrades digital product, available as a separate once-off purchase.", features: ["Digital product access as described in the offer", "Master Reseller Rights, subject to the product terms", "Partner onboarding and product guidance", "Master Reseller commission eligibility up to $120 per qualifying sale"] },
   { number: "INDIVIDUAL DIGITAL PRODUCT · 02", name: "Nexus Plus", price: 220, intro: "A separately priced digital product with expanded features and the Trading Journal.", features: ["Expanded digital product access as described in the offer", "Trading Journal", "Master Reseller Rights, subject to the product terms", "Master Reseller commission eligibility up to $220 per qualifying sale"], featured: true },
