@@ -41,7 +41,9 @@ export async function POST(request: Request) {
   const whatsapp = value("generalWhatsApp").replace(/[^+0-9]/g, "");
   const storyTitle = value("storyTitle").slice(0, 100);
   const storyBody = value("storyBody").trim();
-  const photo = form.get("photo");
+  const media = form.get("media") ?? form.get("photo");
+  const mediaType = media instanceof File && media.type.startsWith("video/") ? "video" : "image";
+  const clipDuration = Number(form.get("clipDurationSeconds") || 0);
   const validName = (input: string) => /^[a-z0-9][a-z0-9-]{1,28}[a-z0-9]$/.test(input);
 
   if (domainPreference === "vaulttrades_subdomain" && (!names.every(validName) || new Set(names).size !== 3)) {
@@ -57,8 +59,14 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Enter a valid WhatsApp business number including country code." }, { status: 400 });
   }
   if (storyBody.length < 40 || storyBody.length > 500) return NextResponse.json({ error: "Your partner story must contain between 1 and 500 characters." }, { status: 400 });
-  if (!(photo instanceof File) || !["image/jpeg", "image/png", "image/webp"].includes(photo.type) || photo.size > 5 * 1024 * 1024) {
-    return NextResponse.json({ error: "Upload a JPG, PNG or WebP profile photograph up to 5 MB." }, { status: 400 });
+  const allowedImage = media instanceof File && ["image/jpeg", "image/png", "image/webp"].includes(media.type);
+  const allowedVideo = media instanceof File && ["video/mp4", "video/webm", "video/quicktime"].includes(media.type);
+  if (!(media instanceof File) || (!allowedImage && !allowedVideo) ||
+      (allowedImage && media.size > 5 * 1024 * 1024) || (allowedVideo && media.size > 50 * 1024 * 1024)) {
+    return NextResponse.json({ error: "Upload a JPG, PNG or WebP image up to 5 MB, or an MP4, WebM or MOV video up to 50 MB." }, { status: 400 });
+  }
+  if (allowedVideo && (!(clipDuration > 0) || clipDuration > 30)) {
+    return NextResponse.json({ error: "The partner introduction video must be 30 seconds or shorter." }, { status: 400 });
   }
 
   const db = createAdminClient();
@@ -73,16 +81,16 @@ export async function POST(request: Request) {
   const bucket = "partner-website-media";
   const { data: existingBucket } = await db.storage.getBucket(bucket);
   if (!existingBucket) return NextResponse.json({ error: "Partner photo storage is not configured. Please contact VaultTrades support." }, { status: 503 });
-  const extension = photo.type === "image/png" ? "png" : photo.type === "image/webp" ? "webp" : "jpg";
+  const extension = media.type === "image/png" ? "png" : media.type === "image/webp" ? "webp" : media.type === "video/mp4" ? "mp4" : media.type === "video/webm" ? "webm" : media.type === "video/quicktime" ? "mov" : "jpg";
   const storagePath = profile.id + "/" + crypto.randomUUID() + "." + extension;
-  const { error: uploadError } = await db.storage.from(bucket).upload(storagePath, await photo.arrayBuffer(), {
-    contentType: photo.type, upsert: false, cacheControl: "31536000",
+  const { error: uploadError } = await db.storage.from(bucket).upload(storagePath, await media.arrayBuffer(), {
+    contentType: media.type, upsert: false, cacheControl: "31536000",
   });
   if (uploadError) {
-    console.error("Partner website photo upload failed:", uploadError.message);
-    return NextResponse.json({ error: "The profile photograph could not be uploaded. Please try again." }, { status: 500 });
+    console.error("Partner website media upload failed:", uploadError.message);
+    return NextResponse.json({ error: "The partner media could not be uploaded. Please try again." }, { status: 500 });
   }
-  const { data: photoUrl } = db.storage.from(bucket).getPublicUrl(storagePath);
+  const { data: mediaUrl } = db.storage.from(bucket).getPublicUrl(storagePath);
 
   const verificationToken = domainPreference === "custom_domain" ? "vaulttrades-verification=" + crypto.randomUUID() : null;
   const payload = {
@@ -100,11 +108,13 @@ export async function POST(request: Request) {
     general_contact_whatsapp: whatsapp,
     story_title: storyTitle || "My VaultTrades journey",
     story_body: storyBody,
-    story_image_url: photoUrl.publicUrl,
+    story_image_url: mediaType === "image" ? mediaUrl.publicUrl : null,
+    story_video_url: mediaType === "video" ? mediaUrl.publicUrl : null,
+    story_media_type: mediaType,
     story_updated_at: new Date().toISOString(),
   };
 
-  const selectedFields = "id,domain_preference,preferred_name_1,preferred_name_2,preferred_name_3,custom_domain,custom_domain_verification_token,custom_domain_verification_status,custom_domain_verified_at,general_contact_whatsapp,story_title,story_body,story_image_url,status,assigned_domain,submitted_at";
+  const selectedFields = "id,domain_preference,preferred_name_1,preferred_name_2,preferred_name_3,custom_domain,custom_domain_verification_token,custom_domain_verification_status,custom_domain_verified_at,general_contact_whatsapp,story_title,story_body,story_image_url,story_video_url,story_media_type,status,assigned_domain,submitted_at";
   const { data: existingRequest } = await db.from("member_website_requests")
     .select("id,status,assigned_domain").eq("user_id", profile.id)
     .in("status", ["submitted", "in_progress", "ready"])
@@ -132,7 +142,7 @@ export async function POST(request: Request) {
   await db.from("admin_inbox_notifications").insert({
     event_type: "member_website_request_submitted",
     title: "New partner website setup request",
-    body: `${profile.email ?? user.email ?? "A partner"} submitted website preferences, WhatsApp details, a partner story and profile photograph.`,
+    body: `${profile.email ?? user.email ?? "A partner"} submitted website preferences, WhatsApp details, a partner story and profile media (photograph or short video).`,
     severity: "normal",
     auth_user_id: user.id,
     customer_email: profile.email ?? user.email ?? null,
