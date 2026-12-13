@@ -373,3 +373,34 @@
 /* Four-stream public income presentation */
 .vto-income-grid-four{grid-template-columns:repeat(2,minmax(0,1fr))}
 @media(max-width:700px){.vto-income-grid-four{grid-template-columns:1fr}}
+
+/* Master Reseller plan comparison moved from lead-capture page to the full opportunity page. */
+.vto-plans-section{padding:78px 24px;background:#f5f3ed;color:#171b24;border-top:1px solid #e7dfca;border-bottom:1px solid #e7dfca}
+.vto-plans-inner{max-width:1160px;margin:0 auto}
+.vto-plans-heading{max-width:760px;margin:0 auto 30px;text-align:center}
+.vto-plans-heading .vto-kicker{color:#946b16}
+.vto-plans-heading h2{margin:13px 0;font-size:clamp(30px,4vw,46px);line-height:1.08;letter-spacing:-.045em;color:#171b24}
+.vto-plans-heading h2 em{font-style:normal;color:#946b16}
+.vto-plans-heading p{color:#586170;font-size:13px;line-height:1.8}
+.vto-plans-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.vto-plan-card{display:flex;flex-direction:column;padding:25px;border:1px solid #ded8ca;border-radius:13px;background:#fff;color:#171b24;box-shadow:0 12px 34px rgba(27,31,39,.07)}
+.vto-plan-card.featured{border:1.5px solid #b78a2c;box-shadow:0 15px 38px rgba(99,75,27,.12)}
+.vto-plan-card>span{color:#946b16;font-size:9px;font-weight:950;letter-spacing:.15em}
+.vto-plan-card h3{margin:15px 0 8px;color:#171b24;font-size:22px}
+.vto-plan-card>strong{color:#171b24;font-size:34px;letter-spacing:-.04em}
+.vto-plan-card>strong small{color:#92701f;font-size:10px;letter-spacing:.06em}
+.vto-plan-card>p{min-height:58px;color:#586170;font-size:12px;line-height:1.7}
+.vto-plan-card ul{list-style:none;margin:0 0 22px;padding:0;border-top:1px solid #e9e5dc}
+.vto-plan-card li{position:relative;padding:9px 0 9px 19px;border-bottom:1px solid #efede7;color:#46505d;font-size:11px;line-height:1.55}
+.vto-plan-card li:before{content:"✓";position:absolute;left:0;color:#a77b1e;font-weight:900}
+.vto-plan-card>a{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:auto;padding:13px 14px;border-radius:8px;background:#d4a637;color:#11151c;font-size:10px;font-weight:950}
+.vto-plan-card>a b{font-size:18px}
+.vto-plan-costs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:28px auto 0;padding:23px;border:1px solid #ded8ca;border-radius:13px;background:#fff}
+.vto-plan-costs>div{display:flex;flex-direction:column;gap:8px;padding:15px;border:1px solid #e6dfd0;border-radius:9px;background:#faf9f6}
+.vto-plan-costs span{color:#8d6a1d;font-size:9px;font-weight:950;letter-spacing:.1em}
+.vto-plan-costs strong{color:#171b24;font-size:14px;line-height:1.6}
+.vto-plan-costs>p{grid-column:1/-1;margin:0;padding:13px 15px;border-radius:9px;background:#f5f3ed;color:#4f5966;font-size:11px;line-height:1.7}
+.vto-plan-costs>p strong{color:#171b24}
+.vto-plan-note{max-width:900px;margin:20px auto 0;text-align:center;color:#586170;font-size:11px;line-height:1.8}
+@media(max-width:850px){.vto-plans-grid{grid-template-columns:1fr}.vto-plan-card>p{min-height:0}.vto-plan-costs{grid-template-columns:1fr}}
+@media(max-width:600px){.vto-plans-section{padding:56px 20px}.vto-plan-card{padding:21px}.vto-plan-costs{padding:16px}}
