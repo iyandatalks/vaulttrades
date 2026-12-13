@@ -19,7 +19,6 @@ export default function StartPage() {
   const [resolvedPartnerCode, setResolvedPartnerCode] = useState("");
   const [partnerAttributionReady, setPartnerAttributionReady] = useState(false);
   const [generalContactWhatsApp, setGeneralContactWhatsApp] = useState("");
-  const [publishedStory, setPublishedStory] = useState<{title:string;body:string;imageUrl:string;videoUrl:string;mediaType:"image"|"video"} | null>(null);
   useEffect(() => {
     const host = window.location.hostname.toLowerCase();
     const queryCode = new URLSearchParams(window.location.search).get("ref") || "";
@@ -50,21 +49,8 @@ export default function StartPage() {
         if (data.assigned && data.partnerCode) {
           setResolvedPartnerCode(String(data.partnerCode).toUpperCase());
           setGeneralContactWhatsApp(String(data.generalContactWhatsApp || ""));
-          const story = data.story;
-          if (story && (story.title || story.body || story.imageUrl || story.videoUrl)) {
-            setPublishedStory({
-              title: String(story.title || ""),
-              body: String(story.body || ""),
-              imageUrl: String(story.imageUrl || ""),
-              videoUrl: String(story.videoUrl || ""),
-              mediaType: story.mediaType === "video" ? "video" : "image",
-            });
-          } else {
-            setPublishedStory(null);
-          }
           setError("");
         } else {
-          setPublishedStory(null);
           setGeneralContactWhatsApp("");
           setError("This partner website has not yet been assigned to an active VaultTrades partner account. Please contact VaultTrades before accepting enquiries.");
         }
@@ -156,7 +142,7 @@ export default function StartPage() {
               <div><span>02 / BUSINESS</span><strong>A business<br />you can build.</strong></div>
             </div>
             <div className="vts-promise">FOCUS. DISCIPLINE. CONSISTENCY.</div>
-            <a href="/plans" style={{display:"inline-flex",marginTop:22,padding:"13px 18px",border:"1px solid rgba(212,166,55,.65)",borderRadius:5,color:"#f4e8c9",fontSize:11,fontWeight:900,letterSpacing:".08em",textDecoration:"none"}}>COMPARE PLANS & PRICING ↓</a>
+            <a href="/opportunity" style={{display:"inline-flex",marginTop:22,padding:"13px 18px",border:"1px solid rgba(212,166,55,.65)",borderRadius:5,color:"#f4e8c9",fontSize:11,fontWeight:900,letterSpacing:".08em",textDecoration:"none"}}>READ THE PARTNER STORY & OPPORTUNITY ↓</a>
           </div>
 
           <div className="vts-form-wrap" id="get-access">
@@ -186,36 +172,17 @@ export default function StartPage() {
         <div className="vts-bottom-note">A clearer process. A chance to learn. Your decision.</div>
       </section>
 
-      {publishedStory && (
-        <section aria-label="Partner story" style={{ background: "#0b111c", color: "#f5f1e8", padding: "clamp(34px,6vw,72px) 20px", borderBottom: "1px solid rgba(215,180,90,.28)" }}>
-          <div style={{ width: "min(1120px,100%)", margin: "0 auto", display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(min(100%,360px),1fr))", gap: 34, alignItems: "center" }}>
-            <div style={{ minWidth: 0 }}>
-              <div style={{ color: "#d7b45a", fontSize: 11, fontWeight: 900, letterSpacing: ".16em", marginBottom: 12 }}>A VAULTTRADES PARTNER STORY</div>
-              <h2 style={{ color: "#f5f1e8", fontSize: "clamp(26px,4vw,42px)", lineHeight: 1.12, margin: "0 0 20px" }}>{publishedStory.title}</h2>
-              <p style={{ color: "#c2cad5", fontSize: 15, lineHeight: 1.9, whiteSpace: "pre-wrap", margin: 0 }}>{publishedStory.body}</p>
-            </div>
-            <div style={{ minWidth: 0 }}>
-              {publishedStory.mediaType === "video" && publishedStory.videoUrl ? (
-                <video key={publishedStory.videoUrl} src={publishedStory.videoUrl} controls playsInline preload="metadata" style={{ display: "block", width: "100%", maxHeight: 620, objectFit: "contain", background: "#05080d", borderRadius: 10 }} />
-              ) : publishedStory.imageUrl ? (
-                <img src={publishedStory.imageUrl} alt="VaultTrades partner story" style={{ display: "block", width: "100%", maxHeight: 620, objectFit: "contain", background: "#05080d", borderRadius: 10 }} />
-              ) : null}
-            </div>
-          </div>
-        </section>
-      )}
 
-      <section aria-label="Women’s Provincial Founding Partners" style={{ background: "#0a0e17", borderTop: "1px solid #3a3020", borderBottom: "1px solid #3a3020", padding: "26px 20px" }}>
+      <section aria-label="Global Business Opportunity" style={{ background: "#0a0e17", borderTop: "1px solid #3a3020", borderBottom: "1px solid #3a3020", padding: "30px 20px" }}>
         <div style={{ width: "min(1120px, 100%)", margin: "0 auto", display: "grid", gridTemplateColumns: "minmax(120px, 190px) 1fr auto", gap: 20, alignItems: "center" }}>
-          <img src="/images/womens-founders.jpg" alt="Women building a shared provincial business" style={{ display: "block", width: "100%", aspectRatio: "3 / 2", objectFit: "contain", borderRadius: 6, border: "1px solid rgba(215,180,90,.4)" }} />
+          <img src="/images/global-opportunity.jpg" alt="VaultTrades global business opportunity" style={{ display: "block", width: "100%", aspectRatio: "3 / 2", objectFit: "contain", borderRadius: 6, border: "1px solid rgba(215,180,90,.4)" }} />
           <div>
-            <div style={{ color: "#d7b45a", fontSize: 10, fontWeight: 900, letterSpacing: ".16em" }}>81 WOMEN · 9 PROVINCES</div>
-            <h2 style={{ color: "#f5f1e8", fontSize: "clamp(20px, 3vw, 30px)", margin: "7px 0" }}>Explore the Women’s Provincial Founding Partners opportunity.</h2>
-            <p style={{ color: "#b8c0cc", fontSize: 13, lineHeight: 1.7, margin: 0 }}>A collective business opportunity for women to build together through one shared provincial arrangement.</p>
+            <div style={{ color: "#d7b45a", fontSize: 10, fontWeight: 900, letterSpacing: ".16em" }}>VAULTTRADES VE · GLOBAL BUSINESS OPPORTUNITY</div>
+            <h2 style={{ color: "#f5f1e8", fontSize: "clamp(20px, 3vw, 30px)", margin: "7px 0" }}>One global opportunity. One worldwide business.</h2>
           </div>
-          <a href={womensFoundersUrl} aria-disabled={!partnerAttributionReady || (paramsHasPartner && !resolvedPartnerCode)} style={{ display: "inline-block", background: "#d7b45a", color: "#090b10", padding: "14px 17px", borderRadius: 4, fontWeight: 900, fontSize: 11, letterSpacing: ".06em", textDecoration: "none", whiteSpace: "nowrap", opacity: !partnerAttributionReady || (paramsHasPartner && !resolvedPartnerCode) ? .5 : 1, pointerEvents: !partnerAttributionReady || (paramsHasPartner && !resolvedPartnerCode) ? "none" : "auto" }}>EXPLORE THIS OPPORTUNITY →</a>
+          <a href={"https://makemoneyonline.vaulttradesve.com/global-founders" + (resolvedPartnerCode ? "?ref=" + encodeURIComponent(resolvedPartnerCode) : "") + "#global-registration"} aria-disabled={!partnerAttributionReady || (paramsHasPartner && !resolvedPartnerCode)} style={{ display: "inline-block", background: "#d7b45a", color: "#090b10", padding: "14px 17px", borderRadius: 4, fontWeight: 900, fontSize: 11, letterSpacing: ".06em", textDecoration: "none", whiteSpace: "nowrap", opacity: !partnerAttributionReady || (paramsHasPartner && !resolvedPartnerCode) ? .5 : 1, pointerEvents: !partnerAttributionReady || (paramsHasPartner && !resolvedPartnerCode) ? "none" : "auto" }}>EXPLORE GLOBAL OPPORTUNITY →</a>
         </div>
-        <style jsx>{`@media(max-width:700px){section[aria-label="Women’s Provincial Founding Partners"] > div{grid-template-columns:100px 1fr!important;gap:12px!important}section[aria-label="Women’s Provincial Founding Partners"] > div > a{grid-column:1/-1;text-align:center}}`}</style>
+        <style jsx>{`@media(max-width:700px){section[aria-label="Global Business Opportunity"] > div{grid-template-columns:100px 1fr!important;gap:12px!important}section[aria-label="Global Business Opportunity"] > div > a{grid-column:1/-1;text-align:center}}`}</style>
       </section>
 
       <section className="vts-memberships" aria-labelledby="vts-memberships-title">
