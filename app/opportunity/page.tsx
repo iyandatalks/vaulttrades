@@ -212,6 +212,44 @@ export default async function OpportunityPage() {
 
       <OpportunityIncomeSection />
 
+      <section className="vto-plans-section" id="master-reseller-plans">
+        <div className="vto-plans-inner">
+          <div className="vto-plans-heading">
+            <div className="vto-kicker">CHOOSE YOUR MASTER RESELLER PLAN</div>
+            <h2>Three plans. <em>One business opportunity.</em></h2>
+            <p>Each digital-product purchase includes Master Reseller Rights under the applicable terms, 24 months of digital-product access, onboarding, learning resources and business-building support.</p>
+          </div>
+          <div className="vto-plans-grid">
+            <article className="vto-plan-card">
+              <span>PLAN 1 · ENTRY LEVEL</span><h3>Nexus</h3><strong>$120 <small>USD · once-off</small></strong>
+              <p>Start your branded digital-products business with the core product and Nexus-level feature access.</p>
+              <ul><li>Master Reseller Rights</li><li>24 months of core digital-product access with Nexus-level eligibility</li><li>Partner onboarding and the Five Steps business guide</li><li>Learning, marketing and support resources</li><li>Master Reseller commission eligibility up to $120 per qualifying sale</li></ul>
+              <a href="/membership/checkout?plan=nexus">Choose Nexus <b>→</b></a>
+            </article>
+            <article className="vto-plan-card featured">
+              <span>PLAN 2 · EXPANDED ACCESS</span><h3>Nexus Plus</h3><strong>$220 <small>USD · once-off</small></strong>
+              <p>Everything in Nexus, with expanded core product eligibility and the Trading Journal.</p>
+              <ul><li>Everything included in Nexus</li><li>Expanded core digital-product access for 24 months</li><li>Trading Journal</li><li>Partner onboarding, marketing and learning resources</li><li>Master Reseller commission eligibility up to $220 per qualifying sale</li></ul>
+              <a href="/membership/checkout?plan=nexus_plus">Choose Nexus Plus <b>→</b></a>
+            </article>
+            <article className="vto-plan-card">
+              <span>PLAN 3 · FULL AVAILABLE ACCESS</span><h3>Vortex</h3><strong>$520 <small>USD · once-off</small></strong>
+              <p>The highest plan, with full available core product access and additional tools.</p>
+              <ul><li>Everything included in Nexus Plus</li><li>24 months of access to all currently available core product features</li><li>Trading Journal</li><li>Additional risk-management and position-sizing tools</li><li>Master Reseller commission eligibility up to $520 per qualifying sale</li></ul>
+              <a href="/membership/checkout?plan=vortex">Choose Vortex <b>→</b></a>
+            </article>
+          </div>
+          <div className="vto-plan-costs">
+            <div><span>DIGITAL PRODUCT · ONCE-OFF</span><strong>Nexus $120 · Nexus Plus $220 · Vortex $520</strong></div>
+            <div><span>DOMAIN SETUP</span><strong>$30 USD</strong></div>
+            <div><span>WEBSITE SETUP</span><strong>$39 USD</strong></div>
+            <p><strong>First-year total:</strong> Nexus $189 · Nexus Plus $289 · Vortex $589. Domain and website setup are separate services. Any optional additional service or subscription, if selected, is separate and should be reviewed before purchase.</p>
+          </div>
+          <p className="vto-plan-note">You may promote all three digital-product plans. Your own active plan sets the maximum Master Reseller commission you can earn on a qualifying sale. Commission is paid only after a completed qualifying sale and referral attribution have been verified. Income is not guaranteed.</p>
+        </div>
+      </section>
+
+
       <section className="vto-mid-cta">
         <div className="vto-container vto-mid-cta-inner">
           <div><div className="vto-kicker">TAKE THE NEXT STEP</div><h2>Explore the structure.<br /><span>Decide if it fits you.</span></h2></div>
