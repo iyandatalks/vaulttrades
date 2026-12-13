@@ -49,7 +49,7 @@ const resultStages = [
   },
 ];
 
-type PartnerStory = { title: string; body: string; imageUrl: string };
+type PartnerStory = { title: string; body: string; imageUrl: string | null; videoUrl: string | null; mediaType: "image" | "video" };
 async function resolvePartnerStory(): Promise<{ isPartnerHost: boolean; story: PartnerStory | null }> {
   const requestHeaders = await headers();
   const forwarded = requestHeaders.get("x-forwarded-host")?.split(",")[0]?.trim();
@@ -57,9 +57,9 @@ async function resolvePartnerStory(): Promise<{ isPartnerHost: boolean; story: P
   const isPartnerHost = host.endsWith(".vaulttradesve.com") && host !== "www.vaulttradesve.com";
   if (!isPartnerHost) return { isPartnerHost: false, story: null };
   const db = createAdminClient();
-  const { data } = await db.from("member_website_requests").select("story_title,story_body,story_image_url").ilike("assigned_domain", host).eq("status", "ready").maybeSingle();
-  if (!data?.story_title || !data.story_body || !data.story_image_url) return { isPartnerHost: true, story: null };
-  return { isPartnerHost: true, story: { title: data.story_title, body: data.story_body, imageUrl: data.story_image_url } };
+  const { data } = await db.from("member_website_requests").select("story_title,story_body,story_image_url,story_video_url,story_media_type").ilike("assigned_domain", host).eq("status", "ready").maybeSingle();
+  if (!data?.story_title || !data.story_body || (!data.story_image_url && !data.story_video_url)) return { isPartnerHost: true, story: null };
+  return { isPartnerHost: true, story: { title: data.story_title, body: data.story_body, imageUrl: data.story_image_url, videoUrl: data.story_video_url, mediaType: data.story_media_type === "video" ? "video" : "image" } };
 }
 
 export default async function OpportunityPage() {
@@ -87,7 +87,7 @@ export default async function OpportunityPage() {
       </section>
 
       {isPartnerHost ? (partnerStory ? <section className="vto-story vto-container" id="my-story">
-        <div className="vto-story-photo-column"><div className="vto-story-photo-frame"><div className="vto-story-sun" aria-hidden="true" /><img className="vto-story-photo" src={partnerStory.imageUrl} alt="Partner portrait" loading="eager" fetchPriority="high"/><div className="vto-story-photo-caption">THE PERSON BEHIND THIS PARTNER WEBSITE</div></div></div>
+        <div className="vto-story-photo-column"><div className="vto-story-photo-frame"><div className="vto-story-sun" aria-hidden="true" />{partnerStory.mediaType === "video" && partnerStory.videoUrl ? <video className="vto-story-photo" src={partnerStory.videoUrl} controls playsInline preload="metadata" aria-label="Partner welcome video" /> : partnerStory.imageUrl ? <img className="vto-story-photo" src={partnerStory.imageUrl} alt="Partner portrait" loading="eager" fetchPriority="high"/> : null}<div className="vto-story-photo-caption">THE PERSON BEHIND THIS PARTNER WEBSITE</div></div></div>
         <div className="vto-story-copy"><div className="vto-kicker">THE PERSON BEHIND THE OPPORTUNITY</div><h2>{partnerStory.title}</h2>{partnerStory.body.split(/\n{2,}/).map((paragraph,index)=><p key={index}>{paragraph}</p>)}<div className="vto-story-signoff">FOCUS. DISCIPLINE. CONSISTENCY.</div><Link className="vto-button vto-button-gold vto-story-cta" href="/start">EXPLORE THE OPPORTUNITY <span aria-hidden="true">→</span></Link></div>
       </section> : <section className="vto-story vto-container" id="my-story"><div className="vto-story-copy"><div className="vto-kicker">PARTNER STORY</div><h2>This partner story is being prepared.</h2><p>Please contact the partner for more information about this website.</p></div></section>) : (
 <section className="vto-story vto-container" id="my-story">
