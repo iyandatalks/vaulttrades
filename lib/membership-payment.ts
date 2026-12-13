@@ -11,11 +11,16 @@ type MembershipPayment = {
   raw_event: Record<string, any> | null;
 };
 
-const MEMBERSHIP_ENTITLEMENTS: Record<string, string> = {
-  nexus: "vaulttrades_nexus",
-  nexus_plus: "vaulttrades_nexus_plus",
-  vortex: "vaulttrades_vortex",
-  global: "vaulttrades_global_master_reseller",
+const MEMBERSHIP_ENTITLEMENTS: Record<string, string[]> = {
+  nexus: ["vaulttrades_nexus"],
+  nexus_plus: ["vaulttrades_nexus_plus"],
+  vortex: ["vaulttrades_vortex"],
+  global: [
+    "vaulttrades_global_master_reseller",
+    "vaulttrades_nexus",
+    "vaulttrades_nexus_plus",
+    "vaulttrades_vortex",
+  ],
 };
 
 export async function activateVerifiedMembership(
@@ -26,8 +31,8 @@ export async function activateVerifiedMembership(
 ) {
   const metadata = transaction.raw_event ?? {};
   const planCode = String(metadata.plan_code ?? "").toLowerCase();
-  const entitlement = MEMBERSHIP_ENTITLEMENTS[planCode];
-  if (!entitlement) throw new Error("The verified PayPal order contains an unknown membership plan.");
+  const entitlements = MEMBERSHIP_ENTITLEMENTS[planCode];
+  if (!entitlements) throw new Error("The verified PayPal order contains an unknown digital-product offer.");
 
   const { data: profile, error: profileError } = await admin
     .from("users")
@@ -37,7 +42,9 @@ export async function activateVerifiedMembership(
     .maybeSingle();
   if (profileError || !profile) throw new Error("The VaultTrades customer profile could not be matched to the verified payment.");
 
-  const { error: licenseError } = await admin.from("product_licenses").upsert({
+  const accessEnds = new Date(verifiedAt);
+  accessEnds.setMonth(accessEnds.getMonth() + 24);
+  const licenseRows = entitlements.map((entitlement) => ({
     user_id: profile.id,
     email: profile.email,
     purchased_product_code: planCode,
@@ -47,7 +54,7 @@ export async function activateVerifiedMembership(
     approved_at: verifiedAt,
     approved_by: "paypal_webhook",
     start_at: verifiedAt,
-    end_at: null,
+    end_at: accessEnds.toISOString(),
     platform: "web",
     source_payment_snapshot: {
       provider: "paypal",
@@ -60,8 +67,12 @@ export async function activateVerifiedMembership(
       referrer_user_id: metadata.referrer_user_id ?? null,
     },
     updated_at: verifiedAt,
-  }, { onConflict: "payment_reference,entitlement_code" });
-  if (licenseError) throw new Error("PayPal payment was verified, but the membership entitlement could not be activated.");
+  }));
+
+  const { error: licenseError } = await admin
+    .from("product_licenses")
+    .upsert(licenseRows, { onConflict: "payment_reference,entitlement_code" });
+  if (licenseError) throw new Error("PayPal payment was verified, but the digital-product entitlement could not be activated.");
 
   const { error: userUpdateError } = await admin.from("users").update({
     license_status: "active",
@@ -70,7 +81,7 @@ export async function activateVerifiedMembership(
     last_payment_ref: captureId,
     license_expires_at: accessEnds.toISOString(),
   }).eq("id", profile.id);
-  if (userUpdateError) throw new Error("Membership was recorded, but the customer profile could not be updated.");
+  if (userUpdateError) throw new Error("The purchase was recorded, but the customer profile could not be updated.");
 
   const referrerId = String(metadata.referrer_user_id ?? "");
   const referralCode = String(metadata.referral_code ?? "").trim().toUpperCase();
@@ -80,7 +91,7 @@ export async function activateVerifiedMembership(
       .select("id")
       .eq("referred_user_id", profile.id)
       .maybeSingle();
-    if (relationshipLookupError) throw new Error("Membership was activated, but referral attribution could not be checked.");
+    if (relationshipLookupError) throw new Error("The purchase was activated, but referral attribution could not be checked.");
     if (!existingRelationship) {
       const { error: relationshipError } = await admin.from("referral_relationships").insert({
         referrer_id: referrerId,
@@ -88,13 +99,14 @@ export async function activateVerifiedMembership(
         referral_code: referralCode,
         qualification_status: "registered",
       });
-      if (relationshipError) throw new Error("Membership was activated, but referral attribution could not be saved.");
+      if (relationshipError) throw new Error("The purchase was activated, but referral attribution could not be saved.");
     }
     if (!profile.referred_by) {
-      const { error: referredByError } = await admin.from("users").update({ referred_by: referralCode }).eq("id", profile.id).is("referred_by", null);
-      if (referredByError) throw new Error("Membership was activated, but the referral code could not be attached to the customer profile.");
+      const { error: referredByError } = await admin.from("users")
+        .update({ referred_by: referralCode }).eq("id", profile.id).is("referred_by", null);
+      if (referredByError) throw new Error("The purchase was activated, but the referral code could not be attached to the customer profile.");
     }
   }
 
-  return { planCode, entitlement, referralCode: referralCode || null };
+  return { planCode, entitlement: entitlements[0], referralCode: referralCode || null };
 }
