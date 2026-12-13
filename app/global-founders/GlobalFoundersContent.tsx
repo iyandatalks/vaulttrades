@@ -14,8 +14,8 @@ export default function GlobalOpportunityPage() {
   function continueToOrder(event: React.MouseEvent<HTMLAnchorElement>, product: string) {
     event.preventDefault();
     const params = new URLSearchParams(window.location.search);
-    params.set("product", product);
-    window.location.assign("/order?" + params.toString());
+    params.set("plan", product);
+    window.location.assign("/membership/checkout?" + params.toString());
   }
 
   return (
@@ -42,7 +42,7 @@ export default function GlobalOpportunityPage() {
             <li><span>✓</span> Worldwide founding position; no limits</li>
           </ul>
           <p className="vt-global-note">The Global offer includes 24 months of digital product access. Master Reseller Rights are governed by the applicable reseller agreement. Marketplace listing is not guaranteed and is subject to VaultTrades approval.</p>
-          <a className="vt-plan-select" href="/order?product=global" onClick={(event) => continueToOrder(event, "global")}>Purchase Global Opportunity · US$1,200 <span>→</span></a>
+          <a className="vt-plan-select" href="/membership/checkout?plan=global" onClick={(event) => continueToOrder(event, "global")}>Purchase Global Opportunity · US$1,200 <span>→</span></a>
         </div>
       </section>
 
@@ -62,7 +62,7 @@ export default function GlobalOpportunityPage() {
               <div className="vt-plan-once">DIGITAL PRODUCT · ONCE-OFF</div>
               <p className="vt-plan-intro">{plan.intro}</p>
               <ul>{plan.features.map(feature => <li key={feature}><span>✓</span>{feature}</li>)}</ul>
-              <a className="vt-plan-select" href={"/order?product=" + (plan.name === "Nexus" ? "nexus" : plan.name === "Nexus Plus" ? "nexus_plus" : "vortex")} onClick={(event) => continueToOrder(event, plan.name === "Nexus" ? "nexus" : plan.name === "Nexus Plus" ? "nexus_plus" : "vortex")}>Purchase {plan.name} · US${plan.price} <span>→</span></a>
+              <a className="vt-plan-select" href={"/membership/checkout?plan=" + (plan.name === "Nexus" ? "nexus" : plan.name === "Nexus Plus" ? "nexus_plus" : "vortex")} onClick={(event) => continueToOrder(event, plan.name === "Nexus" ? "nexus" : plan.name === "Nexus Plus" ? "nexus_plus" : "vortex")}>Purchase {plan.name} · US${plan.price} <span>→</span></a>
             </article>
           ))}
         </div>
