@@ -14,7 +14,7 @@ type MembershipPayment = {
 const MEMBERSHIP_ENTITLEMENTS: Record<string, string> = {
   nexus: "vaulttrades_nexus",
   nexus_plus: "vaulttrades_nexus_plus",
-  vortex: "vaulttrades_vortex",
+  vortex: "vaulttrades_vortex",\n  global: "vaulttrades_global_master_reseller",
 };
 
 export async function activateVerifiedMembership(
@@ -67,7 +67,7 @@ export async function activateVerifiedMembership(
     is_active: true,
     payment_method: "paypal",
     last_payment_ref: captureId,
-    license_expires_at: null,
+    license_expires_at: accessEnds.toISOString(),
   }).eq("id", profile.id);
   if (userUpdateError) throw new Error("Membership was recorded, but the customer profile could not be updated.");
 
