@@ -19,10 +19,10 @@ export async function POST(request: Request) {
       const plans: Record<string, { name: string; amount: number }> = {
         nexus: { name: "VaultTrades Nexus", amount: 120 },
         nexus_plus: { name: "VaultTrades Nexus Plus", amount: 220 },
-        vortex: { name: "VaultTrades Vortex", amount: 520 },
+        vortex: { name: "VaultTrades Vortex", amount: 520 },\n        global: { name: "VaultTrades Global Master Reseller Opportunity", amount: 1200 },
       };
       const plan = plans[planCode];
-      if (!plan) return NextResponse.json({ error: "Choose a valid VaultTrades membership." }, { status: 400 });
+      if (!plan) return NextResponse.json({ error: "Choose a valid VaultTrades digital-product offer." }, { status: 400 });
 
       const admin = createAdminClient();
       const { data: profile, error: profileError } = await admin
@@ -45,14 +45,14 @@ export async function POST(request: Request) {
 
       const paypalOrder = await paypalRequest("/v2/checkout/orders", {
         method: "POST",
-        headers: { "PayPal-Request-Id": `vt-membership-${user.id}-${planCode}-${Date.now()}` },
+        headers: { "PayPal-Request-Id": `vt-purchase-${user.id}-${planCode}-${Date.now()}` },
         body: JSON.stringify({
           intent: "CAPTURE",
           purchase_units: [{
-            reference_id: `VT-MEMBERSHIP-${planCode}`,
+            reference_id: `VT-PURCHASE-${planCode}`,
             custom_id: user.id,
             invoice_id: `VT-${planCode.toUpperCase()}-${crypto.randomUUID().replace(/-/g, "").slice(0, 20)}`,
-            description: `${plan.name} membership · one-time payment`,
+            description: `${plan.name} · one-time digital-product purchase`,
             amount: { currency_code: "USD", value: plan.amount.toFixed(2) },
           }],
           application_context: {
