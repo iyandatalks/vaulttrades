@@ -209,7 +209,7 @@ export default function PartnerPortalClient({ memberName, memberEmail, referralC
       form.set("generalWhatsApp", generalWhatsApp);
       form.set("storyTitle", storyTitle);
       form.set("storyBody", storyBody);
-      if (profilePhoto) form.set("photo", profilePhoto);
+      if (profilePhoto) { form.set("media", profilePhoto); if (profilePhoto.type.startsWith("video/")) { const duration = await new Promise<number>((resolve, reject) => { const url = URL.createObjectURL(profilePhoto); const video = document.createElement("video"); video.preload = "metadata"; video.onloadedmetadata = () => { URL.revokeObjectURL(url); resolve(video.duration); }; video.onerror = () => { URL.revokeObjectURL(url); reject(new Error("The selected video could not be read.")); }; video.src = url; }); if (!Number.isFinite(duration) || duration <= 0 || duration > 30) throw new Error("Your introduction video must be 30 seconds or shorter."); form.set("clipDurationSeconds", String(duration)); } }
       const response = await fetch("/api/member-portal/website-requests", { method: "POST", body: form });
       const data = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(data.error || "Unable to submit your website request.");
@@ -339,7 +339,7 @@ export default function PartnerPortalClient({ memberName, memberEmail, referralC
             <label>Partner story heading<input value={storyTitle} maxLength={100} onChange={event => setStoryTitle(event.target.value)} placeholder="My VaultTrades journey" /></label>
             <label className="pt-story-field">Your story<textarea required rows={5} minLength={40} maxLength={500} value={storyBody} onChange={event => setStoryBody(event.target.value)} placeholder="Tell customers about your journey and why you chose to build a VaultTrades partner business." /></label>
             <div className="pt-character-count">{storyBody.length} / 500 characters</div>
-            <label className="pt-story-field">Partner profile photograph<input required type="file" accept="image/jpeg,image/png,image/webp" onChange={event => setProfilePhoto(event.target.files?.[0] ?? null)} /><small>JPG, PNG or WebP · maximum 5 MB. The photograph is stored in VaultTrades media storage.</small></label>
+            <label className="pt-story-field">Partner opportunity media · photograph OR video<input required type="file" accept="image/jpeg,image/png,image/webp,video/mp4,video/webm,video/quicktime" onChange={event => setProfilePhoto(event.target.files?.[0] ?? null)} /><small>Choose one photograph (JPG, PNG or WebP, maximum 5 MB) or one video (MP4, WebM or MOV, maximum 30 seconds and 50 MB). This will appear with your story on your Opportunity page.</small></label>
             {domainPreference === "custom_domain" && <p className="pt-note pt-story-field">You retain ownership of your domain. Add the TXT record supplied after submission to prove ownership. VaultTrades then connects the verified domain to VaultTrades-managed hosting. Website editing, hosting, application and checkout remain controlled by VaultTrades.</p>}
             {!requestActionsAvailable && <p className="pt-note">Website requests are temporarily unavailable. Please contact your Priority Contact.</p>}
             <button className="pt-primary" type="submit" disabled={submitting || !requestActionsAvailable || !generalWhatsApp.trim() || !storyBody.trim() || !profilePhoto}>{submitting ? "Submitting…" : "Submit business website setup"}</button>
