@@ -160,7 +160,7 @@ const directReadings: Record<string, DirectReading[]> = {
     {title:"Price discovery in commodity derivatives: Speculation or hedging?",url:"https://onlinelibrary.wiley.com/doi/10.1002/fut.22021",why:"Connect futures and options price discovery research to what is visible on the chart."}
   ]
 };
-\nconst STORAGE_KEY = "vaulttrades-mentor-learning-v1";
+const STORAGE_KEY = "vaulttrades-mentor-learning-v1";
 const XP_PER_FIVE_MINUTES = 1;
 
 function formatTime(seconds: number) {
