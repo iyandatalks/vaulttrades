@@ -57,7 +57,7 @@ export default function VaultTradesCommunityEvent() {
         <h1>TRADE LIKE AN INSTITUTION<br/><span>TEACH LIKE A PIONEER</span></h1>
         <p className="vte-subtitle">Trading for Beginners: the last mentorship before 2027</p>
         <div className="vte-band"><b>DECEMBER 2026 · LIMITED EVENT REGISTRATION</b><p>Complete the registration form to unlock the full programme information, session dates and secure payment options.</p></div>
-        <div className="vte-teaser-rule" aria-label="Booking steps"><div className="vte-step"><span>01</span><p>Register your details</p></div><div className="vte-step"><span>02</span><p>Review the programme</p></div><div className="vte-step"><span>03</span><p>Complete payment</p></div></div>
+        <div className="vte-teaser-rule" aria-label="Booking steps"><div className="vte-step"><span>01</span><p>Register your details</p></div><div className="vte-step"><span>02</span><p>Review the programme</p></div><div className="vte-step"><span translate="no" className="notranslate">03</span><p>Complete payment</p></div></div>
       </div>
       <aside className="vte-form-card">
         <div className="vte-kicker">EVENT REGISTRATION · STEP 1</div><h2>Reserve your place before 2027.</h2>
