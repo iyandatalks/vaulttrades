@@ -142,7 +142,7 @@ const directReadings: Record<string, DirectReading[]> = {
   ],
   "09": [
     {title:"AQR – Understanding Momentum and Reversals",url:"https://www.aqr.com/insights/research/working-paper/understanding-momentum-and-reversals",why:"Examines how momentum and longer-horizon reversals relate to changing risk exposures."},
-    {title:"Long-Term versus Short-Term Contingencies in Asset Allocation",url:"https://academic.oup.com/jjfinec/article/102/10/3795/4588021",why:"Research on how short- and long-horizon information can have different implications for investor allocation."},
+    {title:"Long-Term versus Short-Term Contingencies in Asset Allocation",url:"https://academic.oup.com/jcem/article-pdf/102/10/3795/20619932/jc.2017-00372.pdf",why:"Research on how short- and long-horizon information can have different implications for investor allocation."},
     {title:"AQR – Asset Allocation and Bad Habits",url:"https://www.aqr.com/Insights/Research/Journal-Article/Asset-Allocation-and-Bad-Habits",why:"Evidence on how pension funds adjust allocations and how investor behaviour relates to momentum and reversal."}
   ],
   "10": [
