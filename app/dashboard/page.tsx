@@ -22,7 +22,7 @@ export default function DashboardPage() {
   useEffect(() => {
     fetch("/api/dashboard/access", { cache: "no-store" })
       .then(r => r.json())
-      .then((data: AccessResponse) => setAccess(data.access || {}))
+      .then((data: AccessResponse) => setAccess({ ...(data.access || {}), admin: data.admin === true }))
       .catch(() => setAccess({}))
       .finally(() => setLoaded(true));
   }, []);
