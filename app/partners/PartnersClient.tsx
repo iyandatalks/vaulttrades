@@ -107,6 +107,13 @@ export default function PartnersClient() {
           </div>
         </header>
 
+        <section className="vt-info-card" style={{ marginTop: 24, border: "1px solid rgba(212,166,55,.45)", background: "linear-gradient(135deg, rgba(212,166,55,.10), rgba(13,20,33,.96))" }}>
+          <div className="vt-label">VAULTTRADES VE · GLOBAL BUSINESS OPPORTUNITY</div>
+          <h2 style={{ marginTop: 10 }}>Trade Like an Institution. Teach Like a Pioneer.</h2>
+          <p className="muted" style={{ lineHeight: 1.7 }}>December 2026 mentorship · Group / Online US$249 · Individual / Offline US$950. Capture your prospect's details and preferred booking option before they continue to PayPal.</p>
+          <a className="vt-primary" href={"/community" + communityReferralQuery} style={{ display: "inline-block", marginTop: 10 }}>Access event booking →</a>
+        </section>
+
         <section className="vt-info-card" style={{ marginTop: 24, border: "1px solid rgba(212,166,55,.35)" }}>
           <div className="vt-label">DIRECTORY</div>
           <h2 style={{ marginTop: 10 }}>Choose what you need</h2>
