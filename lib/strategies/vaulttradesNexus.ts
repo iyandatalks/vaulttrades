@@ -13,7 +13,7 @@ const vaultTradesNexusRules: StrategyRuleSet = {
     "SELL when the completed candle closes below both moving averages.",
     "ATR(14) defines stop distance using a 2.0 multiplier.",
     "Take profit is 1.5 times the initial stop distance.",
-    "Only one new signal is permitted per SAST calendar day for the selected symbol and timeframe.",
+    "Only one new signal of either direction is permitted per exchange-calendar day for the selected symbol and timeframe.",
   ],
   optionalConfluence: [],
   invalidationRules: [
