@@ -141,12 +141,12 @@ function atr(candles: NexusCandle[], period: number): Array<number | null> {
 }
 
 /**
- * Pine-equivalent VaultTrades Nexus calculation.
- * Only completed candles are evaluated. New entries are permitted only from
- * 07:05 through 10:44 SAST; the entry window closes at 10:45 SAST.
- * Multiple sequential entries are permitted within that window after a prior
- * position closes. Only one position may be open at a time. Existing trades
- * remain managed outside the entry window. If SL and TP are touched in one candle, SL wins.
+ * VaultTrades Nexus calculation aligned to the supplied TradingView source.
+ * Evaluate completed candles only. Permit at most one signal per exchange-
+ * calendar day for this symbol/timeframe. Do not impose a session window or
+ * restrict new signals because another trade is still open. Existing trades
+ * are managed before evaluating the current candle's signal. If SL and TP
+ * are both touched in one candle, SL takes priority.
  */
 export function evaluateVaultTradesNexus(
   input: NexusCandle[],
@@ -214,11 +214,11 @@ export function evaluateVaultTradesNexus(
       }
     }
 
-    // Nexus has a SAST entry window, not a one-trade-per-day limit.
-    // Positions already open are managed above even after the window closes.
-    const sastCloseMinute = sastMinuteAtBarClose(candle.datetime, minutes, dailyBar, exchangeTimezone);
-    const entryWindowOpen = sastCloseMinute !== null && sastCloseMinute >= 7 * 60 + 5 && sastCloseMinute < 10 * 60 + 45;
-    if (!day || !entryWindowOpen || openTrades.length > 0 || currentAtr == null || !Number.isFinite(currentAtr) || currentAtr <= 0) continue;
+    // Match lastSignalDay in the source: one signal of either direction
+    // per exchange-calendar day, independently for each symbol/timeframe.
+    // Open positions do not block a qualifying signal on a later day.
+    const canSignalToday = lastSignalDay === null || day !== lastSignalDay;
+    if (!day || !canSignalToday || currentAtr == null || !Number.isFinite(currentAtr) || currentAtr <= 0) continue;
     const upper = maHigh[i];
     const lower = maLow[i];
     if (upper == null || lower == null) continue;
@@ -259,12 +259,12 @@ export function evaluateVaultTradesNexus(
         ? "SL HIT"
         : "WAITING";
   const statusReason = active
-    ? "The trade remains active until its stop loss or take profit is reached on a completed candle. No second position can open while this trade is active."
+    ? "The trade remains active until its stop loss or take profit is reached on a completed candle. "
     : latestClosedTrade?.status === "TP_HIT"
-      ? "Take profit was reached and the trade is closed. A fresh qualifying signal may open the next sequential trade."
+      ? "Take profit was reached and the trade is closed. The daily signal limit resets on the next exchange-calendar day."
       : latestClosedTrade?.status === "SL_HIT"
         ? "Stop loss was reached and the trade is closed. A fresh qualifying signal may open the next sequential trade."
-        : "No valid entry has triggered inside the 07:05–10:45 SAST entry window. A BUY requires the close above both 20-period SMA High and SMA Low; a SELL requires the close below both. Multiple sequential entries are allowed inside the window; only one position may be active at a time.";
+        : "No qualifying signal has triggered on the latest completed candles. A BUY requires the close above both 20-period SMA High and SMA Low; a SELL requires the close below both. Only one signal of either direction is permitted per exchange-calendar day.";
   const winners = closedTrades.filter((trade) => trade.resultR != null && trade.resultR > 0).length;
   const losers = closedTrades.filter((trade) => trade.resultR != null && trade.resultR < 0).length;
   const grossProfitR = closedTrades.reduce((sum, trade) => sum + Math.max(0, trade.resultR ?? 0), 0);
