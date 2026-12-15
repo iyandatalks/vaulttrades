@@ -185,6 +185,17 @@ export default function StartPage() {
         <style jsx>{`@media(max-width:700px){section[aria-label="Global Business Opportunity"] > div{grid-template-columns:100px 1fr!important;gap:12px!important}section[aria-label="Global Business Opportunity"] > div > a{grid-column:1/-1;text-align:center}}`}</style>
       </section>
 
+      <section aria-label="VaultTrades mentorship event" style={{ background: "#090e18", borderBottom: "1px solid rgba(212,166,55,.28)", padding: "34px 20px" }}>
+        <div style={{ width: "min(1120px, 100%)", margin: "0 auto", display: "grid", gridTemplateColumns: "1fr auto", gap: 20, alignItems: "center" }}>
+          <div>
+            <div style={{ color: "#d7b45a", fontSize: 10, fontWeight: 900, letterSpacing: ".16em" }}>VAULTTRADES VE · GLOBAL BUSINESS OPPORTUNITY</div>
+            <h2 style={{ color: "#f5f1e8", fontSize: "clamp(22px, 3vw, 34px)", margin: "8px 0" }}>Trade Like an Institution. Teach Like a Pioneer.</h2>
+            <p style={{ color: "#b8c0ce", maxWidth: 720, lineHeight: 1.7, margin: 0 }}>December 2026 mentorship · Group / Online US$249 · Individual / Offline US$950. Register your details to access programme dates and checkout.</p>
+          </div>
+          <a href={"/community" + (resolvedPartnerCode ? "?ref=" + encodeURIComponent(resolvedPartnerCode) : "")} aria-disabled={!partnerAttributionReady || (paramsHasPartner && !resolvedPartnerCode)} style={{ display: "inline-block", background: "#d7b45a", color: "#090b10", padding: "14px 17px", borderRadius: 4, fontWeight: 900, fontSize: 11, letterSpacing: ".06em", textDecoration: "none", whiteSpace: "nowrap", opacity: !partnerAttributionReady || (paramsHasPartner && !resolvedPartnerCode) ? .5 : 1, pointerEvents: !partnerAttributionReady || (paramsHasPartner && !resolvedPartnerCode) ? "none" : "auto" }}>BOOK THE MENTORSHIP →</a>
+        </div>
+        <style jsx>{`@media(max-width:700px){section[aria-label="VaultTrades mentorship event"] > div{grid-template-columns:1fr!important}section[aria-label="VaultTrades mentorship event"] > div > a{text-align:center}}`}</style>
+      </section>
 
     </main>
   );
