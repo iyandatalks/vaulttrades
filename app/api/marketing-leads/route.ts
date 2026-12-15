@@ -11,6 +11,7 @@ export async function POST(request: NextRequest) {
   try {
     const body = await request.json();
     const firstName = cleanText(body.firstName, 100);
+    const lastName = cleanText(body.lastName, 100);
     const email = cleanText(body.email, 254).toLowerCase();
     const cellphone = cleanText(body.cellphone, 30);
     const processingConsent = body.processingConsent === true;
@@ -36,6 +37,7 @@ export async function POST(request: NextRequest) {
     }
 
     const source = cleanText(body.source, 80) || "website";
+    if (source === "community_event_booking" && !lastName) return NextResponse.json({ error: "Please enter your last name." }, { status: 400 });
     const campaign = cleanText(body.campaign, 120) || null;
     const referrer = cleanText(request.headers.get("referer"), 500) || null;
     const partnerCode = cleanText(body.partnerCode, 80).toUpperCase();
@@ -87,6 +89,7 @@ export async function POST(request: NextRequest) {
     }
     const { data: savedLead, error } = await db.from("marketing_leads").insert({
       first_name: firstName,
+      last_name: lastName || null,
       email,
       cellphone,
       source,
@@ -112,7 +115,7 @@ export async function POST(request: NextRequest) {
       await db.from("copy_profile_notifications").insert({
         auth_user_id: partner.auth_user_id,
         title: "New business enquiry received",
-        body: `A new prospect, ${firstName}, submitted their contact details through your VaultTrades referral link. Open Business Leads to follow up.`,
+        body: `A new prospect, ${firstName} ${lastName}, submitted their contact details through your VaultTrades referral link. Open Business Leads to follow up.`,
         action_href: "/member-portal/business-leads",
         notification_type: "partner_new_lead",
         metadata: { lead_id: savedLead?.id ?? null, partner_code: partner.referral_code },
