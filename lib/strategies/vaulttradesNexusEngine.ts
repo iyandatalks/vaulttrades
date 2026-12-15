@@ -162,7 +162,6 @@ export function evaluateVaultTradesNexus(
   const atrMultiplier = options.atrMultiplier ?? 2;
   const riskReward = options.riskReward ?? 1.5;
   const timeframe = options.timeframe ?? "5m";
-  const minutes = TIMEFRAME_MINUTES[timeframe] ?? 5;
   const exchangeTimezone = options.exchangeTimezone || "UTC";
   const dailyBar = ["1D", "1W", "1M"].includes(timeframe);
   const now = options.now ?? Date.now();
