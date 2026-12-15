@@ -79,6 +79,19 @@ function parseTime(value: string, timeZone = "UTC"): number {
   }
 }
 
+function candleCloseTime(value: string, timeframe: string, exchangeTimezone: string): number {
+  const localBar = ["1D", "1W", "1M"].includes(timeframe);
+  const openedAt = parseTime(value, localBar ? exchangeTimezone : "UTC");
+  if (!Number.isFinite(openedAt)) return NaN;
+  if (timeframe === "1M") {
+    const nextMonth = new Date(openedAt);
+    nextMonth.setUTCMonth(nextMonth.getUTCMonth() + 1);
+    return nextMonth.getTime();
+  }
+  const minutes = TIMEFRAME_MINUTES[timeframe] ?? 5;
+  return openedAt + minutes * 60_000;
+}
+
 function exchangeDay(value: string, timeZone: string, dailyBar: boolean): string {
   if (dailyBar) return value.slice(0, 10);
   // Intraday candle labels are UTC wall-clock values; convert that instant
@@ -157,8 +170,8 @@ export function evaluateVaultTradesNexus(
     .filter((candle) => [candle.open, candle.high, candle.low, candle.close].every(Number.isFinite))
     .sort((a, b) => parseTime(a.datetime, dailyBar ? exchangeTimezone : "UTC") - parseTime(b.datetime, dailyBar ? exchangeTimezone : "UTC"))
     .filter((candle) => {
-      const openedAt = parseTime(candle.datetime, dailyBar ? exchangeTimezone : "UTC");
-      return Number.isFinite(openedAt) && openedAt + minutes * 60_000 <= now;
+      const closedAt = candleCloseTime(candle.datetime, timeframe, exchangeTimezone);
+      return Number.isFinite(closedAt) && closedAt <= now;
     });
 
   const maHigh = sma(candles.map((candle) => candle.high), maPeriod);
