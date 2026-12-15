@@ -10,6 +10,9 @@ const languages = [
   { code: "fr", label: "Français" },
   { code: "pt", label: "Português" },
   { code: "es", label: "Español" },
+  { code: "ve", label: "Tshivenda" },
+  { code: "st", label: "Sesotho" },
+  { code: "ts", label: "itsonga" },
 ];
 
 declare global {
@@ -42,7 +45,7 @@ export default function SiteLanguageSelector({ floating = false }: { floating?: 
     window.googleTranslateElementInit = () => {
       if (!window.google?.translate?.TranslateElement) return;
       new window.google.translate.TranslateElement(
-        { pageLanguage: "en", includedLanguages: "af,zu,xh,fr,pt,es", autoDisplay: false },
+        { pageLanguage: "en", includedLanguages: "af,zu,xh,fr,pt,es,ve,st,ts", autoDisplay: false },
         "google_translate_element"
       );
     };
