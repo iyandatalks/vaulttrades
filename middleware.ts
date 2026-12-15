@@ -47,7 +47,7 @@ export async function middleware(request: NextRequest) {
     isCustomPartnerDomain = Boolean(assignedSite);
   }
   const isPartnerDomain = isPartnerSubdomain || isCustomPartnerDomain;
-  if (isPartnerDomain && pathname === "/") {
+  if (pathname === "/mentor-portal" || pathname.startsWith("/mentor-portal/")) {\n    if (!isMainOrPreviewHost) return new NextResponse(null, { status: 404 });\n  }\n\n  if (isPartnerDomain && pathname === "/") {
     const destination = request.nextUrl.clone();
     destination.pathname = "/start";
     return NextResponse.redirect(destination, 308);
