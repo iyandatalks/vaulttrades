@@ -52,22 +52,12 @@ export default function VaultTradesCommunityEvent() {
     <div className="vte-goldline"/>
     <header className="vte-header"><a href="/" className="vte-brand">VAULTTRADES <span>/ MENTORSHIP</span></a><span>DECEMBER 2026 · SAST</span></header>
     {!unlocked?<section className="vte-layout">
-      <div className="vte-poster">
+      <div className="vte-poster vte-teaser">
         <div className="vte-kicker">VAULTTRADES / MENTORSHIP</div>
         <h1>TRADE LIKE AN INSTITUTION<br/><span>TEACH LIKE A PIONEER</span></h1>
         <p className="vte-subtitle">Trading for Beginners: the last mentorship before 2027</p>
-        <div className="vte-band"><b>WHO IS THIS FOR?</b><p>Strategy hoppers, gut-feel entries and blown accounts. Most retail traders have no repeatable edge, so every trade feels like a coin flip.</p></div>
-        <div className="vte-kicker vte-gap">WHO ARE YOU?</div>
-        <div className="vte-two">
-          <article><b>Retail traders</b><ul><li>Chase tips, signals and headlines</li><li>Trade on emotion and hunches</li><li>Risk whatever feels right</li><li>Rarely test before going live</li></ul></article>
-          <article><b>Institutions</b><ul><li>Follow data and statistical models</li><li>Rules decide every entry and exit</li><li>Size positions with strict risk limits</li><li>Backtest and validate before capital</li></ul></article>
-        </div>
-        <div className="vte-kicker vte-gap">WHY LEARN QUANTITATIVE TRADING</div>
-        <div className="vte-three"><article><b>Remove emotion</b><span>Rules and data replace guesswork.</span></article><article><b>Build a real edge</b><span>Test ideas before risking capital.</span></article><article><b>Teach it onward</b><span>Bring this skill to students worldwide.</span></article></div>
-        <div className="vte-kicker vte-gap">AVAILABLE DATES / DECEMBER 2026 / 10:00 TO 20:00 SAST DAILY</div>
-        <div className="vte-dates"><article><b>Block 1 · 21 to 23 Dec</b><strong>21　22　23</strong><span>Mon　　 Tue　　 Wed</span></article><article><b>Block 2 · 28 to 30 Dec</b><strong>28　29　30</strong><span>Mon　　 Tue　　 Wed</span></article></div>
-        <div className="vte-prices"><div><b>Group / Online</b><strong>$249</strong></div><div><b>Individual / Offline</b><strong>$950</strong></div></div>
-        <div className="vte-poster-foot">Built for future educators of the VaultTrades online university. Join the global revolution of bringing financial markets to the people.</div>
+        <div className="vte-band"><b>DECEMBER 2026 · LIMITED EVENT REGISTRATION</b><p>Complete the registration form to unlock the full programme information, session dates and secure payment options.</p></div>
+        <div className="vte-teaser-rule"><span>01</span> Register your details <span>02</span> Review the programme <span>03</span> Complete payment</div>
       </div>
       <aside className="vte-form-card">
         <div className="vte-kicker">EVENT REGISTRATION · STEP 1</div><h2>Reserve your place before 2027.</h2>
@@ -89,6 +79,14 @@ export default function VaultTradesCommunityEvent() {
     </section>:<section className="vte-unlocked">
       <div className="vte-kicker">REGISTRATION DETAILS SAVED</div><h1>You're one step closer.</h1>
       <p>Your booking enquiry has been added to VaultTrades Business Leads. Complete payment using your selected option to reserve your place.</p>
+      <div className="vte-unlocked-details">
+        <div className="vte-band"><b>WHO IS THIS FOR?</b><p>Strategy hoppers, gut-feel entries and blown accounts. Most retail traders have no repeatable edge, so every trade feels like a coin flip.</p></div>
+        <h2>Who are you?</h2>
+        <div className="vte-two"><article><b>Retail traders</b><ul><li>Chase tips, signals and headlines</li><li>Trade on emotion and hunches</li><li>Risk whatever feels right</li><li>Rarely test before going live</li></ul></article><article><b>Institutions</b><ul><li>Follow data and statistical models</li><li>Rules decide every entry and exit</li><li>Size positions with strict risk limits</li><li>Backtest and validate before capital</li></ul></article></div>
+        <h2>Why learn quantitative trading?</h2>
+        <div className="vte-three"><article><b>Remove emotion</b><span>Rules and data replace guesswork.</span></article><article><b>Build a real edge</b><span>Test ideas before risking capital.</span></article><article><b>Teach it onward</b><span>Bring this skill to students worldwide.</span></article></div>
+        <p className="vte-poster-foot">Built for future educators of the VaultTrades online university. Join the global revolution of bringing financial markets to the people.</p>
+      </div>
       <article className="vte-checkout"><span>YOUR SELECTED BOOKING</span><h2>{selected.label}</h2><strong>{selected.price}</strong><p>{selected.detail}</p><a href={selected.href} target="_blank" rel="noreferrer">PROCEED TO PAYPAL CHECKOUT →</a></article>
       <div className="vte-schedule"><h2>Available dates · December 2026</h2><p>Daily sessions: 10:00–20:00 SAST</p><div><b>Block 1</b><span>21, 22 and 23 December 2026</span></div><div><b>Block 2</b><span>28, 29 and 30 December 2026</span></div></div>
       <p className="vte-note">Your details are saved as a booking enquiry. Your place is confirmed only after payment has been completed and verified.</p>
