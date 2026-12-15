@@ -49,7 +49,18 @@ export default function DashboardPage() {
           </div>
         </section>
 
-        <section className="vt-info-grid">
+
+        {loaded && access.admin && (
+          <section className="vt-info-card" style={{ marginBottom: 24, borderColor: "rgba(212,166,55,.45)" }}>
+            <div className="vt-label">PRIVATE · ADMIN ONLY</div>
+            <h2 style={{ margin: "10px 0 8px", fontSize: 24 }}>Mentor Learning Workspace</h2>
+            <p style={{ maxWidth: 760 }}>Your private curriculum, institutional research library, structured learning pathway and study-time XP tracker.</p>
+            <div className="vt-actions" style={{ justifyContent: "flex-start" }}>
+              <Link className="vt-primary" href="/mentor-portal">Open Mentor Portal →</Link>
+            </div>
+          </section>
+        )}
+\n        <section className="vt-info-grid">
           {availableTools.map(([title, flow, description, href, action]) => (
             <article className="vt-info-card" key={title}>
               <div className="vt-number">{flow}</div>
