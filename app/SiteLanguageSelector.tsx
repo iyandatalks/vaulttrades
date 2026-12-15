@@ -12,7 +12,7 @@ const languages = [
   { code: "es", label: "Español" },
   { code: "ve", label: "Tshivenda" },
   { code: "st", label: "Sesotho" },
-  { code: "ts", label: "itsonga" },
+  { code: "ts", label: "XiTsonga" },
 ];
 
 declare global {
