@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 
 type Lead = {
-  id: string; first_name: string; email: string; cellphone: string; source: string;
+  id: string; first_name: string; last_name: string | null; email: string; cellphone: string; source: string;
   campaign: string | null; created_at: string; partner_status: string;
   partner_notes: string | null; partner_updated_at: string | null;
   partner_display_name: string | null; partner_code: string | null;
@@ -109,7 +109,7 @@ export default function BusinessLeadsClient({ isAdmin }: { isAdmin: boolean }) {
           <div className="vt-member-pending"><strong>No attributed enquiries yet.</strong><span>When someone submits the VaultTrades opportunity form through your tracked partner link and agrees to share their details with your business, the enquiry will appear here.</span></div> :
           <div className="vt-lead-list">{visible.map(lead => <article className="vt-lead-row" key={lead.id}>
             <div className="vt-lead-source"><span className="vt-member-kicker">PLATFORM / SOURCE</span><strong>{lead.source || "Website"}</strong>{lead.campaign && <small>{lead.campaign}</small>}</div>
-            <div className="vt-lead-person"><span className="vt-member-kicker">NAME</span><strong>{lead.first_name}</strong><small>{new Date(lead.created_at).toLocaleDateString()}</small></div>
+            <div className="vt-lead-person"><span className="vt-member-kicker">NAME</span><strong>{[lead.first_name, lead.last_name].filter(Boolean).join(" ")}</strong><small>{new Date(lead.created_at).toLocaleDateString()}</small></div>
             <div className="vt-lead-email"><span className="vt-member-kicker">EMAIL ADDRESS</span><a href={"mailto:" + encodeURIComponent(lead.email)}>{lead.email}</a></div>
             <div className="vt-lead-phone"><span className="vt-member-kicker">CELL PHONE</span><a href={"tel:" + lead.cellphone.replace(/[^+\d]/g, "")}>{lead.cellphone}</a></div>
             <div className="vt-lead-actions"><span className={"vt-lead-status " + lead.partner_status}>{statusOptions.find(x => x[0] === lead.partner_status)?.[1] ?? lead.partner_status}</span>
