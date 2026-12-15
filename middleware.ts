@@ -23,7 +23,7 @@ const publicPagePaths = [
   "/", "/products", "/plans", "/opportunity", "/contact-partner", "/reseller-return", "/privacy-policy", "/community", "/womens-provincial-founders", "/global-opportunity", "/global-founders", "/membership/checkout",
 ];
 const authenticatedPaths = ["/profile"];
-const adminOnlyPaths = ["/dashboard", "/membership", "/how-it-works", "/admin/partner-websites"];
+const adminOnlyPaths = ["/dashboard", "/membership", "/how-it-works", "/admin/partner-websites", "/mentor-portal"];
 const partnerEntryPaths = ["/start", "/subscription"];
 
 const isPath = (pathname: string, path: string) =>
