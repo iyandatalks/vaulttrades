@@ -69,7 +69,7 @@ export default function SiteLanguageSelector({ floating = false }: { floating?: 
 
   return (
     <>
-      <label className={floating ? "vt-language-control vt-language-floating" : "vt-language-control"}>
+      <label translate="no" className={floating ? "vt-language-control vt-language-floating notranslate" : "vt-language-control notranslate"}>
         <span aria-hidden="true">◎</span>
         <span className="vt-language-label">Language</span>
         <select aria-label="Select website language" value={language} onChange={event => changeLanguage(event.target.value)}>
@@ -87,9 +87,6 @@ export default function SiteLanguageSelector({ floating = false }: { floating?: 
         .goog-te-banner-frame,.goog-te-balloon-frame,.goog-tooltip,.goog-te-menu-frame{display:none!important}
         .goog-text-highlight{background:transparent!important;box-shadow:none!important}
         body{top:0!important}
-        .vt-event-page .vte-teaser-rule,.vt-event-page .vte-step{position:relative;isolation:isolate;overflow:visible}
-        .vt-event-page .vte-step>span,.vt-event-page .vte-step>p{position:relative;z-index:1}
-        .vt-event-page .vte-step .goog-tooltip,.vt-event-page .vte-step .goog-text-highlight{display:none!important;visibility:hidden!important}
         .goog-logo-link,.goog-te-gadget{display:none!important}
         @media(max-width:600px){.vt-language-control{padding:6px 8px;font-size:10px}.vt-language-control select{max-width:104px}.vt-language-floating{top:10px;right:10px}}
       `}</style>
