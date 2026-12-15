@@ -753,7 +753,7 @@ Return JSON only.`;
     const math = tradeMath(direction, entry, stopLoss, finalTp, liveCurrentPrice, minimumRR, strategyId === "ema20" || strategyId === "supplyDemand" || strategyId === "vaulttradesNexus" || strategyId === "vortex" ? 0 : 0.1, strategyId === "ema20" || strategyId === "supplyDemand" || strategyId === "vaulttradesNexus" || strategyId === "vortex" ? Number.POSITIVE_INFINITY : 0.5);
     const strongSmc = [ai.bos, ai.choch, ai.orderBlock, ai.fvg, ai.liquiditySweep, ai.displacement].filter((x: unknown) => typeof x === "number" && x >= 7).length;
     const smcGate = strongSmc >= 2;
-    const analyzerTradeGate = direction !== "NO TRADE" && math.valid && (strategyId === "ema20" || strategyId === "vaulttradesNexus" || strategyId === "supplyDemand" || strategyId === "vortex" || smcGate);
+    const analyzerTradeGate = direction !== "NO TRADE" && (strategyId === "vaulttradesNexus" || (math.valid && (strategyId === "ema20" || strategyId === "supplyDemand" || strategyId === "vortex" || smcGate)));
     const finalDirection: Direction = strategyId === "ema20" || strategyId === "vaulttradesNexus" || strategyId === "vortex" ? (analyzerTradeGate ? direction : "NO TRADE") : strategyId === "srbOb" ? (srbObEngine?.direction ?? "NO TRADE") : strategyId === "lsobr" ? (lsobrEngine?.state === "ENTRY READY" && analyzerTradeGate ? (lsobrEngine.direction as Direction) : "NO TRADE") : strategyId === "supplyDemand" ? (supplyDemandEngine?.state === "ENTRY READY" && analyzerTradeGate ? direction : "NO TRADE") : analyzerTradeGate && ai.decision === "TRADE" ? direction : "NO TRADE";
 
     const nativeEngineOutput = strategyId === "vortex" ? vortexEngine! : strategyId === "ema20" ? {
