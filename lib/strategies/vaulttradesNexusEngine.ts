@@ -93,22 +93,6 @@ function exchangeDay(value: string, timeZone: string, dailyBar: boolean): string
 }
 
 
-function sastMinuteAtBarClose(value: string, timeframeMinutes: number, dailyBar: boolean, exchangeTimezone: string): number | null {
-  const openedAt = parseTime(value, dailyBar ? exchangeTimezone : "UTC");
-  if (!Number.isFinite(openedAt)) return null;
-  const closedAt = openedAt + timeframeMinutes * 60_000;
-  const parts = new Intl.DateTimeFormat("en-GB", {
-    timeZone: "Africa/Johannesburg",
-    hour: "2-digit",
-    minute: "2-digit",
-    hourCycle: "h23",
-  }).formatToParts(new Date(closedAt));
-  const get = (type: string) => Number(parts.find((part) => part.type === type)?.value ?? NaN);
-  const hour = get("hour");
-  const minute = get("minute");
-  return Number.isFinite(hour) && Number.isFinite(minute) ? hour * 60 + minute : null;
-}
-
 function sma(values: number[], period: number): Array<number | null> {
   const output: Array<number | null> = Array(values.length).fill(null);
   let sum = 0;
