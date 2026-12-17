@@ -20,7 +20,7 @@ const featureProtectedPaths: Record<string, string> = {
   "/strategies": "analyzer",
 };
 const publicPagePaths = [
-  "/", "/products", "/plans", "/opportunity", "/contact-partner", "/reseller-return", "/privacy-policy", "/community", "/womens-provincial-founders", "/global-opportunity", "/global-founders", "/membership/checkout",
+  "/", "/products", "/plans", "/opportunity", "/contact-partner", "/reseller-return", "/privacy-policy", "/community", "/womens-provincial-founders", "/global-opportunity", "/global-founders", "/membership/checkout", "/vt-global-access-7K4M9Q2X",
 ];
 const authenticatedPaths = ["/profile"];
 const adminOnlyPaths = ["/dashboard", "/membership", "/how-it-works", "/admin/partner-websites", "/mentor-portal"];
