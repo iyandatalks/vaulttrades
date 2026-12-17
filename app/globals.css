@@ -293,3 +293,66 @@ body{
 .vt-sales .vt-sales-section.alt .vt-sales-heading h2{color:#f6f4ef!important}
 .vt-sales .vt-sales-section.alt .vt-sales-heading>p{color:#c4ccd8!important}
 .vt-sales .vt-sales-section.alt .vt-sales-heading .vt-sales-kicker{color:#f0d58a!important}
+
+
+/* Global Master Reseller digital product delivery experience */
+.vt-delivery-page{min-height:100vh;padding:36px 24px 76px;background:radial-gradient(ellipse at 12% 8%,rgba(212,166,55,.11),transparent 34%),#f5f3ed;color:#171b24}
+.vt-delivery-wrap{width:min(1120px,100%);margin:0 auto}
+.vt-delivery-topline{display:flex;align-items:center;justify-content:space-between;gap:18px;padding:5px 0 22px;border-bottom:1px solid #dcd5c7}
+.vt-delivery-brand{font-size:15px;font-weight:950;letter-spacing:.17em;color:#161d2a}
+.vt-delivery-brand span{color:#a77b1e}
+.vt-delivery-secure{display:flex;align-items:center;gap:9px;color:#667080;font-size:9px;font-weight:900;letter-spacing:.13em}
+.vt-delivery-secure span{width:7px;height:7px;border-radius:50%;background:#27946b;box-shadow:0 0 0 4px rgba(39,148,107,.12)}
+.vt-delivery-hero{position:relative;display:grid;grid-template-columns:1.12fr .88fr;align-items:center;min-height:380px;margin-top:28px;padding:56px 62px;overflow:hidden;border:1px solid #273244;border-radius:17px;background:radial-gradient(ellipse at 83% 50%,rgba(212,166,55,.17),transparent 34%),linear-gradient(115deg,#101a2a,#070c15 78%);box-shadow:0 22px 55px rgba(28,29,32,.14);color:#f7f5ef}
+.vt-delivery-eyebrow{margin:0;color:#b28b39;font-size:10px;font-weight:950;letter-spacing:.18em}
+.vt-delivery-hero h1{margin:18px 0 17px;font-size:clamp(40px,5.4vw,66px);line-height:.99;letter-spacing:-.055em;font-weight:850}
+.vt-delivery-hero h1 em{color:#e1c274;font-style:normal}
+.vt-delivery-hero-copy>p:not(.vt-delivery-eyebrow){max-width:510px;color:#b9c2cf;font-size:14px;line-height:1.8}
+.vt-delivery-hero-meta{display:flex;gap:10px;flex-wrap:wrap;margin-top:25px;color:#e3c878;font-size:9px;font-weight:900;letter-spacing:.1em}
+.vt-delivery-hero-art{position:relative;display:grid;place-items:center;min-height:250px}
+.vt-delivery-orbit{position:absolute;border:1px solid rgba(225,194,116,.3);border-radius:50%;transform:rotate(-24deg)}
+.vt-delivery-orbit-a{width:310px;height:190px}
+.vt-delivery-orbit-b{width:260px;height:260px;transform:rotate(42deg);border-color:rgba(225,194,116,.17)}
+.vt-delivery-monogram{position:relative;display:grid;place-items:center;width:145px;height:145px;border:1px solid rgba(225,194,116,.58);border-radius:50%;background:radial-gradient(circle,#1d2a3b,#080d16 70%);box-shadow:0 0 70px rgba(212,166,55,.13);font-size:56px;font-weight:950;letter-spacing:-.1em;color:#f1d88f}
+.vt-delivery-monogram span{color:#fff}
+.vt-delivery-art-caption{position:absolute;bottom:5px;color:#9ba6b5;font-size:9px;font-weight:850;letter-spacing:.2em}
+.vt-delivery-art-caption b{color:#d8b85e}
+.vt-delivery-welcome{padding:66px 0 56px}
+.vt-delivery-welcome>div:first-child{max-width:680px}
+.vt-delivery-welcome h2,.vt-delivery-included h2{margin:10px 0 9px;font-size:clamp(28px,3.8vw,40px);letter-spacing:-.045em;line-height:1.1;color:#171b24}
+.vt-delivery-welcome>div:first-child>p:last-child{color:#626b79;font-size:14px;line-height:1.75}
+.vt-delivery-access-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:27px}
+.vt-delivery-access-card{position:relative;display:flex;flex-direction:column;min-height:250px;padding:27px 29px;border:1px solid #d9d2c4;border-radius:13px;background:rgba(255,253,248,.86);box-shadow:0 9px 26px rgba(42,36,24,.045);text-decoration:none;color:#171b24;transition:transform .2s ease,border-color .2s ease,box-shadow .2s ease}
+.vt-delivery-access-card:hover{transform:translateY(-3px);border-color:#b18a3a;box-shadow:0 16px 34px rgba(42,36,24,.1)}
+.vt-delivery-access-featured{border-color:#c5a75f;background:linear-gradient(140deg,#fffdf8,#f2ead8)}
+.vt-delivery-card-icon{display:grid;place-items:center;width:38px;height:38px;border-radius:9px;background:#121c2b;color:#e3c477;font-size:11px;font-weight:950}
+.vt-delivery-card-label{margin-top:20px;color:#99711f;font-size:9px;font-weight:950;letter-spacing:.15em}
+.vt-delivery-access-card h3{margin:9px 0 7px;font-size:22px;letter-spacing:-.025em}
+.vt-delivery-access-card p{max-width:430px;margin:0;color:#667080;font-size:13px;line-height:1.7}
+.vt-delivery-access-card>span{display:flex;justify-content:space-between;align-items:center;margin-top:auto;padding-top:24px;color:#8a6418;font-size:9px;font-weight:950;letter-spacing:.12em}
+.vt-delivery-access-card>span b,.vt-delivery-setup>a b{font-size:16px}
+.vt-delivery-included{padding:46px 0 58px;border-top:1px solid #ded8ca}
+.vt-delivery-included-heading{max-width:620px}
+.vt-delivery-benefits{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:25px}
+.vt-delivery-benefits article{min-height:180px;padding:20px 18px;border:1px solid #ded7c9;border-radius:10px;background:rgba(255,253,248,.65)}
+.vt-delivery-benefits article>span{color:#a77b1e;font-size:10px;font-weight:950;letter-spacing:.12em}
+.vt-delivery-benefits h3{margin:18px 0 8px;font-size:15px;color:#202633}
+.vt-delivery-benefits p{margin:0;color:#667080;font-size:11px;line-height:1.7}
+.vt-delivery-setup{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:20px;padding:26px 29px;border:1px solid rgba(184,143,54,.36);border-radius:12px;background:linear-gradient(110deg,#111b2a,#0a111c);color:#f7f5ef}
+.vt-delivery-setup-symbol{display:grid;place-items:center;width:46px;height:46px;border:1px solid rgba(225,194,116,.45);border-radius:50%;color:#e2c274;font-size:21px}
+.vt-delivery-setup h2{margin:7px 0 5px;font-size:19px}
+.vt-delivery-setup>div:nth-child(2)>p:last-child{max-width:670px;margin:0;color:#aeb9c8;font-size:11px;line-height:1.7}
+.vt-delivery-setup>a{display:inline-flex;align-items:center;gap:13px;white-space:nowrap;color:#e2c274;text-decoration:none;font-size:9px;font-weight:950;letter-spacing:.12em}
+.vt-delivery-footer{display:flex;justify-content:space-between;gap:15px;margin-top:36px;padding-top:20px;border-top:1px solid #ded8ca;color:#78818e;font-size:9px;font-weight:850;letter-spacing:.13em}
+.vt-delivery-footer strong{color:#303744;letter-spacing:.17em}
+.vt-delivery-denied{display:grid;place-items:center;padding-top:65px}
+.vt-delivery-denied-card{max-width:620px;margin:65px auto;padding:52px 48px;text-align:center;border:1px solid #d9d1c1;border-radius:16px;background:#fffdf8;box-shadow:0 20px 55px rgba(42,36,24,.09)}
+.vt-delivery-mark{display:grid;place-items:center;width:60px;height:60px;margin:0 auto 25px;border-radius:50%;background:#111b2a;color:#e2c274;font-weight:950;font-size:18px}
+.vt-delivery-denied-card h1{margin:12px 0;font-size:clamp(30px,5vw,43px);letter-spacing:-.045em;color:#171b24}
+.vt-delivery-denied-card>p:not(.vt-delivery-eyebrow){color:#606a79;font-size:14px;line-height:1.8}
+.vt-delivery-denied-note{margin-top:22px;padding:16px;border:1px solid #e4dccb;border-radius:8px;background:#f6f2e9;color:#596271;font-size:12px;line-height:1.7}
+.vt-delivery-tagline{display:block;margin-top:30px;color:#9a762b;font-size:9px;font-weight:950;letter-spacing:.17em}
+.vt-delivery-tagline i{font-style:normal;color:#c3a35c}
+@media(max-width:760px){.vt-delivery-page{padding:24px 16px 50px}.vt-delivery-hero{grid-template-columns:1fr;padding:38px 28px 24px}.vt-delivery-hero-art{min-height:230px}.vt-delivery-access-grid{grid-template-columns:1fr}.vt-delivery-benefits{grid-template-columns:repeat(2,1fr)}.vt-delivery-setup{grid-template-columns:auto 1fr}.vt-delivery-setup>a{grid-column:2}.vt-delivery-welcome{padding:48px 0 42px}}
+@media(max-width:480px){.vt-delivery-topline{align-items:flex-start;flex-direction:column}.vt-delivery-hero{padding:32px 22px 18px}.vt-delivery-hero h1{font-size:43px}.vt-delivery-hero-meta{font-size:8px}.vt-delivery-benefits{grid-template-columns:1fr}.vt-delivery-setup{grid-template-columns:1fr}.vt-delivery-setup>a{grid-column:1}.vt-delivery-footer{flex-direction:column}.vt-delivery-denied-card{margin:35px auto;padding:36px 23px}}
+@media(prefers-reduced-motion:reduce){.vt-delivery-access-card{transition:none}}
