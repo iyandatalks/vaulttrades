@@ -41,14 +41,13 @@ function MarketplaceNotice() {
         <div className="rounded-2xl border p-6 sm:p-8 space-y-4">
           <h2 className="text-xl font-semibold">This delivery link is not authorised.</h2>
           <p className="leading-7 text-muted-foreground">
-            If you have purchased the Global Master Reseller Opportunity, return to the marketplace
-            where you placed your order and contact its support team to confirm your payment and
-            obtain your authorised purchase activation link.
+            This page is reserved for customers whose Global Master Reseller Opportunity purchase
+            has been verified. No authorised purchase was verified for this visit, so the digital
+            product and reseller access have not been released.
           </p>
           <p className="leading-7 text-muted-foreground">
-            A typed web address, search-engine result, browser referral, screenshot or order
-            reference alone cannot verify a purchase. No VaultTrades profile, reseller rights or
-            partner access can be created from this visit.
+            Entering or discovering this address does not create a purchase, customer profile,
+            licence or reseller entitlement.
           </p>
         </div>
         <footer className="text-center text-xs text-muted-foreground">
@@ -70,9 +69,6 @@ export default async function GlobalMasterResellerActivationPage() {
           <p className="text-xs font-bold tracking-[0.22em] text-amber-500">VAULTTRADES VE</p>
           <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">Global Master Reseller Opportunity</h1>
           <p className="text-sm text-muted-foreground">Discover · Trade · Grow</p>
-          <p className="inline-flex rounded-full border border-amber-500/40 px-3 py-1 text-xs font-semibold tracking-wide text-amber-600">
-            ADMIN PREVIEW · CUSTOMER-FACING INFORMATION
-          </p>
         </header>
 
         <section className="rounded-2xl border p-6 sm:p-8 space-y-6">
