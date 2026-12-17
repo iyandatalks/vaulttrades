@@ -4,7 +4,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 
 export const metadata: Metadata = {
   title: "Global Master Reseller Opportunity | VaultTrades VE",
-  description: "Global Master Reseller Opportunity purchase information and onboarding.",
+  description: "Your VaultTrades Global Master Reseller digital product and partner workspace.",
   robots: { index: false, follow: false, nocache: true },
 };
 
@@ -15,14 +15,8 @@ async function isVaultTradesAdmin() {
     const supabase = await createClient();
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) return false;
-
     const db = process.env.SUPABASE_SERVICE_ROLE_KEY ? createAdminClient() : supabase;
-    const { data: profile, error } = await db
-      .from("users")
-      .select("role")
-      .eq("auth_user_id", user.id)
-      .maybeSingle();
-
+    const { data: profile, error } = await db.from("users").select("role").eq("auth_user_id", user.id).maybeSingle();
     return !error && profile?.role === "admin";
   } catch {
     return false;
@@ -31,29 +25,18 @@ async function isVaultTradesAdmin() {
 
 function MarketplaceNotice() {
   return (
-    <main className="min-h-screen bg-background px-5 py-12 text-foreground">
-      <section className="mx-auto max-w-2xl space-y-8">
-        <header className="space-y-3 text-center">
-          <p className="text-xs font-bold tracking-[0.22em] text-amber-500">VAULTTRADES VE</p>
-          <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">Purchase confirmation required</h1>
-          <p className="text-sm text-muted-foreground">Discover · Trade · Grow</p>
-        </header>
-        <div className="rounded-2xl border p-6 sm:p-8 space-y-4">
-          <h2 className="text-xl font-semibold">This delivery link is not authorised.</h2>
-          <p className="leading-7 text-muted-foreground">
-            This page is reserved for customers whose Global Master Reseller Opportunity purchase
-            has been verified. No authorised purchase was verified for this visit, so the digital
-            product and reseller access have not been released.
-          </p>
-          <p className="leading-7 text-muted-foreground">
-            Entering or discovering this address does not create a purchase, customer profile,
-            licence or reseller entitlement.
-          </p>
+    <main className="vt-delivery-page vt-delivery-denied">
+      <div className="vt-delivery-wrap">
+        <div className="vt-delivery-brand">VAULTTRADES <span>VE</span></div>
+        <div className="vt-delivery-denied-card">
+          <div className="vt-delivery-mark">VT</div>
+          <p className="vt-delivery-eyebrow">SECURE DIGITAL PRODUCT DELIVERY</p>
+          <h1>Purchase verification required</h1>
+          <p>This delivery page is reserved for customers with a verified Global Master Reseller Opportunity purchase.</p>
+          <div className="vt-delivery-denied-note">No authorised purchase was verified for this visit. Product access and reseller entitlements have not been released.</div>
+          <span className="vt-delivery-tagline">DISCOVER <i>·</i> TRADE <i>·</i> GROW</span>
         </div>
-        <footer className="text-center text-xs text-muted-foreground">
-          VAULTTRADES VE · Secure purchase verification
-        </footer>
-      </section>
+      </div>
     </main>
   );
 }
@@ -63,65 +46,73 @@ export default async function GlobalMasterResellerActivationPage() {
   if (!isAdmin) return <MarketplaceNotice />;
 
   return (
-    <main className="min-h-screen bg-background px-5 py-12 text-foreground">
-      <section className="mx-auto max-w-4xl space-y-8">
-        <header className="space-y-3 text-center">
-          <p className="text-xs font-bold tracking-[0.22em] text-amber-500">VAULTTRADES VE</p>
-          <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">Welcome to VaultTrades Global</h1>
-          <p className="text-sm text-muted-foreground">Discover · Trade · Grow</p>
-        </header>
+    <main className="vt-delivery-page">
+      <div className="vt-delivery-wrap">
+        <div className="vt-delivery-topline">
+          <div className="vt-delivery-brand">VAULTTRADES <span>VE</span></div>
+          <div className="vt-delivery-secure"><span /> DIGITAL PRODUCT ACCESS</div>
+        </div>
 
-        <section className="rounded-2xl border p-6 sm:p-8 space-y-6">
-          <div className="space-y-3">
-            <p className="text-sm font-semibold tracking-wide text-emerald-600">GLOBAL MASTER RESELLER · DIGITAL PRODUCT</p>
-            <h2 className="text-2xl font-semibold sm:text-3xl">Your Global Master Reseller Opportunity</h2>
-            <p className="leading-7 text-muted-foreground">
-              Welcome. Your VaultTrades Global Master Reseller digital product gives you access
-              to the reseller workspace, eligible digital products and partner learning resources
-              for 24 months.
-            </p>
+        <section className="vt-delivery-hero">
+          <div className="vt-delivery-hero-copy">
+            <p className="vt-delivery-eyebrow">GLOBAL MASTER RESELLER OPPORTUNITY</p>
+            <h1>Welcome to<br /><em>VaultTrades Global.</em></h1>
+            <p>Your global reseller business starts here. Your digital product, partner workspace and learning resources are ready to explore.</p>
+            <div className="vt-delivery-hero-meta"><span>24-MONTH DIGITAL PRODUCT ACCESS</span><span>·</span><span>GLOBAL RESELLER RIGHTS</span></div>
           </div>
-
-          <div className="grid gap-3 sm:grid-cols-2">
-            <a href="/member-portal" className="rounded-xl border p-5 transition-colors hover:bg-muted/40">
-              <p className="text-xs font-semibold tracking-wide text-amber-600">YOUR DIGITAL PRODUCT</p>
-              <h3 className="mt-2 text-lg font-semibold">Open Resellers Knowledge Base</h3>
-              <p className="mt-2 text-sm leading-6 text-muted-foreground">Go directly to your partner workspace, onboarding resources, training and eligible VaultTrades tools.</p>
-              <span className="mt-4 inline-block text-sm font-semibold">Open Knowledge Base →</span>
-            </a>
-            <a href="/profile" className="rounded-xl border p-5 transition-colors hover:bg-muted/40">
-              <p className="text-xs font-semibold tracking-wide text-amber-600">YOUR ACCOUNT</p>
-              <h3 className="mt-2 text-lg font-semibold">Open My VaultTrades Profile</h3>
-              <p className="mt-2 text-sm leading-6 text-muted-foreground">Manage your profile and view your Global Master Reseller programme access.</p>
-              <span className="mt-4 inline-block text-sm font-semibold">Open My Profile →</span>
-            </a>
-          </div>
-
-          <div className="space-y-3">
-            <h3 className="text-xl font-semibold">Included with your Global Opportunity</h3>
-            <ul className="list-disc space-y-2 pl-5 text-sm leading-6 text-muted-foreground">
-              <li>Global Master Reseller Rights for eligible VaultTrades digital products.</li>
-              <li>24-month access to eligible VaultTrades digital products and tools, including the Wealth Builder.</li>
-              <li>Access to the Resellers Knowledge Base, partner onboarding and training resources.</li>
-              <li>Seven-day mentorship as part of your opportunity onboarding.</li>
-              <li>Eligibility to apply for marketplace listing, subject to VaultTrades approval. A listing is not guaranteed.</li>
-            </ul>
-          </div>
-
-          <div className="rounded-xl border p-5 space-y-2">
-            <h3 className="font-semibold">Continue with your product</h3>
-            <p className="text-sm leading-6 text-muted-foreground">
-              Start with the Resellers Knowledge Base. It contains the onboarding guidance and
-              resources for building and operating your VaultTrades reseller business. Your partner
-              website and domain setup are arranged through the onboarding process; the first
-              12 months are included in your initial purchase.
-            </p>
-            <a href="/member-portal" className="inline-flex rounded-lg bg-amber-500 px-5 py-3 text-sm font-semibold text-black">Continue to your Knowledge Base</a>
+          <div className="vt-delivery-hero-art" aria-hidden="true">
+            <div className="vt-delivery-orbit vt-delivery-orbit-a" />
+            <div className="vt-delivery-orbit vt-delivery-orbit-b" />
+            <div className="vt-delivery-monogram">VT<span>.</span></div>
+            <div className="vt-delivery-art-caption">DISCOVER <b>·</b> TRADE <b>·</b> GROW</div>
           </div>
         </section>
 
-        <p className="text-center text-xs text-muted-foreground">VAULTTRADES VE · Discover · Trade · Grow</p>
-      </section>
+        <section className="vt-delivery-welcome">
+          <div>
+            <p className="vt-delivery-eyebrow">YOUR DIGITAL PRODUCT</p>
+            <h2>Your next steps, all in one place.</h2>
+            <p>Use the secure links below to enter your VaultTrades partner workspace and manage your account.</p>
+          </div>
+          <div className="vt-delivery-access-grid">
+            <a className="vt-delivery-access-card vt-delivery-access-featured" href="/member-portal">
+              <div className="vt-delivery-card-icon">01</div>
+              <div className="vt-delivery-card-label">LEARN · BUILD · GROW</div>
+              <h3>Resellers Knowledge Base</h3>
+              <p>Partner onboarding, business resources, training modules and eligible VaultTrades tools.</p>
+              <span>OPEN KNOWLEDGE BASE <b>↗</b></span>
+            </a>
+            <a className="vt-delivery-access-card" href="/profile">
+              <div className="vt-delivery-card-icon">02</div>
+              <div className="vt-delivery-card-label">YOUR ACCOUNT</div>
+              <h3>My VaultTrades Profile</h3>
+              <p>View and manage your profile and Global Master Reseller programme access.</p>
+              <span>OPEN MY PROFILE <b>↗</b></span>
+            </a>
+          </div>
+        </section>
+
+        <section className="vt-delivery-included">
+          <div className="vt-delivery-included-heading">
+            <p className="vt-delivery-eyebrow">INSIDE YOUR OPPORTUNITY</p>
+            <h2>Built to support your global business.</h2>
+          </div>
+          <div className="vt-delivery-benefits">
+            <article><span>01</span><h3>Master Reseller Rights</h3><p>Rights to resell eligible VaultTrades digital products under the applicable reseller terms.</p></article>
+            <article><span>02</span><h3>Digital Product Access</h3><p>24-month access to eligible digital products and tools, including the Wealth Builder.</p></article>
+            <article><span>03</span><h3>Partner Learning</h3><p>Knowledge Base, onboarding resources and seven-day mentorship.</p></article>
+            <article><span>04</span><h3>Global Reach</h3><p>Multilingual partner-page access and eligibility to apply for marketplace listing, subject to VaultTrades approval. Listing is not guaranteed.</p></article>
+          </div>
+        </section>
+
+        <section className="vt-delivery-setup">
+          <div className="vt-delivery-setup-symbol">✦</div>
+          <div><p className="vt-delivery-eyebrow">PARTNER WEBSITE & DOMAIN</p><h2>Establish your digital presence.</h2><p>Your partner website and domain setup are arranged through onboarding. The first 12 months are included in your initial Global Opportunity purchase.</p></div>
+          <a href="/member-portal">VIEW ONBOARDING <b>↗</b></a>
+        </section>
+
+        <footer className="vt-delivery-footer"><strong>VAULTTRADES VE</strong><span>DISCOVER · TRADE · GROW</span></footer>
+      </div>
     </main>
   );
 }
