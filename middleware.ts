@@ -119,40 +119,9 @@ export async function middleware(request: NextRequest) {
     return response;
   }
 
-  // The activation information page is an admin-only preview until verified
-  // marketplace purchase-token redemption is implemented. Everyone else receives
-  // a clear marketplace-confirmation notice; the route itself never grants access.
-  if (pathname === "/vt-global-access-7K4M9Q2X") {
-    const previewAuth = createServerClient(
-      process.env.NEXT_PUBLIC_SUPABASE_URL!,
-      process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
-      { cookies: { getAll() { return request.cookies.getAll(); }, setAll(cookiesToSet) {
-        cookiesToSet.forEach(({ name, value, options }) => {
-          request.cookies.set(name, value);
-          response.cookies.set(name, value, options);
-        });
-      } } }
-    );
-    const { data: { user: previewUser } } = await previewAuth.auth.getUser();
-    let isPreviewAdmin = false;
-    if (previewUser && process.env.SUPABASE_SERVICE_ROLE_KEY) {
-      const previewDb = createSupabaseClient(
-        process.env.NEXT_PUBLIC_SUPABASE_URL!,
-        process.env.SUPABASE_SERVICE_ROLE_KEY,
-        { auth: { persistSession: false, autoRefreshToken: false } }
-      );
-      const { data: previewProfile } = await previewDb.from("users")
-        .select("role").eq("auth_user_id", previewUser.id).maybeSingle();
-      isPreviewAdmin = previewProfile?.role === "admin";
-    }
-    if (!isPreviewAdmin) {
-      const noticeUrl = request.nextUrl.clone();
-      noticeUrl.pathname = "/vt-global-access-7K4M9Q2X/marketplace-required";
-      noticeUrl.search = "";
-      return NextResponse.rewrite(noticeUrl);
-    }
-    return response;
-  }
+  // The activation page performs its admin-preview check in the server component,
+  // using the same Supabase server-session path as the profile/dashboard routes.
+  // The page remains publicly routable but non-admins receive the marketplace notice.
 
   // Lead capture is intentionally public. The handler validates consent, input and honeypot.
   if (pathname === "/api/marketing-leads") {
