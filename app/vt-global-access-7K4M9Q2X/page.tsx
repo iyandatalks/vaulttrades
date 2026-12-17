@@ -39,7 +39,7 @@ function MarketplaceNotice() {
           <p className="text-sm text-muted-foreground">Discover · Trade · Grow</p>
         </header>
         <div className="rounded-2xl border p-6 sm:p-8 space-y-4">
-          <h2 className="text-xl font-semibold">This page is available to confirmed purchasers only.</h2>
+          <h2 className="text-xl font-semibold">This delivery link is not authorised.</h2>
           <p className="leading-7 text-muted-foreground">
             If you have purchased the Global Master Reseller Opportunity, return to the marketplace
             where you placed your order and contact its support team to confirm your payment and
@@ -78,7 +78,7 @@ export default async function GlobalMasterResellerActivationPage() {
         <section className="rounded-2xl border p-6 sm:p-8 space-y-6">
           <div className="space-y-2">
             <p className="text-sm font-semibold tracking-wide text-amber-600">GLOBAL BUSINESS OPPORTUNITY</p>
-            <h2 className="text-2xl font-semibold sm:text-3xl">Your Global Master Reseller Opportunity</h2>
+            <h2 className="text-2xl font-semibold sm:text-3xl">Welcome to your Global Master Reseller Opportunity</h2>
             <p className="text-2xl font-bold">US$1,200 USD <span className="text-base font-medium text-muted-foreground">· Once-off purchase</span></p>
             <p className="leading-7 text-muted-foreground">
               One global opportunity. One worldwide business. Your purchase gives you Global
@@ -135,7 +135,7 @@ export default async function GlobalMasterResellerActivationPage() {
           </div>
 
           <div className="rounded-xl border p-5 space-y-2">
-            <h3 className="font-semibold">How purchase activation works</h3>
+            <h3 className="font-semibold">Your digital product delivery</h3>
             <ol className="list-decimal space-y-2 pl-5 text-sm leading-6 text-muted-foreground">
               <li>Complete checkout for the Global Master Reseller Opportunity through the marketplace.</li>
               <li>The marketplace confirms the payment and supplies an authorised, unique purchase activation link or key.</li>
