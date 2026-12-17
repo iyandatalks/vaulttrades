@@ -126,11 +126,11 @@ export default async function GlobalMasterResellerActivationPage() {
           <div className="space-y-2">
             <h3 className="text-xl font-semibold">Partner website and domain setup</h3>
             <p className="text-sm leading-6 text-muted-foreground">
-              Your partner website and domain are arranged through the onboarding process and
-              remain marked as pending until the required setup information is received and
-              approved. Website and domain setup services are separate from the US$1,200 once-off
-              opportunity price. Applicable service and renewal charges are communicated during
-              setup; no additional service is activated without the required confirmation.
+              Your partner website hosting and domain services are included in your initial
+              US$1,200 purchase for the first 12 months. Setup is arranged through onboarding and
+              your website and domain remain marked as pending until the required setup information
+              is received and approved. They are renewable annually thereafter at the applicable
+              published rates.
             </p>
           </div>
 
