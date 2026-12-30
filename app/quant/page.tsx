@@ -21,7 +21,7 @@ export default function QuantAnalyzerPage() {
   async function loadMarketData() {
     setLoading(true);
     setError("");
-    setMarketNote("Requesting current prices and historical candles from Twelve Data…");
+    setMarketNote("Loading the selected market and calculating its chart context…");
     try {
       const params = new URLSearchParams({ symbol, timeframe: INTERVALS[timeframe], outputsize: "1800", timezone: "America/New_York", indicators: "" });
       const response = await fetch(`/api/market-data?${params.toString()}`, { cache: "no-store" });
@@ -29,8 +29,18 @@ export default function QuantAnalyzerPage() {
       if (!response.ok || !payload.success || !payload.data) throw new Error(payload.error || "The market-data provider did not return a usable response.");
       if (!payload.data.candles?.length) throw new Error("The provider returned no historical candles for this instrument and timeframe.");
       setLiveData(payload.data);
-      const nyDate = new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
-      const nyMidnight = payload.data.candles.find(c => c.datetime.startsWith(nyDate) && /00:00(?::00)?$/.test(c.datetime));
+      const nyParts = (date: Date) => Object.fromEntries(new Intl.DateTimeFormat("en-US", {
+        timeZone: "America/New_York", year: "numeric", month: "2-digit", day: "2-digit",
+        hour: "2-digit", minute: "2-digit", hourCycle: "h23",
+      }).formatToParts(date).map(part => [part.type, part.value]));
+      const nowNy = nyParts(new Date());
+      const todayNy = `${nowNy.year}-${nowNy.month}-${nowNy.day}`;
+      const nyMidnight = payload.data.candles.find(c => {
+        const stamp = new Date(c.datetime.includes("T") ? c.datetime : `${c.datetime.replace(" ", "T")}Z`);
+        if (!Number.isFinite(stamp.getTime())) return false;
+        const parts = nyParts(stamp);
+        return `${parts.year}-${parts.month}-${parts.day}` === todayNy && parts.hour === "00" && parts.minute === "00";
+      });
       setSessionOpen(nyMidnight ? String(nyMidnight.open) : "");
       const price = payload.data.currentPrice;
       setMarketNote(price === null
@@ -95,7 +105,7 @@ export default function QuantAnalyzerPage() {
                 <div className="quant-field"><label>INSTRUMENT</label><select value={symbol} onChange={e=>{setSymbol(e.target.value);setLiveData(null);}}><option value="XAUUSD">XAUUSD · GOLD</option><option value="EURUSD">EURUSD</option><option value="GBPUSD">GBPUSD</option><option value="US30">US30</option><option value="NAS100">NAS100</option><option value="BTCUSD">BTCUSD</option></select></div>
                 <div className="quant-field"><label>TIMEFRAME</label><select value={timeframe} onChange={e=>{setTimeframe(e.target.value);setLiveData(null);}}>{["M1","M5","M15","M30","H1","H4","D1"].map(t=><option key={t}>{t}</option>)}</select></div>
                 <div className="quant-field"><label>CURRENT MARKET PRICE</label><input readOnly value={price === null ? "" : formatPrice(price)} placeholder="Load live market data"/></div>
-                <div className="quant-field"><label>00:00 NEW YORK OPEN</label><input readOnly value={sessionOpen ? formatPrice(Number(sessionOpen)) : (liveData ? "Not in returned history" : "Populates on load")} placeholder="Calculated from New York midnight candle"/></div>
+                <div className="quant-field"><label>00:00 NEW YORK OPEN</label><input readOnly value={sessionOpen ? formatPrice(Number(sessionOpen)) : (liveData ? "Not in returned history" : "Populates on load")} placeholder="Calculated from the 00:00 New York candle"/></div>
               </div>
               <div className="quant-action-row"><span className="quant-help">One load refreshes the market snapshot and the New York midnight reference.</span><button className="quant-button" onClick={loadMarketData} disabled={loading}>{loading?"LOADING MARKET DATA…":"LOAD LIVE MARKET DATA ↗"}</button></div>
               {error&&<div className="quant-error" role="alert">{error}</div>}
