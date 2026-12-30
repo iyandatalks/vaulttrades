@@ -55,7 +55,7 @@ export default function QuantAnalyzerPage() {
     setLoading(true); setError(""); setResult(null);
     try {
       const params = new URLSearchParams({ symbol, timeframe: TIMEFRAMES[timeframe], outputsize: "1800" });
-      const response = await fetch(\`/api/quant-analysis?\${params}\`, { cache: "no-store" });
+      const response = await fetch(`/api/quant-analysis?${params}`, { cache: "no-store" });
       const payload = await response.json() as Result;
       if (!response.ok || !payload.success || !payload.analysis) throw new Error(payload.error || "The selected market could not be analysed.");
       setResult(payload);
@@ -75,7 +75,7 @@ export default function QuantAnalyzerPage() {
   </article>;
 
   return <main className="qa">
-    <style jsx global>{\`
+    <style jsx global>{`
       .qa{min-height:100vh;background:#080d14;color:#edf2f7;padding:22px clamp(12px,3vw,38px) 48px;font-family:Arial,Helvetica,sans-serif}
       .qa *{box-sizing:border-box}.qa-wrap{max-width:1500px;margin:auto}.qa-head{display:flex;justify-content:space-between;gap:16px;align-items:center;border-bottom:1px solid #263241;padding:7px 0 18px}
       .qa-brand{display:flex;gap:12px;align-items:center}.qa-mark{width:40px;height:40px;border:1px solid #c3a35c;border-radius:9px;display:grid;place-items:center;color:#e3c477;font-weight:900;font-size:19px}.qa-brand b{font-size:13px;letter-spacing:.16em}.qa-brand small{display:block;color:#8492a4;font-size:9px;letter-spacing:.15em;margin-top:5px}
@@ -89,7 +89,7 @@ export default function QuantAnalyzerPage() {
       .qa-verdict{margin-top:13px;border:1px solid #4b4431;background:linear-gradient(145deg,#171a20,#0d131b);border-radius:10px;padding:17px}.qa-verdict h2{font-size:15px;margin:0}.qa-verdicttop{display:flex;justify-content:space-between;gap:10px;align-items:center}.qa-wait{font-size:16px;letter-spacing:.12em;color:#e2c77e;font-weight:800}.qa-verdictgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:12px}.qa-verdictgrid>div{padding:10px;border:1px solid #303c4b;border-radius:6px;background:#0a111a}.qa-verdictgrid small{display:block;color:#8593a5;font-size:8px;letter-spacing:.08em}.qa-verdictgrid b{display:block;color:#e4ce97;font-size:12px;margin-top:5px}.qa-explain{font-size:10px;line-height:1.65;color:#a4b0bf;margin:12px 0 0}.qa-footer{text-align:center;border-top:1px solid #263241;padding-top:15px;margin-top:19px;color:#778699;font-size:9px;line-height:1.7}
       @media(max-width:760px){.qa-controls{grid-template-columns:1fr 1fr}.qa-live{grid-template-columns:repeat(2,minmax(0,1fr))}.qa-live>div:last-child{grid-column:span 2}.qa-verdictgrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
       @media(max-width:520px){.qa{padding:13px 10px 34px}.qa-head{align-items:flex-start}.qa-tag{font-size:8px}.qa-controls{grid-template-columns:1fr 1fr}.qa-controls .qa-button{grid-column:1/-1;width:100%}.qa-grid{grid-template-columns:1fr}.qa-module{min-height:0}.qa-panel{padding:12px}.qa-module{padding:13px}}
-    \`}</style>
+    `}</style>
     <div className="qa-wrap">
       <header className="qa-head"><div className="qa-brand"><div className="qa-mark">V</div><div><b>VAULTTRADES</b><small>QUANT ANALYZER</small></div></div><span className="qa-tag">EDUCATIONAL MARKET INTELLIGENCE · DECISION SUPPORT</span></header>
       <section className="qa-hero"><div className="qa-eyebrow">DISCOVER · ANALYSE · VALIDATE</div><h1>VaultTrades Quant Analyzer</h1><p>Eight independent source models examine the same market snapshot. Their findings are kept distinct, then assessed together. Statistical projections and reference levels are not trade instructions; a trade remains on hold unless its source conditions are validated.</p></section>
