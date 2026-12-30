@@ -620,3 +620,97 @@ export function calculateFractalTheory(
     downBreak,upBreak,trendlineStatus,showFull,showHalf,showQuarter,showTrendlines,showPanel,
   };
 }
+
+
+export type StructureEvent = { kind:string; level:number; time:string; label:string };
+export type AdvancedMarketStructureReading = {
+  available:boolean; reason:string; swingTrend:string; internalTrend:string;
+  swingHigh:number|null; swingLow:number|null; internalHigh:number|null; internalLow:number|null;
+  swingHighLabel:string; swingLowLabel:string; internalHighLabel:string; internalLowLabel:string;
+  swingEvent:StructureEvent|null; internalEvent:StructureEvent|null;
+  lw123Status:string; lw123BreakLevel:number|null; lw123Invalidation:number|null;
+  fib:{top:number|null;bottom:number|null;equilibrium:number|null;premiumTop:number|null;premiumBottom:number|null;discountTop:number|null;discountBottom:number|null;goldenTop:number|null;goldenBottom:number|null;levels:Record<string,number|null>};
+};
+
+type StructureState={hi:number|null;lo:number|null;hiLive:boolean;loLive:boolean;trend:number;lastHigh:number|null;lastLow:number|null;highLabel:string;lowLabel:string;event:StructureEvent|null};
+function emptyStructure():StructureState{return {hi:null,lo:null,hiLive:false,loLive:false,trend:0,lastHigh:null,lastLow:null,highLabel:"—",lowLabel:"—",event:null};}
+function updateStructure(state:StructureState,c:MarketDataCandle[],i:number,len:number){
+  const center=i-len;
+  if(center>=len){
+    let isHigh=true,isLow=true;
+    for(let j=1;j<=len;j++){if(c[center].high<=c[center-j].high||c[center].high<=c[center+j].high)isHigh=false;if(c[center].low>=c[center-j].low||c[center].low>=c[center+j].low)isLow=false;}
+    if(isHigh){const value=c[center].high;state.highLabel=state.lastHigh==null?"H":value>state.lastHigh?"HH":value<state.lastHigh?"LH":"EH";state.lastHigh=value;state.hi=value;state.hiLive=true;}
+    if(isLow){const value=c[center].low;state.lowLabel=state.lastLow==null?"L":value>state.lastLow?"HL":value<state.lastLow?"LL":"EL";state.lastLow=value;state.lo=value;state.loLive=true;}
+  }
+  const bar=c[i];
+  if(state.hiLive&&state.hi!=null&&bar.close>state.hi){
+    const kind=state.trend===-1?"CHoCH Bull":"BOS Bull";
+    state.event={kind,level:state.hi,time:bar.datetime,label:kind};
+    state.hiLive=false;state.trend=1;
+  }
+  if(state.loLive&&state.lo!=null&&bar.close<state.lo){
+    const kind=state.trend===1?"CHoCH Bear":"BOS Bear";
+    state.event={kind,level:state.lo,time:bar.datetime,label:kind};
+    state.loLive=false;state.trend=-1;
+  }
+}
+
+export function calculateAdvancedMarketStructure(candles:MarketDataCandle[],intervalMs:number):AdvancedMarketStructureReading{
+  const c=confirmed(candles,intervalMs);
+  const noFib={top:null,bottom:null,equilibrium:null,premiumTop:null,premiumBottom:null,discountTop:null,discountBottom:null,goldenTop:null,goldenBottom:null,levels:{"0":null,"0.236":null,"0.382":null,"0.5":null,"0.618":null,"0.786":null,"1":null}} as AdvancedMarketStructureReading["fib"];
+  if(c.length<40)return {available:false,reason:"At least 40 confirmed candles are required to establish the source swing, internal and 1-2-3 pivot sequences.",swingTrend:"UNAVAILABLE",internalTrend:"UNAVAILABLE",swingHigh:null,swingLow:null,internalHigh:null,internalLow:null,swingHighLabel:"—",swingLowLabel:"—",internalHighLabel:"—",internalLowLabel:"—",swingEvent:null,internalEvent:null,lw123Status:"WAITING",lw123BreakLevel:null,lw123Invalidation:null,fib:noFib};
+  const swing=emptyStructure(),internal=emptyStructure();
+  const lwPivots:Array<{type:"H"|"L";price:number;index:number;time:string}>=[];
+  let lw123Status="Waiting",lw123BreakLevel:number|null=null,lw123Invalidation:number|null=null,lw123Direction:"bull"|"bear"|null=null;
+  for(let i=0;i<c.length;i++){
+    updateStructure(swing,c,i,10);
+    updateStructure(internal,c,i,3);
+    const center=i-5;
+    if(center>=5){
+      let isHigh=true,isLow=true;
+      for(let j=1;j<=5;j++){if(c[center].high<=c[center-j].high||c[center].high<=c[center+j].high)isHigh=false;if(c[center].low>=c[center-j].low||c[center].low>=c[center+j].low)isLow=false;}
+      if(isHigh){
+        const pivot={type:"H" as const,price:c[center].high,index:center,time:c[center].datetime};
+        if(lwPivots.at(-1)?.type==="H"){if(pivot.price>lwPivots.at(-1)!.price)lwPivots[lwPivots.length-1]=pivot;}
+        else lwPivots.push(pivot);
+      }
+      if(isLow){
+        const pivot={type:"L" as const,price:c[center].low,index:center,time:c[center].datetime};
+        if(lwPivots.at(-1)?.type==="L"){if(pivot.price<lwPivots.at(-1)!.price)lwPivots[lwPivots.length-1]=pivot;}
+        else lwPivots.push(pivot);
+      }
+      if(lwPivots.length>12)lwPivots.shift();
+      const p=lwPivots.slice(-3);
+      if(p.length===3&&p[0].type==="H"&&p[1].type==="L"&&p[2].type==="H"&&p[2].price<p[0].price&&p[2].price>p[1].price){
+        lw123Direction="bear";lw123BreakLevel=p[1].price;lw123Invalidation=p[2].price;lw123Status="Armed bear · break "+p[1].price;
+      }else if(p.length===3&&p[0].type==="L"&&p[1].type==="H"&&p[2].type==="L"&&p[2].price>p[0].price&&p[2].price<p[1].price){
+        lw123Direction="bull";lw123BreakLevel=p[1].price;lw123Invalidation=p[2].price;lw123Status="Armed bull · break "+p[1].price;
+      }
+    }
+    const bar=c[i];
+    if(lw123Direction==="bull"&&lw123BreakLevel!=null&&lw123Invalidation!=null){
+      if(bar.close<lw123Invalidation){lw123Status="Waiting";lw123Direction=null;lw123BreakLevel=null;lw123Invalidation=null;}
+      else if(bar.close>lw123BreakLevel){lw123Status="Bull break";}
+    }else if(lw123Direction==="bear"&&lw123BreakLevel!=null&&lw123Invalidation!=null){
+      if(bar.close>lw123Invalidation){lw123Status="Waiting";lw123Direction=null;lw123BreakLevel=null;lw123Invalidation=null;}
+      else if(bar.close<lw123BreakLevel){lw123Status="Bear break";}
+    }
+  }
+  const top=swing.hi,bottom=swing.lo;
+  let fib=noFib;
+  if(top!=null&&bottom!=null&&top>bottom){
+    const bear=swing.trend===-1,span=top-bottom;
+    const px=(ratio:number)=>bear?bottom+ratio*span:top-ratio*span;
+    const values={"0":px(0),"0.236":px(0.236),"0.382":px(0.382),"0.5":px(0.5),"0.618":px(0.618),"0.786":px(0.786),"1":px(1)};
+    const g1=values["0.618"],g2=values["0.786"],mid=values["0.5"];
+    fib={top,bottom,equilibrium:mid,premiumTop:top,premiumBottom:mid,discountTop:mid,discountBottom:bottom,goldenTop:Math.max(g1,g2),goldenBottom:Math.min(g1,g2),levels:values};
+  }
+  const trend=(v:number)=>v===1?"BULLISH":v===-1?"BEARISH":"NEUTRAL";
+  return {
+    available:true,reason:"Source defaults: swing pivots 10×10, internal pivots 3×3 and LW 1-2-3 pivots 5×5. All updates run on confirmed bars. Each structure state updates pivots before checking close breaks; an opposite prior trend makes the break CHoCH, otherwise BOS. Fibonacci levels use the last swing high/low with the source direction-dependent formula.",
+    swingTrend:trend(swing.trend),internalTrend:trend(internal.trend),
+    swingHigh:swing.hi,swingLow:swing.lo,internalHigh:internal.hi,internalLow:internal.lo,
+    swingHighLabel:swing.highLabel,swingLowLabel:swing.lowLabel,internalHighLabel:internal.highLabel,internalLowLabel:internal.lowLabel,
+    swingEvent:swing.event,internalEvent:internal.event,lw123Status,lw123BreakLevel,lw123Invalidation,fib,
+  };
+}
