@@ -37,12 +37,12 @@ export function calculateBookmap(candles: MarketDataCandle[]) {
   const c=confirmed(candles,0);
   const last=c.at(-1);
   if(!last || c.length<100) return {available:false,reason:"At least 100 candles are required for the source volume-percentile lookback.",metrics:null,signals:[] as string[]};
-  if(c.filter(x=>x.volume!==null).length<100) return {available:false,reason:"The market-data feed does not provide 100 actual volume observations. Estimated buy/sell volume, delta, imbalance and absorption are withheld rather than calculated from zero or invented volume.",metrics:null,signals:[] as string[]};
+  if(c.slice(-100).some(x=>x.volume===null)) return {available:false,reason:"The source percentile calculation requires actual volume on each of the latest 100 candles. The feed has missing volume observations in that lookback, so estimated buy/sell volume, delta, imbalance and absorption are withheld rather than filled with zero or invented values.",metrics:null,signals:[] as string[]};
   const range=Math.max(last.high-last.low,Number.EPSILON);
   const closePosition=Math.max(0,Math.min(1,(last.close-last.low)/range));
   const buy= (last.volume??0)*closePosition, sell=(last.volume??0)*(1-closePosition);
   const delta=buy-sell, total=buy+sell, deltaPercent=total>0?delta/total:0;
-  const volumes=c.slice(-100).map(x=>x.volume??0);
+  const volumes=c.slice(-100).map(x=>x.volume as number);
   const spike=percentileNearest(volumes,85), extreme=percentileNearest(volumes,95);
   const highVolume=last.volume!=null&&spike!=null&&last.volume>=spike;
   const extremeVolume=last.volume!=null&&extreme!=null&&last.volume>=extreme;
