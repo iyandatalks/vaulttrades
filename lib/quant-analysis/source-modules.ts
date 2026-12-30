@@ -96,3 +96,121 @@ export function calculateIavm(gold:MarketDataCandle[], dxy:MarketDataCandle[], u
   const under=30,over=70;
   return {available:true,reason:"Hourly two-driver OLS valuation of gold returns against DXY returns and US02Y yield changes. Each completed hourly bar uses its own rolling 100-bar OLS fit; the score uses the 100-bar rolling excess-return deviation, centred at 50 with 15 points per z-score.",score,regime:score<15?"EXTREME FEAR · DEEPLY UNDERVALUED":score<under?"FEAR · UNDERVALUED":score>85?"EXTREME GREED · DEEPLY OVERVALUED":score>over?"GREED · OVERVALUED":"FAIR-VALUE RANGE",fairValue:fair,upperBand:fair*Math.exp(band),lowerBand:fair*Math.exp(-band),zScore:z,relativeDeviationPct:(Math.exp(current-m)-1)*100,thresholds:{under,over},driverBetas:latestFit,observations:returns.length};
 }
+
+
+export type MonteCarloProjection = {
+  available: boolean; reason: string; simulations: number; horizon: number; returnCount: number;
+  meanPrice: number | null; expectedReturnPct: number | null; meanDirection: string;
+  bands: Array<{ step: number; mean: number; lower68: number; upper68: number; lower90: number; upper90: number; lower95: number; upper95: number }>;
+  finishHigherProbability: number | null; finishLowerProbability: number | null;
+  finishBeyond95UpperProbability: number | null; finishBelow95LowerProbability: number | null;
+  touch90UpperProbability: number | null; touch90LowerProbability: number | null;
+  touch95UpperProbability: number | null; touch95LowerProbability: number | null;
+  finalBands: { lower68: number; upper68: number; lower90: number; upper90: number; lower95: number; upper95: number } | null;
+  samplingMode: string; blockLength: number; randomSeed: number; valuation: string;
+};
+
+function seededUnit(seed: number) {
+  // Stable per-draw seed so a market snapshot can be reproduced.
+  let x = seed | 0;
+  x = Math.imul(x ^ (x >>> 16), 0x21f0aaad);
+  x = Math.imul(x ^ (x >>> 15), 0x735a2d97);
+  x ^= x >>> 15;
+  return (x >>> 0) / 4294967296;
+}
+function seededIndex(count: number, seed: number) {
+  return Math.min(count - 1, Math.floor(seededUnit(seed) * count));
+}
+
+export function calculateMonteCarlo(
+  candles: MarketDataCandle[],
+  options: { lookback?: number; simulations?: number; horizon?: number; samplingMode?: "Block Resampling" | "Individual Returns"; blockLength?: number; randomSeed?: number; mintick?: number } = {},
+): MonteCarloProjection {
+  const lookback = options.lookback ?? 250;
+  const simulations = options.simulations ?? 300;
+  const horizon = options.horizon ?? 40;
+  const samplingMode = options.samplingMode ?? "Block Resampling";
+  const blockLength = options.blockLength ?? 5;
+  const randomSeed = options.randomSeed ?? 42;
+  const mintick = options.mintick ?? 0.01;
+  const close = candles.at(-1)?.close;
+  const historical = candles.slice(-Math.min(candles.length, lookback + 1));
+  const returns: number[] = [];
+  for (let i = historical.length - 1; i > 0; i--) {
+    const current = historical[i].close;
+    const previous = historical[i - 1].close;
+    if (current > 0 && previous > 0) returns.push(Math.log(current / previous));
+  }
+  if (!finite(close) || returns.length < 30) {
+    return {
+      available: false, reason: "The source requires at least 30 valid historical log returns. It uses a 250-bar lookback, 300 simulations, a 40-bar horizon, block resampling with block length 5 and seed 42 by default.",
+      simulations, horizon, returnCount: returns.length, meanPrice: null, expectedReturnPct: null, meanDirection: "UNAVAILABLE", bands: [],
+      finishHigherProbability: null, finishLowerProbability: null, finishBeyond95UpperProbability: null, finishBelow95LowerProbability: null,
+      touch90UpperProbability: null, touch90LowerProbability: null, touch95UpperProbability: null, touch95LowerProbability: null,
+      finalBands: null, samplingMode, blockLength, randomSeed, valuation: "NOT ASSESSED",
+    };
+  }
+
+  const paths: number[][] = Array.from({ length: simulations }, () => []);
+  const finals: number[] = [];
+  const pathMax: number[] = [];
+  const pathMin: number[] = [];
+  const barsIndex = candles.length - 1;
+
+  for (let path = 0; path < simulations; path++) {
+    let price = close;
+    let blockStart = 0;
+    let maximum = close;
+    let minimum = close;
+    for (let step = 0; step < horizon; step++) {
+      const seedValue = randomSeed + barsIndex * 1009 + path * 101 + step * 17;
+      let sampleIndex: number;
+      if (samplingMode === "Block Resampling") {
+        if (step % blockLength === 0) blockStart = seededIndex(returns.length, seedValue);
+        sampleIndex = (blockStart + (step % blockLength)) % returns.length;
+      } else {
+        sampleIndex = seededIndex(returns.length, seedValue);
+      }
+      price *= Math.exp(returns[sampleIndex]);
+      maximum = Math.max(maximum, price);
+      minimum = Math.min(minimum, price);
+      paths[path].push(price);
+    }
+    finals.push(price);
+    pathMax.push(maximum);
+    pathMin.push(minimum);
+  }
+
+  const bands: MonteCarloProjection["bands"] = [];
+  for (let step = 0; step < horizon; step++) {
+    const values = paths.map(path => path[step]);
+    const average = values.reduce((sum, value) => sum + value, 0) / simulations;
+    const deviation = Math.sqrt(values.reduce((sum, value) => sum + (value - average) ** 2, 0) / simulations);
+    bands.push({
+      step: step + 1, mean: average,
+      lower68: Math.max(mintick, average - deviation), upper68: average + deviation,
+      lower90: Math.max(mintick, average - deviation * 1.645), upper90: average + deviation * 1.645,
+      lower95: Math.max(mintick, average - deviation * 1.96), upper95: average + deviation * 1.96,
+    });
+  }
+  const finalBands = bands.at(-1)!;
+  const count = (test: (path: number, final: number) => boolean) => finals.filter((value, i) => test(i, value)).length * 100 / simulations;
+  const meanPrice = finals.reduce((sum, value) => sum + value, 0) / simulations;
+  return {
+    available: true,
+    reason: "Source model: historical log returns; 300 seeded paths over 40 bars; block resampling selects a new start every 5 steps and then walks contiguous wrapped return indices. The mean and population deviation are calculated at each horizon step; bands use ±1, ±1.645 and ±1.96 standard deviations. Finish and touch probabilities are path counts divided by simulations.",
+    simulations, horizon, returnCount: returns.length, meanPrice,
+    expectedReturnPct: (meanPrice / close - 1) * 100,
+    meanDirection: meanPrice > close ? "HIGHER" : meanPrice < close ? "LOWER" : "FLAT",
+    bands,
+    finishHigherProbability: count((_i, value) => value > close),
+    finishLowerProbability: count((_i, value) => value < close),
+    finishBeyond95UpperProbability: count((_i, value) => value >= finalBands.upper95),
+    finishBelow95LowerProbability: count((_i, value) => value <= finalBands.lower95),
+    touch90UpperProbability: pathMax.filter(value => value >= finalBands.upper90).length * 100 / simulations,
+    touch90LowerProbability: pathMin.filter(value => value <= finalBands.lower90).length * 100 / simulations,
+    touch95UpperProbability: pathMax.filter(value => value >= finalBands.upper95).length * 100 / simulations,
+    touch95LowerProbability: pathMin.filter(value => value <= finalBands.lower95).length * 100 / simulations,
+    finalBands, samplingMode, blockLength, randomSeed, valuation: "NOT ASSESSED",
+  };
+}
