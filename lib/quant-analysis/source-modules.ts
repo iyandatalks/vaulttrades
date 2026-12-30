@@ -221,13 +221,21 @@ export function calculateMonteCarlo(
 }
 
 
+
+function sumDelta(bars:MarketDataCandle[]) {
+  if(!bars.length||bars.some(x=>x.volume===null))return {available:false,buy:0,sell:0,cvd:0};
+  let buy=0,sell=0;
+  for(const bar of bars){if(bar.close>bar.open)buy+=bar.volume??0;else if(bar.close<bar.open)sell+=bar.volume??0;}
+  return {available:true,buy,sell,cvd:buy-sell};
+}
+
 export type SessionProfileReading = {
   available: boolean; reason: string; sessionLabel: string | null; rowStep: number | null;
   poc: number | null; vah: number | null; val: number | null;
   previousPoc: number | null; previousVah: number | null; previousVal: number | null;
   vwap: number | null; vwapUpper: number | null; vwapLower: number | null;
   valueAreaState: string; hvn: number[]; lvn: number[]; singlePrints: number[];
-  buyVolume: number | null; sellVolume: number | null; cvd: number | null;
+  singlePrintZones: Array<{bottom:number;top:number}>; buyVolume: number | null; sellVolume: number | null; cvd: number | null; vwapBias: "BULLISH" | "BEARISH" | "AT VWAP" | "UNAVAILABLE";
 };
 
 function sessionParts(value: string, timezone: string) {
@@ -237,7 +245,7 @@ function sessionParts(value: string, timezone: string) {
   return { date, year: Number(out.year), month: Number(out.month), day: Number(out.day), hour: Number(out.hour), minute: Number(out.minute) };
 }
 
-function makeProfile(bars: MarketDataCandle[], rowStep: number, vaPct: number) {
+function makeProfile(bars: MarketDataCandle[], rowStep: number, vaPct: number, hvnMult=1.5, lvnMult=0.5, spFrac=0.35, spBound=1, spMinRows=2) {
   const rows = new Map<number, number>();
   let totalVolume = 0;
   let weightedPrice = 0;
@@ -274,12 +282,23 @@ function makeProfile(bars: MarketDataCandle[], rowStep: number, vaPct: number) {
   }
   const averageRowVolume = totalVolume / rowEntries.length;
   const hvn: number[] = [], lvn: number[] = [], singlePrints: number[] = [];
-  for (const [row, volume] of rowEntries) {
-    const level = row * rowStep;
-    if (volume >= averageRowVolume * 1.5) hvn.push(level);
-    if (volume <= averageRowVolume * 0.5) lvn.push(level);
-    if (volume < averageRowVolume * 0.35) singlePrints.push(level);
+  const singlePrintZones: Array<{bottom:number;top:number}> = [];
+  const minIndex=rowEntries[0][0], maxIndex=rowEntries.at(-1)![0], rowVolumes:number[]=[];
+  for(let row=minIndex;row<=maxIndex;row++) rowVolumes.push(rows.get(row)??0);
+  const prefixMax:number[]=[], suffixMax:number[]=[]; let running=0;
+  for(let i=0;i<rowVolumes.length;i++){running=Math.max(running,rowVolumes[i]);prefixMax[i]=running;}
+  running=0; for(let i=rowVolumes.length-1;i>=0;i--){running=Math.max(running,rowVolumes[i]);suffixMax[i]=running;}
+  let spStart=-1;
+  for(let i=0;i<rowVolumes.length;i++){
+    const volume=rowVolumes[i], row=minIndex+i, level=row*rowStep;
+    const interior=i>0&&i<rowVolumes.length-1, prev=rowVolumes[Math.max(0,i-1)], next=rowVolumes[Math.min(rowVolumes.length-1,i+1)];
+    const isHvn=interior&&volume>=averageRowVolume*hvnMult&&volume>=prev&&volume>=next;
+    const isLvn=interior&&volume<=averageRowVolume*lvnMult&&volume<=prev&&volume<=next;
+    const isSp=interior&&volume<averageRowVolume*spFrac&&prefixMax[i-1]>=averageRowVolume*spBound&&suffixMax[i+1]>=averageRowVolume*spBound;
+    if(isHvn)hvn.push(level); if(isLvn)lvn.push(level); if(isSp){singlePrints.push(level);if(spStart<0)spStart=i;}
+    else if(spStart>=0){if(i-spStart>=spMinRows)singlePrintZones.push({bottom:(minIndex+spStart)*rowStep,top:(minIndex+i)*rowStep});spStart=-1;}
   }
+  if(spStart>=0&&rowVolumes.length-spStart>=spMinRows)singlePrintZones.push({bottom:(minIndex+spStart)*rowStep,top:(maxIndex+1)*rowStep});
   const vwap = weightedPrice / totalVolume;
   const weightedVariance = bars.reduce((sum, bar) => {
     const volume = bar.volume ?? 0;
@@ -292,7 +311,7 @@ function makeProfile(bars: MarketDataCandle[], rowStep: number, vaPct: number) {
   const val = lowRow * rowStep;
   return {
     poc: pocRow * rowStep, vah, val, vwap, vwapUpper: vwap + band, vwapLower: vwap - band,
-    hvn, lvn, singlePrints,
+    hvn, lvn, singlePrints, singlePrintZones,
     valueAreaState: lastClose > vah ? "ABOVE VALUE" : lastClose < val ? "BELOW VALUE" : "INSIDE VALUE",
   };
 }
@@ -301,6 +320,7 @@ export function calculateSessionProfile(
   candles: MarketDataCandle[],
   dailyCandles: MarketDataCandle[] = [],
   options: { timezone?: string; sessionMode?: "Daily (custom start)" | "Custom session"; dayStartHr?: number; customSession?: string; targetRows?: number; manualStep?: number; rowMode?: "Auto" | "Manual"; vaPct?: number; vwapMult?: number; mintick?: number } = {},
+  lowerTimeframeCandles: MarketDataCandle[] = [],
 ): SessionProfileReading {
   const timezone = options.timezone ?? "America/New_York";
   const sessionMode = options.sessionMode ?? "Daily (custom start)";
@@ -319,7 +339,7 @@ export function calculateSessionProfile(
   if (rowMode === "Auto" && !finite(baseAtr)) return {
     available:false, reason:"The source auto row size requires prior daily ATR(14), falling back to local ATR(14) × 5 when the daily value is unavailable. No valid ATR history is available.",
     sessionLabel:null,rowStep:null,poc:null,vah:null,val:null,previousPoc:null,previousVah:null,previousVal:null,
-    vwap:null,vwapUpper:null,vwapLower:null,valueAreaState:"UNAVAILABLE",hvn:[],lvn:[],singlePrints:[],buyVolume:null,sellVolume:null,cvd:null,
+    vwap:null,vwapUpper:null,vwapLower:null,valueAreaState:"UNAVAILABLE",hvn:[],lvn:[],singlePrints:[],singlePrintZones:[],buyVolume:null,sellVolume:null,cvd:null,vwapBias:"UNAVAILABLE",
   };
   const rawStep = rowMode === "Auto" ? (baseAtr as number) / targetRows : manualStep;
   const rowStep = Math.max(1, Math.round(rawStep / mintick)) * mintick;
@@ -366,15 +386,20 @@ export function calculateSessionProfile(
     vwap:null,vwapUpper:null,vwapLower:null,valueAreaState:"UNAVAILABLE",hvn:[],lvn:[],singlePrints:[],buyVolume:null,sellVolume:null,cvd:null,
   };
   const previousProfile = previous?.[1].every(x=>x.volume!==null) ? makeProfile(previous[1],rowStep,vaPct) : null;
+  const sessionStart=timeKey(currentBars[0].datetime), sessionEnd=timeKey(currentBars.at(-1)!.datetime);
+  const intrabars=lowerTimeframeCandles.filter(x=>timeKey(x.datetime)>=sessionStart&&timeKey(x.datetime)<=sessionEnd&&x.volume!==null);
+  const deltaBars=intrabars.length?intrabars:currentBars.length&&currentBars.every(x=>x.volume!==null)?currentBars:[];
+  const delta=sumDelta(deltaBars);
   return {
     available:true,
-    reason:`Source settings: ${sessionMode}; timezone ${timezone}; daily start ${dayStartHr}:00 or custom session ${customSession}; target rows ${targetRows}; row mode ${rowMode}; manual step ${manualStep}; value area ${vaPct}%; VWAP band multiplier ${vwapMult}. Profile volume is evenly allocated across each candle's touched price rows; ranges over 300 rows fall back to the close row. VWAP uses HLC3 anchored to the same session start. CVD and buy/sell delta remain withheld because the exact source-side allocation method is not yet validated in this port.`,
+    reason:`Source settings: ${sessionMode}; timezone ${timezone}; daily start ${dayStartHr}:00 or custom session ${customSession}; target rows ${targetRows}; row mode ${rowMode}; manual step ${manualStep}; value area ${vaPct}%; VWAP band multiplier ${vwapMult}. Profile volume is evenly allocated across each candle's touched price rows; ranges over 300 rows fall back to the close row. VWAP uses HLC3 anchored to the same session start. CVD uses lower-timeframe candle direction when that feed is supplied; it remains an approximation, not exchange-reported aggressor flow.`,
     sessionLabel:current[0],rowStep,poc:profile.poc,vah:profile.vah,val:profile.val,
     previousPoc:previousProfile?.poc??null,previousVah:previousProfile?.vah??null,previousVal:previousProfile?.val??null,
     vwap:profile.vwap,vwapUpper:profile.vwap + (profile.vwapUpper-profile.vwap)*vwapMult,
     vwapLower:profile.vwap - (profile.vwap-profile.vwapLower)*vwapMult,
-    valueAreaState:profile.valueAreaState,hvn:profile.hvn,lvn:profile.lvn,singlePrints:profile.singlePrints,
-    buyVolume:null,sellVolume:null,cvd:null,
+    valueAreaState:profile.valueAreaState,hvn:profile.hvn,lvn:profile.lvn,singlePrints:profile.singlePrints,singlePrintZones:profile.singlePrintZones,
+    buyVolume:delta.available?delta.buy:null,sellVolume:delta.available?delta.sell:null,cvd:delta.available?delta.cvd:null,
+    vwapBias:currentBars.at(-1)!.close>profile.vwap?"BULLISH":currentBars.at(-1)!.close<profile.vwap?"BEARISH":"AT VWAP",
   };
 }
 
