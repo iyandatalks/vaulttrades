@@ -56,7 +56,7 @@ export async function GET(request: Request) {
       getTwelveDataTimeSeries({ symbol: "US02Y", timeframe: "1H", outputsize: 1500, timezone: "UTC" }).catch(() => null),
     ]) : [null, null, null];
     const iavm = isGold && ["1m", "5m", "15m", "30m", "1H"].includes(timeframe) && valuationFeeds[0] && valuationFeeds[1] && valuationFeeds[2]
-      ? calculateIavm(valuationFeeds[0].candles, valuationFeeds[1].candles, valuationFeeds[2].candles)
+      ? calculateIavm(valuationFeeds[0].candles, valuationFeeds[1].candles, valuationFeeds[2].candles, data.candles.at(-1)?.close ?? null)
       : { available: false, reason: !isGold ? "IAVM is defined for the Gold chart only." : !["1m", "5m", "15m", "30m", "1H"].includes(timeframe) ? "The source requires the chart timeframe to be no higher than its 1-hour valuation timeframe." : "The DXY or US 2-year yield hourly driver series could not be retrieved; IAVM is withheld.", score: null, regime: "UNAVAILABLE", fairValue: null, upperBand: null, lowerBand: null, zScore: null, relativeDeviationPct: null, thresholds: { under: 30, over: 70 }, driverBetas: null, observations: 0 };
     const goldSession = /^(XAUUSD|XAU\/USD|GOLD)$/i.test(symbol) ? goldMidnightReference(data.candles, timeframe) : null;
     return Response.json({
@@ -65,7 +65,7 @@ export async function GET(request: Request) {
         marketStructure: { status: "connected", source: "Live candle structure and existing market-context calculations" },
         goldMoNy: { status: goldSession?.available ? "connected" : goldSession ? "waiting_for_confirmed_candle" : "instrument_specific", source: "Confirmed 00:00 New York reference and 10-unit confirmed-close bias rule" },
         sessionVwap: { status: "partial", source: "Available-volume VWAP context; original session profile source rules still require validation" },
-        valuationIavm: { status: iavm.available ? "connected" : "partial", source: iavm.reason },
+        valuationIavm: { status: "partial", source: iavm.available ? `${iavm.reason} Valuation score, fair value and statistical bands are active; source-qualified supply/demand zones and structure-break confirmations remain to be ported.` : iavm.reason },
         fractalTheory: { status: "awaiting_source_port", source: "Original source conditions have not yet been ported into this runtime" },
         larryWilliams: { status: "awaiting_source_port", source: "Original probable-high/low and overshoot conditions have not yet been ported into this runtime" },
         monteCarlo: { status: "awaiting_source_port", source: "Original simulation configuration and calibration must be preserved before publishing probabilities" },
