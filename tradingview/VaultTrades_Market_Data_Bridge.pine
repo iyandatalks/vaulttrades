@@ -1,5 +1,5 @@
 //@version=6
-indicator("VaultTrades Market Data Bridge", overlay=false, dynamic_requests=true)
+indicator("VaultTrades Market Data Bridge", overlay=false, dynamic_requests=true, max_bars_back=5000)
 
 // Run on a SPOT XAUUSD 1-minute chart. One alert using "Any alert() function call"
 // posts both the latest completed bars and historical batches to VaultTrades.
