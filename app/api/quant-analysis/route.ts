@@ -1,6 +1,6 @@
 import { getTwelveDataTimeSeries } from "../../../lib/market-data/twelvedata";
 import { buildAnalyzerMarketContext } from "../../../lib/market-data/indicators";
-import { calculateBookmap, calculateFractalTheory, calculateIavm, calculateIavmLayer3, calculateLarryWilliams, calculateMonteCarlo, calculateSessionProfile } from "../../../lib/quant-analysis/source-modules";
+import { calculateAdvancedMarketStructure, calculateBookmap, calculateFractalTheory, calculateIavm, calculateIavmLayer3, calculateLarryWilliams, calculateMonteCarlo, calculateSessionProfile } from "../../../lib/quant-analysis/source-modules";
 
 export const runtime = "nodejs";
 const INTERVAL_MS: Record<string, number> = {
@@ -101,6 +101,7 @@ export async function GET(request: Request) {
     const data = await getTwelveDataTimeSeries({ symbol, timeframe, outputsize, timezone: "UTC" });
     const analysis = buildAnalyzerMarketContext(data.candles, data.symbol, timeframe, ["SMA", "Moving Average Channel", "EMA", "ATR", "VWAP", "RSI", "MACD", "Bollinger Bands", "ADX", "Stochastic", "MFI", "RVOL", "SMI"]);
     const bookmap = calculateBookmap(data.candles);
+    const advancedMarketStructure = calculateAdvancedMarketStructure(data.candles, INTERVAL_MS[timeframe] ?? 900_000);
     const fractalTheory = calculateFractalTheory(data.candles, INTERVAL_MS[timeframe] ?? 900_000, { baseRange: 100, rangeAnchor: 0, toleranceATR: 0.2, leftBars: 5, rightBars: 5, atrLen: 14 });
     const larryWilliams = calculateLarryWilliams(data.candles, INTERVAL_MS[timeframe] ?? 900_000);
     const monteCarlo = calculateMonteCarlo(data.candles, { lookback: 250, simulations: 300, horizon: 40, samplingMode: "Block Resampling", blockLength: 5, randomSeed: 42, mintick: 0.01 });
@@ -133,7 +134,7 @@ export async function GET(request: Request) {
         bookmap: { status: bookmap.available ? "connected" : "partial", source: bookmap.reason },
         advancedMarketStructure: { status: "partial", source: "Current pivot and EMA context is available; original structure rules remain to be ported" },
       },
-      sourceReadings: { bookmap, fractalTheory, iavm, iavmLayer3, larryWilliams, monteCarlo, sessionProfile },
+      sourceReadings: { advancedMarketStructure, bookmap, fractalTheory, iavm, iavmLayer3, larryWilliams, monteCarlo, sessionProfile },
       tradePlan: { status: "no_validated_setup", reason: "The original setup-specific entry, confirmation, invalidation and target rules are not all active in this runtime. No trade levels are published." },
       fetchedAt: new Date().toISOString(),
     });
