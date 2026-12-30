@@ -92,7 +92,7 @@ export function calculateIavm(gold:MarketDataCandle[], dxy:MarketDataCandle[], u
   const scoreHistory:Array<{timestamp:number;score:number}>=[];
   for(let i=99;i<deviations.length;i++){
     const window=deviations.slice(i-99,i+1), wm=mean(window)!, ws=stdev(window)!;
-    if(ws>0) scoreHistory.push({timestamp:returns[i+99].t+3_600_000,score:Math.max(0,Math.min(100,50+((deviations[i]-wm)/ws)*15))});
+    if(ws>0) scoreHistory.push({timestamp:returns[i+198].t+3_600_000,score:Math.max(0,Math.min(100,50+((deviations[i]-wm)/ws)*15))});
   }
   const history=deviations.slice(-100), current=history.at(-1)!, m=mean(history)!, sd=stdev(history)!;
   if(!(sd>0)||!latestFit)return {available:false,reason:"The rolling excess-return deviation has zero variance or the rolling OLS fit is singular; valuation is withheld.",score:null,regime:"UNAVAILABLE",fairValue:null,upperBand:null,lowerBand:null,zScore:null,relativeDeviationPct:null,thresholds:{under:30,over:70},driverBetas:latestFit,observations:returns.length,scoreHistory};
