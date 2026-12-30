@@ -107,16 +107,15 @@ export async function GET(request: Request) {
     // Keep Twelve Data as the spot OHLC source; add only the missing TradingView
     // broker-feed volume and the exact macro drivers specified by the IAVM model.
     const supportedBridgeTimeframes = ["1m","5m","15m","30m","1H","4H","1D"];
-    const [bridgeGold, bridgeDaily, bridgeLower, bridgeGoldHourly, dxyFeed, yieldFeed] = isGold
+    const [bridgeGold, bridgeDaily, bridgeLower, dxyFeed, yieldFeed] = isGold
       ? await Promise.all([
           supportedBridgeTimeframes.includes(timeframe) ? loadTradingViewBars("XAUUSD", timeframe as BridgeTimeframe, outputsize) : Promise.resolve([]),
           loadTradingViewBars("XAUUSD", "1D", 40),
           loadTradingViewBars("XAUUSD", "1m", 5000),
-          loadTradingViewBars("XAUUSD", "1H", 1500),
           loadTradingViewBars("TVC:DXY", "1H", 1500),
           loadTradingViewBars("TVC:US02Y", "1H", 1500),
         ])
-      : [[], [], [], [], [], []];
+      : [[], [], [], [], []];
     data.candles = mergeTradingViewVolume(data.candles, bridgeGold, timeframe);
     const analysis = buildAnalyzerMarketContext(data.candles, data.symbol, timeframe, ["SMA", "Moving Average Channel", "EMA", "ATR", "VWAP", "RSI", "MACD", "Bollinger Bands", "ADX", "Stochastic", "MFI", "RVOL", "SMI"]);
     const bookmap = calculateBookmap(data.candles);
@@ -133,9 +132,8 @@ export async function GET(request: Request) {
     const mintick = new RegExp("^(XAUUSD|XAU/USD|GOLD)$", "i").test(symbol) ? 0.01 : /JPY/i.test(symbol) ? 0.001 : /^(EURUSD|GBPUSD)$/i.test(symbol) ? 0.00001 : 0.01;
     const sessionProfile = calculateSessionProfile(data.candles, dailyProfileFeed?.candles ?? [], { timezone: "America/New_York", sessionMode: "Daily (custom start)", dayStartHr: 0, customSession: "0800-1700", rowMode: "Auto", targetRows: 40, manualStep: 1, vaPct: 70, vwapMult: 1, mintick }, lowerDeltaFeed?.candles ?? (timeframe === "1m" ? data.candles : []));
     // IAVM uses the exact TradingView source drivers specified by the model.
-    const goldValuationFeed = bridgeGoldHourly.length
-      ? { candles: bridgeGoldHourly }
-      : await getTwelveDataTimeSeries({ symbol, timeframe: "1H", outputsize: 1500, timezone: "UTC", includeLivePrice: false }).catch(() => null);
+    // Preserve Twelve Data for Gold OHLC; TradingView supplies only missing volume and exact macro drivers.
+    const goldValuationFeed = await getTwelveDataTimeSeries({ symbol, timeframe: "1H", outputsize: 1500, timezone: "UTC", includeLivePrice: false }).catch(() => null);
     const valuationFeeds = [goldValuationFeed, dxyFeed.length ? { candles: dxyFeed } : null, yieldFeed.length ? { candles: yieldFeed } : null];
     const iavm = isGold && ["1m", "5m", "15m", "30m", "1H"].includes(timeframe) && valuationFeeds[0] && valuationFeeds[1] && valuationFeeds[2]
       ? calculateIavm(valuationFeeds[0].candles, valuationFeeds[1].candles, valuationFeeds[2].candles, data.candles.at(-1)?.close ?? null)
