@@ -67,7 +67,7 @@ export async function getTwelveDataInstruments(marketType: "FOREX" | "INDICES" |
   return Array.from(unique.values());
 }
 
-export async function getTwelveDataTimeSeries({ symbol, timeframe, outputsize = 120, normalizeToUtc = false, includeLivePrice = true }: { symbol: string; timeframe: string; outputsize?: number; normalizeToUtc?: boolean; includeLivePrice?: boolean }): Promise<MarketDataSnapshot> {
+export async function getTwelveDataTimeSeries({ symbol, timeframe, outputsize = 120, normalizeToUtc = false, includeLivePrice = true, timezone }: { symbol: string; timeframe: string; outputsize?: number; normalizeToUtc?: boolean; includeLivePrice?: boolean; timezone?: string }): Promise<MarketDataSnapshot> {
   const interval = timeframe === "10m" ? "10min" : toTwelveDataInterval(timeframe);
   if (!interval) throw new Error(`Unsupported Twelve Data timeframe: ${timeframe}`);
   // Twelve Data has no native 10-minute interval. Build completed M10 bars
@@ -114,7 +114,8 @@ export async function getTwelveDataTimeSeries({ symbol, timeframe, outputsize = 
   // the exchange's actual calendar date. Other Analyzer strategies retain
   // their existing provider timestamp convention.
   const seriesParams: Record<string, string> = { symbol: normalizedSymbol, interval: requestInterval, outputsize: String(requestSize), format: "JSON" };
-  if (normalizeToUtc) seriesParams.timezone = "UTC";
+  if (timezone) seriesParams.timezone = timezone;
+  else if (normalizeToUtc) seriesParams.timezone = "UTC";
   const payload = await twelveDataJson("time_series", seriesParams);
   const values = Array.isArray(payload?.values) ? payload.values : [];
   const baseCandles: MarketDataCandle[] = values
