@@ -1,4 +1,5 @@
-import { getTwelveDataTimeSeries, searchTwelveDataSymbols } from "../../../lib/market-data/twelvedata";
+import { getTwelveDataTimeSeries } from "../../../lib/market-data/twelvedata";
+import { loadTradingViewBars, mergeTradingViewVolume, type BridgeTimeframe } from "../../../lib/market-data/tradingview-bridge";
 import { buildAnalyzerMarketContext } from "../../../lib/market-data/indicators";
 import { calculateAdvancedMarketStructure, calculateBookmap, calculateFractalTheory, calculateIavm, calculateIavmLayer3, calculateLarryWilliams, calculateMonteCarlo, calculateSessionProfile } from "../../../lib/quant-analysis/source-modules";
 
@@ -103,36 +104,42 @@ export async function GET(request: Request) {
     // module on spot Gold; futures-derived methodology is adapted to spot
     // candles and never triggers a silent COMEX/futures instrument switch.
     const data = await getTwelveDataTimeSeries({ symbol, timeframe, outputsize, timezone: "UTC" });
+    // Keep Twelve Data as the spot OHLC source; add only the missing TradingView
+    // broker-feed volume and the exact macro drivers specified by the IAVM model.
+    const supportedBridgeTimeframes = ["1m","5m","15m","30m","1H","4H","1D"];
+    const [bridgeGold, bridgeDaily, bridgeLower, bridgeGoldHourly, dxyFeed, yieldFeed] = isGold
+      ? await Promise.all([
+          supportedBridgeTimeframes.includes(timeframe) ? loadTradingViewBars("XAUUSD", timeframe as BridgeTimeframe, outputsize) : Promise.resolve([]),
+          loadTradingViewBars("XAUUSD", "1D", 40),
+          loadTradingViewBars("XAUUSD", "1m", 5000),
+          loadTradingViewBars("XAUUSD", "1H", 1500),
+          loadTradingViewBars("TVC:DXY", "1H", 1500),
+          loadTradingViewBars("TVC:US02Y", "1H", 1500),
+        ])
+      : [[], [], [], [], [], []];
+    data.candles = mergeTradingViewVolume(data.candles, bridgeGold, timeframe);
     const analysis = buildAnalyzerMarketContext(data.candles, data.symbol, timeframe, ["SMA", "Moving Average Channel", "EMA", "ATR", "VWAP", "RSI", "MACD", "Bollinger Bands", "ADX", "Stochastic", "MFI", "RVOL", "SMI"]);
     const bookmap = calculateBookmap(data.candles);
     const advancedMarketStructure = calculateAdvancedMarketStructure(data.candles, INTERVAL_MS[timeframe] ?? 900_000);
     const fractalTheory = calculateFractalTheory(data.candles, INTERVAL_MS[timeframe] ?? 900_000, { baseRange: 100, rangeAnchor: 0, toleranceATR: 0.2, leftBars: 5, rightBars: 5, atrLen: 14 });
     const larryWilliams = calculateLarryWilliams(data.candles, INTERVAL_MS[timeframe] ?? 900_000);
     const monteCarlo = calculateMonteCarlo(data.candles, { lookback: 250, simulations: 300, horizon: 40, samplingMode: "Block Resampling", blockLength: 5, randomSeed: 42, mintick: 0.01 });
-    const [dailyProfileFeed, lowerDeltaFeed] = await Promise.all([
+    const [dailyProfileRaw, lowerDeltaRaw] = await Promise.all([
       getTwelveDataTimeSeries({ symbol, timeframe: "1D", outputsize: 40, timezone: "UTC", includeLivePrice: false }).catch(() => null),
       timeframe === "1m" ? Promise.resolve(null) : getTwelveDataTimeSeries({ symbol, timeframe: "1m", outputsize: 5000, timezone: "UTC", includeLivePrice: false }).catch(() => null),
     ]);
+    const dailyProfileFeed = dailyProfileRaw ? { ...dailyProfileRaw, candles: mergeTradingViewVolume(dailyProfileRaw.candles, bridgeDaily, "1D") } : null;
+    const lowerDeltaFeed = lowerDeltaRaw ? { ...lowerDeltaRaw, candles: mergeTradingViewVolume(lowerDeltaRaw.candles, bridgeLower, "1m") } : null;
     const mintick = new RegExp("^(XAUUSD|XAU/USD|GOLD)$", "i").test(symbol) ? 0.01 : /JPY/i.test(symbol) ? 0.001 : /^(EURUSD|GBPUSD)$/i.test(symbol) ? 0.00001 : 0.01;
     const sessionProfile = calculateSessionProfile(data.candles, dailyProfileFeed?.candles ?? [], { timezone: "America/New_York", sessionMode: "Daily (custom start)", dayStartHr: 0, customSession: "0800-1700", rowMode: "Auto", targetRows: 40, manualStep: 1, vaPct: 70, vwapMult: 1, mintick }, lowerDeltaFeed?.candles ?? (timeframe === "1m" ? data.candles : []));
-    // Resolve the two macro drivers against Twelve Data's own symbol catalogue.
-    // Never substitute a similarly named instrument unless its returned metadata
-    // identifies the intended dollar index or US 2-year yield.
-    const [dxyCandidates, yieldCandidates] = isGold ? await Promise.all([
-      searchTwelveDataSymbols("DXY").catch(() => []),
-      searchTwelveDataSymbols("US02Y").catch(() => []),
-    ]) : [[], []];
-    const dxyMatch = dxyCandidates.find(x => x.symbol.toUpperCase() === "DXY" || /dollar index/i.test(x.name));
-    const yieldMatch = yieldCandidates.find(x => /^(US02Y|US2Y)$/i.test(x.symbol) || (/2.?year/i.test(x.name) && /yield|treasury/i.test(x.name)));
-    const [goldValuationFeed, dxyFeed, yieldFeed] = isGold ? await Promise.all([
-      getTwelveDataTimeSeries({ symbol, timeframe: "1H", outputsize: 1500, timezone: "UTC", includeLivePrice: false }).catch(() => null),
-      dxyMatch ? getTwelveDataTimeSeries({ symbol: dxyMatch.symbol, timeframe: "1H", outputsize: 1500, timezone: "UTC", includeLivePrice: false }).catch(() => null) : Promise.resolve(null),
-      yieldMatch ? getTwelveDataTimeSeries({ symbol: yieldMatch.symbol, timeframe: "1H", outputsize: 1500, timezone: "UTC", includeLivePrice: false }).catch(() => null) : Promise.resolve(null),
-    ]) : [null, null, null];
-    const valuationFeeds = [goldValuationFeed, dxyFeed, yieldFeed];
+    // IAVM uses the exact TradingView source drivers specified by the model.
+    const goldValuationFeed = bridgeGoldHourly.length
+      ? { candles: bridgeGoldHourly }
+      : await getTwelveDataTimeSeries({ symbol, timeframe: "1H", outputsize: 1500, timezone: "UTC", includeLivePrice: false }).catch(() => null);
+    const valuationFeeds = [goldValuationFeed, dxyFeed.length ? { candles: dxyFeed } : null, yieldFeed.length ? { candles: yieldFeed } : null];
     const iavm = isGold && ["1m", "5m", "15m", "30m", "1H"].includes(timeframe) && valuationFeeds[0] && valuationFeeds[1] && valuationFeeds[2]
       ? calculateIavm(valuationFeeds[0].candles, valuationFeeds[1].candles, valuationFeeds[2].candles, data.candles.at(-1)?.close ?? null)
-      : { available: false, reason: !isGold ? "IAVM is defined for the Gold chart only." : !["1m", "5m", "15m", "30m", "1H"].includes(timeframe) ? "The source requires the chart timeframe to be no higher than its 1-hour valuation timeframe." : !dxyMatch ? "Twelve Data symbol search did not return a verified US Dollar Index instrument." : !yieldMatch ? "Twelve Data symbol search did not return a verified US 2-year Treasury yield instrument." : "One or more hourly driver series could not be loaded. Valuation is withheld rather than estimated.", score: null, regime: "UNAVAILABLE", fairValue: null, upperBand: null, lowerBand: null, zScore: null, relativeDeviationPct: null, thresholds: { under: 30, over: 70 }, driverBetas: null, observations: 0, scoreHistory: [] };
+      : { available: false, reason: !isGold ? "IAVM is defined for the Gold chart only." : !["1m", "5m", "15m", "30m", "1H"].includes(timeframe) ? "The source requires the chart timeframe to be no higher than its 1-hour valuation timeframe." : !dxyFeed.length ? "Waiting for completed 1-hour bars from the exact TVC:DXY source through the TradingView data bridge." : !yieldFeed.length ? "Waiting for completed 1-hour bars from the exact TVC:US02Y source through the TradingView data bridge." : "The captured driver history is not yet sufficient for the original rolling valuation calculation.", score: null, regime: "UNAVAILABLE", fairValue: null, upperBand: null, lowerBand: null, zScore: null, relativeDeviationPct: null, thresholds: { under: 30, over: 70 }, driverBetas: null, observations: 0, scoreHistory: [] };
     const iavmClassification = !iavm.available || iavm.score == null ? "UNAVAILABLE" : iavm.score < 30 ? "UNDERVALUED" : iavm.score > 70 ? "OVERVALUED" : "FAIR VALUE";
     const iavmLayer3 = iavm.available
       ? calculateIavmLayer3(data.candles, iavm.scoreHistory, INTERVAL_MS[timeframe] ?? 900_000, { pivLen: 5, atrLen: 14, zoneATR: 0.5, confirmWin: 40, underLevel: 30, overLevel: 70, fairLevel: 50, calibH: 24 })
@@ -150,7 +157,7 @@ export async function GET(request: Request) {
         bookmap: { status: "partial", source: bookmap.reason },
         advancedMarketStructure: { status: advancedMarketStructure.available ? "connected" : "partial", source: advancedMarketStructure.reason },
       },
-      sourceReadings: { advancedMarketStructure, bookmap, fractalTheory, iavm: { ...iavm, classification: iavmClassification }, iavmLayer3, larryWilliams, monteCarlo, sessionProfile, dataFeeds: { provider: "Twelve Data", requestedInstrument: symbol, gold: data.symbol, marketBasis: isGold ? "Spot Gold (XAU/USD) · no futures substitution" : "Selected instrument · provider-native market", goldVolumeBars: data.candles.filter(c => c.volume != null).length, goldBars: data.candles.length, iavmDrivers: { dxy: dxyFeed?.symbol ?? null, us02y: yieldFeed?.symbol ?? null } } },
+      sourceReadings: { advancedMarketStructure, bookmap, fractalTheory, iavm: { ...iavm, classification: iavmClassification }, iavmLayer3, larryWilliams, monteCarlo, sessionProfile, dataFeeds: { provider: "Twelve Data", requestedInstrument: symbol, gold: data.symbol, marketBasis: isGold ? "Spot Gold (XAU/USD) · no futures substitution" : "Selected instrument · provider-native market", goldVolumeBars: data.candles.filter(c => c.volume != null).length, goldBars: data.candles.length, tradingViewBridge: { spotVolumeBars: bridgeGold.filter(c => c.volume != null).length, spotCapturedBars: bridgeGold.length, dxyHourlyBars: dxyFeed.length, us02yHourlyBars: yieldFeed.length, goldHourlyBars: bridgeGoldHourly.length }, iavmDrivers: { dxy: dxyFeed.length ? "TVC:DXY" : null, us02y: yieldFeed.length ? "TVC:US02Y" : null } } },
       tradePlan: { status: "no_validated_setup", reason: "The original setup-specific entry, confirmation, invalidation and target rules are not all active in this runtime. No trade levels are published." },
       fetchedAt: new Date().toISOString(),
     });
