@@ -37,7 +37,7 @@ export async function POST(request:Request) {
   if(payload.schema!==1||typeof payload.source_symbol!=="string")return Response.json({success:false,error:"Unsupported bridge payload."},{status:400});
   const sourceSymbol=payload.source_symbol.slice(0,80);
   const bars=[...(Array.isArray(payload.gold)?payload.gold:[]),...(Array.isArray(payload.drivers)?payload.drivers:[])]
-    .slice(0,24).map(x=>validateBar(x,sourceSymbol)).filter((x):x is IncomingBar=>x!==null);
+    .slice(0,100).map(x=>validateBar(x,sourceSymbol)).filter((x):x is IncomingBar=>x!==null);
   if(!bars.length)return Response.json({success:false,error:"No valid completed bars were supplied."},{status:422});
   const rows=bars.map(bar=>({
     instrument:bar.instrument,timeframe:bar.timeframe,bar_time:new Date(bar.time).toISOString(),
