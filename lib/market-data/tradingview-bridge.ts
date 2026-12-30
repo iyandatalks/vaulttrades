@@ -23,6 +23,37 @@ export async function loadTradingViewBars(instrument:string,timeframe:BridgeTime
   }
 }
 
+export type TradingViewIndicatorModule = "bookmap" | "session_profile" | "iavm";
+export type TradingViewIndicatorReading = {
+  module: TradingViewIndicatorModule;
+  bar_time: string;
+  source_symbol: string;
+  values: Record<string, unknown>;
+  captured_at: string;
+};
+
+export async function loadTradingViewIndicatorReadings(
+  instrument: string,
+  timeframe: BridgeTimeframe,
+): Promise<Partial<Record<TradingViewIndicatorModule, TradingViewIndicatorReading>>> {
+  try {
+    const db = createAdminClient();
+    const { data, error } = await db.from("tradingview_indicator_readings")
+      .select("module,bar_time,source_symbol,values,captured_at")
+      .eq("instrument", instrument).eq("timeframe", timeframe)
+      .order("bar_time", { ascending: false }).limit(30);
+    if (error) throw error;
+    const latest: Partial<Record<TradingViewIndicatorModule, TradingViewIndicatorReading>> = {};
+    for (const row of (data ?? []) as TradingViewIndicatorReading[]) {
+      if (!latest[row.module]) latest[row.module] = row;
+    }
+    return latest;
+  } catch (error) {
+    console.error("TradingView indicator reading lookup failed", error);
+    return {};
+  }
+}
+
 const TF_MS:Record<string,number>={"1m":60_000,"5m":300_000,"15m":900_000,"30m":1_800_000,"1H":3_600_000,"4H":14_400_000,"1D":86_400_000};
 export function mergeTradingViewVolume(base:MarketDataCandle[],bridge:MarketDataCandle[],timeframe:string):MarketDataCandle[] {
   const duration=TF_MS[timeframe];
