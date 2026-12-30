@@ -75,6 +75,7 @@ export async function getYahooGoldFuturesTimeSeries(timeframe: string, outputsiz
   return {
     provider: "yahoo" as MarketDataSnapshot["provider"],
     symbol: "GC=F",
+    exchange: result.meta?.exchangeName || null,
     interval: timeframe === "1H" || timeframe === "4H" ? "1h" : timeframe === "1D" ? "1day" : timeframe === "1m" ? "1min" : timeframe === "5m" ? "5min" : timeframe === "15m" ? "15min" : "30min",
     exchangeTimezone: result.meta?.exchangeTimezoneName || "America/New_York",
     candles: normalized,
