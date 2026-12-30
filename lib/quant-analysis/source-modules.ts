@@ -532,7 +532,7 @@ export function calculateLarryWilliams(
     overshootHigh=probableHigh+sourceRange*0.5*highMult;
     overshootLow=probableLow-sourceRange*0.5*lowMult;
   }
-  const currentBars=c.filter(x=>nySessionKey(x.datetime)===currentKey);
+  const currentBars=candles.slice().sort((a,b)=>timeKey(a.datetime)-timeKey(b.datetime)).filter(x=>nySessionKey(x.datetime)===currentKey);
   const latest=currentBars.at(-1)??null;
   const prior=currentBars.length>1?currentBars.at(-2)!:null;
   const touchedHigh=!!latest&&(touchMode==="Wick Touch"?latest.high>=probableHigh:latest.close>=probableHigh);
