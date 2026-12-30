@@ -99,14 +99,33 @@ export async function GET(request: Request) {
     const symbol = (url.searchParams.get("symbol") || "XAUUSD").trim();
     const timeframe = (url.searchParams.get("timeframe") || "15m").trim();
     const outputsize = Math.min(Math.max(Number(url.searchParams.get("outputsize") || 1800), 100), 5000);
-    const isGold = new RegExp("^(XAUUSD|XAU/USD|GOLD)$", "i").test(symbol);\n    let data;\n    let primaryFeedError: string | null = null;\n    try {\n      data = await getTwelveDataTimeSeries({ symbol, timeframe, outputsize, timezone: "UTC" });\n    } catch (error) {\n      primaryFeedError = error instanceof Error ? error.message : "Twelve Data request failed.";\n      if (!isGold) throw error;\n      // Keep the Analyzer usable with exchange-traded Gold volume when the\n      // account cannot access Twelve Data intraday spot commodities. The UI\n      // and API explicitly identify this as COMEX Gold futures (GC=F).\n      data = await getYahooGoldFuturesTimeSeries(timeframe, outputsize);\n    }
+    const isGold = new RegExp("^(XAUUSD|XAU/USD|GOLD)$", "i").test(symbol);
+    let data;
+    let primaryFeedError: string | null = null;
+    try {
+      data = await getTwelveDataTimeSeries({ symbol, timeframe, outputsize, timezone: "UTC" });
+    } catch (error) {
+      primaryFeedError = error instanceof Error ? error.message : "Twelve Data request failed.";
+      if (!isGold) throw error;
+      // Keep the Analyzer usable with exchange-traded Gold volume when the
+      // account cannot access Twelve Data intraday spot commodities. The UI
+      // and API explicitly identify this as COMEX Gold futures (GC=F).
+      data = await getYahooGoldFuturesTimeSeries(timeframe, outputsize);
+    }
     const analysis = buildAnalyzerMarketContext(data.candles, data.symbol, timeframe, ["SMA", "Moving Average Channel", "EMA", "ATR", "VWAP", "RSI", "MACD", "Bollinger Bands", "ADX", "Stochastic", "MFI", "RVOL", "SMI"]);
     const bookmap = calculateBookmap(data.candles);
     const advancedMarketStructure = calculateAdvancedMarketStructure(data.candles, INTERVAL_MS[timeframe] ?? 900_000);
     const fractalTheory = calculateFractalTheory(data.candles, INTERVAL_MS[timeframe] ?? 900_000, { baseRange: 100, rangeAnchor: 0, toleranceATR: 0.2, leftBars: 5, rightBars: 5, atrLen: 14 });
     const larryWilliams = calculateLarryWilliams(data.candles, INTERVAL_MS[timeframe] ?? 900_000);
     const monteCarlo = calculateMonteCarlo(data.candles, { lookback: 250, simulations: 300, horizon: 40, samplingMode: "Block Resampling", blockLength: 5, randomSeed: 42, mintick: 0.01 });
-    const [dailyProfileFeed, lowerDeltaFeed] = await Promise.all([\n      data.provider === "yahoo"\n        ? getYahooGoldFuturesTimeSeries("1D", 40).catch(() => null)\n        : getTwelveDataTimeSeries({ symbol, timeframe: "1D", outputsize: 40, timezone: "UTC", includeLivePrice: false }).catch(() => null),\n      timeframe === "1m" ? Promise.resolve(null) : data.provider === "yahoo"\n        ? getYahooGoldFuturesTimeSeries("1m", 5000).catch(() => null)\n        : getTwelveDataTimeSeries({ symbol, timeframe: "1m", outputsize: 5000, timezone: "UTC", includeLivePrice: false }).catch(() => null),\n    ]);
+    const [dailyProfileFeed, lowerDeltaFeed] = await Promise.all([
+      data.provider === "yahoo"
+        ? getYahooGoldFuturesTimeSeries("1D", 40).catch(() => null)
+        : getTwelveDataTimeSeries({ symbol, timeframe: "1D", outputsize: 40, timezone: "UTC", includeLivePrice: false }).catch(() => null),
+      timeframe === "1m" ? Promise.resolve(null) : data.provider === "yahoo"
+        ? getYahooGoldFuturesTimeSeries("1m", 5000).catch(() => null)
+        : getTwelveDataTimeSeries({ symbol, timeframe: "1m", outputsize: 5000, timezone: "UTC", includeLivePrice: false }).catch(() => null),
+    ]);
     const mintick = new RegExp("^(XAUUSD|XAU/USD|GOLD)$", "i").test(symbol) ? 0.01 : /JPY/i.test(symbol) ? 0.001 : /^(EURUSD|GBPUSD)$/i.test(symbol) ? 0.00001 : 0.01;
     const sessionProfile = calculateSessionProfile(data.candles, dailyProfileFeed?.candles ?? [], { timezone: "America/New_York", sessionMode: "Daily (custom start)", dayStartHr: 0, customSession: "0800-1700", rowMode: "Auto", targetRows: 40, manualStep: 1, vaPct: 70, vwapMult: 1, mintick }, lowerDeltaFeed?.candles ?? (timeframe === "1m" ? data.candles : []));
     const isGold = new RegExp("^(XAUUSD|XAU/USD|GOLD)$", "i").test(symbol);
