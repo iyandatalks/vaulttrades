@@ -103,38 +103,40 @@ export async function GET(request: Request) {
     // Analyse the selected instrument itself. For XAUUSD, keep every
     // module on spot Gold; futures-derived methodology is adapted to spot
     // candles and never triggers a silent COMEX/futures instrument switch.
-    const data = await getTwelveDataTimeSeries({ symbol, timeframe, outputsize, timezone: "UTC" });
-    // Keep Twelve Data as the spot OHLC source; add only the missing TradingView
-    // broker-feed volume and the exact macro drivers specified by the IAVM model.
+    // Gold is sourced exclusively from TradingView. Other supported instruments retain their existing provider path.
     const supportedBridgeTimeframes = ["1m","5m","15m","30m","1H","4H","1D"];
-    const [bridgeGold, bridgeDaily, bridgeLower, dxyFeed, yieldFeed] = isGold
+    const [bridgeGold, bridgeDaily, bridgeLower, dxyFeed, yieldFeed, bridgeGoldHourly] = isGold
       ? await Promise.all([
           supportedBridgeTimeframes.includes(timeframe) ? loadTradingViewBars("XAUUSD", timeframe as BridgeTimeframe, outputsize) : Promise.resolve([]),
           loadTradingViewBars("XAUUSD", "1D", 40),
           loadTradingViewBars("XAUUSD", "1m", 5000),
           loadTradingViewBars("TVC:DXY", "1H", 1500),
           loadTradingViewBars("TVC:US02Y", "1H", 1500),
+          loadTradingViewBars("XAUUSD", "1H", 1500),
         ])
-      : [[], [], [], [], []];
-    data.candles = mergeTradingViewVolume(data.candles, bridgeGold, timeframe);
+      : [[], [], [], [], [], []];
+    const data = isGold
+      ? {
+          provider: "tradingview" as const, symbol: "XAUUSD", exchange: "TradingView spot feed",
+          interval: timeframe, exchangeTimezone: "UTC", candles: bridgeGold,
+          currentPrice: bridgeGold.at(-1)?.close ?? null,
+          currentPriceTimestamp: bridgeGold.at(-1)?.datetime ?? null,
+          fetchedAt: new Date().toISOString(),
+        }
+      : await getTwelveDataTimeSeries({ symbol, timeframe, outputsize, timezone: "UTC" });
     const analysis = buildAnalyzerMarketContext(data.candles, data.symbol, timeframe, ["SMA", "Moving Average Channel", "EMA", "ATR", "VWAP", "RSI", "MACD", "Bollinger Bands", "ADX", "Stochastic", "MFI", "RVOL", "SMI"]);
     const bookmap = calculateBookmap(data.candles);
     const advancedMarketStructure = calculateAdvancedMarketStructure(data.candles, INTERVAL_MS[timeframe] ?? 900_000);
     const fractalTheory = calculateFractalTheory(data.candles, INTERVAL_MS[timeframe] ?? 900_000, { baseRange: 100, rangeAnchor: 0, toleranceATR: 0.2, leftBars: 5, rightBars: 5, atrLen: 14 });
     const larryWilliams = calculateLarryWilliams(data.candles, INTERVAL_MS[timeframe] ?? 900_000);
     const monteCarlo = calculateMonteCarlo(data.candles, { lookback: 250, simulations: 300, horizon: 40, samplingMode: "Block Resampling", blockLength: 5, randomSeed: 42, mintick: 0.01 });
-    const [dailyProfileRaw, lowerDeltaRaw] = await Promise.all([
-      getTwelveDataTimeSeries({ symbol, timeframe: "1D", outputsize: 40, timezone: "UTC", includeLivePrice: false }).catch(() => null),
-      timeframe === "1m" ? Promise.resolve(null) : getTwelveDataTimeSeries({ symbol, timeframe: "1m", outputsize: 5000, timezone: "UTC", includeLivePrice: false }).catch(() => null),
-    ]);
-    const dailyProfileFeed = dailyProfileRaw ? { ...dailyProfileRaw, candles: mergeTradingViewVolume(dailyProfileRaw.candles, bridgeDaily, "1D") } : null;
-    const lowerDeltaFeed = lowerDeltaRaw ? { ...lowerDeltaRaw, candles: mergeTradingViewVolume(lowerDeltaRaw.candles, bridgeLower, "1m") } : null;
+    const dailyProfileFeed = isGold ? bridgeDaily : [];
+    const lowerDeltaFeed = isGold ? bridgeLower : [];
     const mintick = new RegExp("^(XAUUSD|XAU/USD|GOLD)$", "i").test(symbol) ? 0.01 : /JPY/i.test(symbol) ? 0.001 : /^(EURUSD|GBPUSD)$/i.test(symbol) ? 0.00001 : 0.01;
-    const sessionProfile = calculateSessionProfile(data.candles, dailyProfileFeed?.candles ?? [], { timezone: "America/New_York", sessionMode: "Daily (custom start)", dayStartHr: 0, customSession: "0800-1700", rowMode: "Auto", targetRows: 40, manualStep: 1, vaPct: 70, vwapMult: 1, mintick }, lowerDeltaFeed?.candles ?? (timeframe === "1m" ? data.candles : []));
+    const sessionProfile = calculateSessionProfile(data.candles, dailyProfileFeed, { timezone: "America/New_York", sessionMode: "Daily (custom start)", dayStartHr: 0, customSession: "0800-1700", rowMode: "Auto", targetRows: 40, manualStep: 1, vaPct: 70, vwapMult: 1, mintick }, lowerDeltaFeed.length ? lowerDeltaFeed : (timeframe === "1m" ? data.candles : []));
     // IAVM uses the exact TradingView source drivers specified by the model.
     // Preserve Twelve Data for Gold OHLC; TradingView supplies only missing volume and exact macro drivers.
-    const goldValuationFeed = await getTwelveDataTimeSeries({ symbol, timeframe: "1H", outputsize: 1500, timezone: "UTC", includeLivePrice: false }).catch(() => null);
-    const valuationFeeds = [goldValuationFeed, dxyFeed.length ? { candles: dxyFeed } : null, yieldFeed.length ? { candles: yieldFeed } : null];
+    const valuationFeeds = [bridgeGoldHourly.length ? { candles: bridgeGoldHourly } : null, dxyFeed.length ? { candles: dxyFeed } : null, yieldFeed.length ? { candles: yieldFeed } : null];
     const iavm = isGold && ["1m", "5m", "15m", "30m", "1H"].includes(timeframe) && valuationFeeds[0] && valuationFeeds[1] && valuationFeeds[2]
       ? calculateIavm(valuationFeeds[0].candles, valuationFeeds[1].candles, valuationFeeds[2].candles, data.candles.at(-1)?.close ?? null)
       : { available: false, reason: !isGold ? "IAVM is defined for the Gold chart only." : !["1m", "5m", "15m", "30m", "1H"].includes(timeframe) ? "The source requires the chart timeframe to be no higher than its 1-hour valuation timeframe." : !dxyFeed.length ? "Waiting for completed 1-hour bars from the exact TVC:DXY source through the TradingView data bridge." : !yieldFeed.length ? "Waiting for completed 1-hour bars from the exact TVC:US02Y source through the TradingView data bridge." : "The captured driver history is not yet sufficient for the original rolling valuation calculation.", score: null, regime: "UNAVAILABLE", fairValue: null, upperBand: null, lowerBand: null, zScore: null, relativeDeviationPct: null, thresholds: { under: 30, over: 70 }, driverBetas: null, observations: 0, scoreHistory: [] };
@@ -147,15 +149,15 @@ export async function GET(request: Request) {
       success: true, data, analysis, goldSession,
       components: {
         goldMoNy: { status: goldSession?.available ? "connected" : goldSession ? "waiting_for_confirmed_candle" : "instrument_specific", source: "Confirmed 00:00 New York reference and 10-unit confirmed-close bias rule" },
-        sessionVwap: { status: sessionProfile.available ? "partial" : "partial", source: sessionProfile.reason },
-        valuationIavm: { status: "partial", source: iavm.available ? `${iavm.reason} Valuation score, fair value, statistical bands, valuation-qualified zones, 40-bar structure confirmation and 24-bar forward calibration are ported. Live-bar mode remains disabled in this server calculation.` : iavm.reason },
+        sessionVwap: { status: sessionProfile.available ? "connected" : "withheld", source: sessionProfile.reason },
+        valuationIavm: { status: iavm.available ? "connected" : "withheld", source: iavm.available ? `${iavm.reason} Valuation score, fair value, statistical bands, valuation-qualified zones, 40-bar structure confirmation and 24-bar forward calibration are ported. Live-bar mode remains disabled in this server calculation.` : iavm.reason },
         fractalTheory: { status: fractalTheory.available ? "connected" : "partial", source: fractalTheory.reason },
         larryWilliams: { status: larryWilliams.available ? "partial" : "awaiting_source_port", source: larryWilliams.reason },
         monteCarlo: { status: monteCarlo.available ? "partial" : "awaiting_source_port", source: monteCarlo.reason },
-        bookmap: { status: "partial", source: bookmap.reason },
+        bookmap: { status: bookmap.available ? "connected" : "withheld", source: bookmap.reason },
         advancedMarketStructure: { status: advancedMarketStructure.available ? "connected" : "partial", source: advancedMarketStructure.reason },
       },
-      sourceReadings: { advancedMarketStructure, bookmap, fractalTheory, iavm: { ...iavm, classification: iavmClassification }, iavmLayer3, larryWilliams, monteCarlo, sessionProfile, dataFeeds: { provider: "Twelve Data", requestedInstrument: symbol, gold: data.symbol, marketBasis: isGold ? "Spot Gold (XAU/USD) · no futures substitution" : "Selected instrument · provider-native market", goldVolumeBars: data.candles.filter(c => c.volume != null).length, goldBars: data.candles.length, tradingViewBridge: { spotVolumeBars: bridgeGold.filter(c => c.volume != null).length, spotCapturedBars: bridgeGold.length, dxyHourlyBars: dxyFeed.length, us02yHourlyBars: yieldFeed.length }, iavmDrivers: { dxy: dxyFeed.length ? "TVC:DXY" : null, us02y: yieldFeed.length ? "TVC:US02Y" : null } } },
+      sourceReadings: { advancedMarketStructure, bookmap, fractalTheory, iavm: { ...iavm, classification: iavmClassification }, iavmLayer3, larryWilliams, monteCarlo, sessionProfile, dataFeeds: { provider: isGold ? "TradingView" : "Twelve Data", requestedInstrument: symbol, gold: data.symbol, marketBasis: isGold ? "Spot Gold (XAU/USD) · TradingView primary feed · no futures substitution" : "Selected instrument · provider-native market", goldVolumeBars: data.candles.filter(c => c.volume != null && c.volume > 0).length, goldBars: data.candles.length, tradingViewBridge: { spotVolumeBars: bridgeGold.filter(c => c.volume != null && c.volume > 0).length, spotCapturedBars: bridgeGold.length, dailyBars: bridgeDaily.length, lowerTimeframeBars: bridgeLower.length, goldHourlyBars: bridgeGoldHourly.length, dxyHourlyBars: dxyFeed.length, us02yHourlyBars: yieldFeed.length }, iavmDrivers: { dxy: dxyFeed.length ? "TVC:DXY" : null, us02y: yieldFeed.length ? "TVC:US02Y" : null } } },
       tradePlan: { status: "no_validated_setup", reason: "The original setup-specific entry, confirmation, invalidation and target rules are not all active in this runtime. No trade levels are published." },
       fetchedAt: new Date().toISOString(),
     });
