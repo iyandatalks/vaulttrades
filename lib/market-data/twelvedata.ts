@@ -79,7 +79,7 @@ export async function getTwelveDataTimeSeries({ symbol, timeframe, outputsize = 
   // Resolve common UI labels against Twelve Data instead of treating labels as
   // provider tickers. This prevents NASDAQ/SPX/DOW-style labels from being
   // queried as if they were valid symbols, while preserving real pair symbols.
-  const aliases: Record<string, string> = { NASDAQ: "NASDAQ 100", NAS100: "NASDAQ 100", SPX: "S&P 500", SP500: "S&P 500", "S&P500": "S&P 500", DOW: "Dow Jones Industrial Average", DJIA: "Dow Jones Industrial Average", FTSE: "FTSE 100" };
+  const aliases: Record<string, string> = { NASDAQ: "NASDAQ 100", NAS100: "NASDAQ 100", SPX: "S&P 500", SP500: "S&P 500", "S&P500": "S&P 500", DOW: "Dow Jones Industrial Average", DJIA: "Dow Jones Industrial Average", US30: "Dow Jones Industrial Average", DJ30: "Dow Jones Industrial Average", DOW30: "Dow Jones Industrial Average", FTSE: "FTSE 100" };
   let normalizedSymbol = requestedSymbol;
   if (aliases[requestedSymbol]) {
     const payload = await twelveDataJson("symbol_search", { symbol: aliases[requestedSymbol], outputsize: "30" });
