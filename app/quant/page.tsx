@@ -73,6 +73,9 @@ export default function QuantAnalyzerPage() {
   const chartY = (v:number) => 18 + (chartHigh-v)/chartRange*250;
   const chartStep = chartCandles.length ? 950/chartCandles.length : 0;
   const chartX = (i:number) => 25 + i*chartStep + chartStep/2;
+  const fractalCfg = result?.sourceReadings?.fractalTheory;
+  const fractalQuarter = fractalCfg?.quarterSize ?? 25;
+  const fractalLevels = fractalCfg?.available ? Array.from({length:Math.max(0,Math.ceil((chartHigh-chartLow)/fractalQuarter)+1)},(_,i)=>Math.floor((chartLow-fractalCfg.rangeAnchor)/fractalQuarter)+i).map(index=>({index,price:fractalCfg.rangeAnchor+index*fractalQuarter,kind:Math.abs(index)%4===0?"FULL":Math.abs(index)%4===2?"HALF":"QUARTER"})).filter(x=>x.price>=chartLow&&x.price<=chartHigh) : [];
   const timeframeMs:Record<string,number> = {M1:60_000,M5:300_000,M15:900_000,M30:1_800_000,H1:3_600_000,H4:14_400_000,D1:86_400_000};
   const midnightChartIndex = result?.goldSession?.confirmedAt ? chartCandles.findIndex(x=>Date.parse(x.datetime)+timeframeMs[timeframe]===Date.parse(result.goldSession!.confirmedAt!)) : -1;
   const statusTone = (s: string) => s === "connected" ? "good" : s === "partial" ? "mid" : "pending";
@@ -117,6 +120,7 @@ export default function QuantAnalyzerPage() {
             <div className="qa-cardhead"><h2>Live price action</h2><span className="qa-muted">LAST {chartCandles.length} LOADED CANDLES</span></div>
             <div className="qa-chart"><svg viewBox="0 0 1000 300" role="img" aria-label="Live OHLC candlestick chart with the confirmed New York midnight reference">
               {[0,1,2,3,4].map(i=>{const y=18+i*62.5;const value=chartHigh-(i/4)*chartRange;return <g key={i}><line x1="24" x2="976" y1={y} y2={y} stroke="#243243" strokeWidth="1"/><text x="970" y={y-4} textAnchor="end" fill="#8090a3" fontSize="10">{fmt(value)}</text></g>})}
+              {fractalLevels.map(level=><g key={level.index}><line x1="24" x2="976" y1={chartY(level.price)} y2={chartY(level.price)} stroke={level.kind==="FULL"?"#c7a65e":level.kind==="HALF"?"#66788d":"#354456"} strokeWidth={level.kind==="FULL"?1.4:1} strokeDasharray={level.kind==="QUARTER"?"2 5":level.kind==="HALF"?"5 5":"8 4"} opacity={level.kind==="FULL"?.8:.65}/><text x="34" y={chartY(level.price)-4} fill={level.kind==="FULL"?"#d8bd7b":"#8291a3"} fontSize="9">{level.kind} {fmt(level.price)}</text></g>)}
               {chartCandles.map((bar,i)=>{const x=chartX(i),up=bar.close>=bar.open,bodyTop=chartY(Math.max(bar.open,bar.close)),bodyBottom=chartY(Math.min(bar.open,bar.close)),bodyHeight=Math.max(2,bodyBottom-bodyTop);return <g key={bar.datetime}><line x1={x} x2={x} y1={chartY(bar.high)} y2={chartY(bar.low)} stroke={up?"#35c48d":"#ed6a73"} strokeWidth="1.4"/><rect x={x-Math.max(1.5,chartStep*.28)} y={bodyTop} width={Math.max(3,chartStep*.56)} height={bodyHeight} fill={up?"#35c48d":"#ed6a73"} rx="1"/></g>})}
               {price!=null&&<g><line x1="24" x2="976" y1={chartY(price)} y2={chartY(price)} stroke="#e7edf4" strokeDasharray="5 5" opacity=".8"/><text x="32" y={Math.max(13,chartY(price)-6)} fill="#e7edf4" fontSize="10">CURRENT {fmt(price)}</text></g>}
               {result.goldSession?.available&&result.goldSession.referenceOpen!=null&&<g><line x1="24" x2="976" y1={chartY(result.goldSession.referenceOpen)} y2={chartY(result.goldSession.referenceOpen)} stroke="#e3c477" strokeDasharray="7 4" strokeWidth="1.5"/><text x="32" y={Math.min(292,chartY(result.goldSession.referenceOpen)-6)} fill="#e3c477" fontSize="10">00:00 NY OPEN {fmt(result.goldSession.referenceOpen)}</text></g>}
