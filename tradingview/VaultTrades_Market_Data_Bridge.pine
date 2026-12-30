@@ -1,0 +1,45 @@
+//@version=6
+indicator("VaultTrades Market Data Bridge", overlay=false)
+
+// Run this indicator on a SPOT XAUUSD chart set to 1 minute.
+// Create one TradingView alert: "Any alert() function call" and use the
+// VaultTrades webhook URL configured for this project.
+bridgeSecret = input.string("", "VaultTrades webhook secret")
+sendData = input.bool(true, "Send completed market bars")
+
+f_num(float value) =>
+    na(value) ? "null" : str.tostring(value, format.mintick)
+
+f_bar(string instrument, string tf, int stamp, float o, float h, float l, float c, float v) =>
+    "{\"instrument\":\"" + instrument + "\",\"timeframe\":\"" + tf + "\",\"time\":" + str.tostring(stamp) + ",\"open\":" + f_num(o) + ",\"high\":" + f_num(h) + ",\"low\":" + f_num(l) + ",\"close\":" + f_num(c) + ",\"volume\":" + f_num(v) + "}"
+
+f_gold(string tf, string tvTf) =>
+    [t,o,h,l,c,v] = request.security(syminfo.tickerid, tvTf, [time[1],open[1],high[1],low[1],close[1],volume[1]], gaps=barmerge.gaps_off, lookahead=barmerge.lookahead_on)
+    f_bar("XAUUSD",tf,t,o,h,l,c,v)
+
+f_driver(string instrument) =>
+    [t,o,h,l,c] = request.security(instrument, "60", [time[1],open[1],high[1],low[1],close[1]], gaps=barmerge.gaps_off, lookahead=barmerge.lookahead_on)
+    f_bar(instrument,"1H",t,o,h,l,c,na)
+
+isGoldSpot = str.contains(str.upper(syminfo.ticker), "XAUUSD") or str.contains(str.upper(syminfo.ticker), "GOLD")
+isOneMinute = timeframe.isminutes and timeframe.multiplier == 1
+var string lastSent = ""
+
+if barstate.isconfirmed and sendData and isGoldSpot and isOneMinute and str.length(bridgeSecret) > 0
+    g1 = f_gold("1m","1")
+    g5 = f_gold("5m","5")
+    g15 = f_gold("15m","15")
+    g30 = f_gold("30m","30")
+    g60 = f_gold("1H","60")
+    g240 = f_gold("4H","240")
+    gD = f_gold("1D","D")
+    dxy = f_driver("TVC:DXY")
+    us02y = f_driver("TVC:US02Y")
+    goldJson = "[" + g1 + "," + g5 + "," + g15 + "," + g30 + "," + g60 + "," + g240 + "," + gD + "]"
+    driverJson = "[" + dxy + "," + us02y + "]"
+    payload = "{\"secret\":\"" + bridgeSecret + "\",\"schema\":1,\"source_symbol\":\"" + syminfo.tickerid + "\",\"gold\":" + goldJson + ",\"drivers\":" + driverJson + "}"
+    if payload != lastSent
+        alert(payload, alert.freq_once_per_bar_close)
+        lastSent := payload
+
+plot(isGoldSpot and isOneMinute ? 1 : 0, "Bridge ready", color=color.new(color.green, 100), display=display.status_line)
