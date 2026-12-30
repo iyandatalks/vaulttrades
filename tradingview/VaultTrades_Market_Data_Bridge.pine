@@ -11,7 +11,8 @@ f_num(float value) =>
     na(value) ? "null" : str.tostring(value, format.mintick)
 
 f_bar(string instrument, string tf, int stamp, float o, float h, float l, float c, float v) =>
-    "{\"instrument\":\"" + instrument + "\",\"timeframe\":\"" + tf + "\",\"time\":" + str.tostring(stamp) + ",\"open\":" + f_num(o) + ",\"high\":" + f_num(h) + ",\"low\":" + f_num(l) + ",\"close\":" + f_num(c) + ",\"volume\":" + f_num(v) + "}"
+    na(stamp) or na(o) or na(h) or na(l) or na(c) ? "" :
+     "{\"instrument\":\"" + instrument + "\",\"timeframe\":\"" + tf + "\",\"time\":" + str.tostring(stamp) + ",\"open\":" + f_num(o) + ",\"high\":" + f_num(h) + ",\"low\":" + f_num(l) + ",\"close\":" + f_num(c) + ",\"volume\":" + f_num(v) + "}"
 
 f_gold(string tf, string tvTf) =>
     [t,o,h,l,c,v] = request.security(syminfo.tickerid, tvTf, [time[1],open[1],high[1],low[1],close[1],volume[1]], gaps=barmerge.gaps_off, lookahead=barmerge.lookahead_on)
