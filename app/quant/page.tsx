@@ -11,12 +11,14 @@ type Analysis = {
   volatility: { atr: number | null; atrPct: number | null; breakout: string };
 };
 type Module = { status: string; source: string };
+type SourceReadings = { bookmap: { available: boolean; reason: string; metrics: Record<string, string | number | null> | null; signals: string[] }; iavm: { available: boolean; reason: string; score: number | null; regime: string; fairValue: number | null; upperBand: number | null; lowerBand: number | null; zScore: number | null; relativeDeviationPct: number | null; observations: number } };
 type Result = {
   success: boolean; error?: string;
   data: { symbol: string; interval: string; exchangeTimezone: string; candles: Candle[]; currentPrice: number | null; currentPriceTimestamp: string | null; fetchedAt: string };
   analysis: Analysis;
   goldSession: null | { available: boolean; referenceOpen: number | null; initialBias: string; bias: string; confirmedAt?: string; reason: string };
   components: Record<string, Module>;
+  sourceReadings?: SourceReadings;
   tradePlan: { status: string; reason: string };
 };
 const TIMEFRAMES: Record<string, string> = { M1: "1m", M5: "5m", M15: "15m", M30: "30m", H1: "1H", H4: "4H", D1: "1D" };
@@ -103,6 +105,11 @@ export default function QuantAnalyzerPage() {
               <div className="qa-stat"><small>MOMENTUM CONTEXT</small><strong>RSI {fmt(metric("RSI")?.value)} · ADX {fmt(metric("ADX")?.value)}</strong><p>Momentum and trend-strength readings are context, not independent entry triggers.</p></div>
             </div>}
             {result&&<div className="qa-explain"><b>Reading the evidence:</b> {a?.structure.trend==="UPTREND"?"Price and longer moving-average structure currently indicate an uptrend.":a?.structure.trend==="DOWNTREND"?"Price and longer moving-average structure currently indicate a downtrend.":"The available structure calculation does not establish a clear directional trend."} A location or zone alone is not an entry confirmation.</div>}
+            {result&&<div className="qa-grid2" style={{marginTop:10}}>
+              <div className="qa-stat"><small>BOOKMAP · ESTIMATED DELTA</small><strong>{fmt(result.sourceReadings?.bookmap.metrics?.estimatedDelta as number|null)} ({fmt(result.sourceReadings?.bookmap.metrics?.deltaPercent as number|null)}%)</strong><p>{result.sourceReadings?.bookmap.metrics?.volumeCondition??"Unavailable"} volume · {result.sourceReadings?.bookmap.metrics?.orderFlow??"No reading"} · {result.sourceReadings?.bookmap.metrics?.absorption??"Not assessed"} absorption.</p><p>{result.sourceReadings?.bookmap.reason}</p></div>
+              <div className="qa-stat"><small>IAVM · GOLD VALUATION</small><strong>{result.sourceReadings?.iavm.available?`${fmt(result.sourceReadings.iavm.score)} / 100`:"UNAVAILABLE"}</strong><p>{result.sourceReadings?.iavm.regime??"Gold-specific valuation"} · fair value {fmt(result.sourceReadings?.iavm.fairValue)} · z-score {fmt(result.sourceReadings?.iavm.zScore)}.</p><p>{result.sourceReadings?.iavm.reason??"Valuation requires aligned hourly gold, dollar-index and US 2-year yield history."}</p></div>
+            </div>
+
           </section>
           <section className="qa-card">
             <div className="qa-cardhead"><h2>03 / Trade plan</h2><span className="qa-muted">SOURCE-VALIDATED LEVELS ONLY</span></div>
