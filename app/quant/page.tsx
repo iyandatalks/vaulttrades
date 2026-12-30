@@ -1,31 +1,52 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useState } from "react";
 
-type Metric = { label: string; value: string; detail: string; state?: "good" | "warn" | "neutral" };
+type Candle = { datetime: string; open: number; high: number; low: number; close: number; volume: number | null };
+type Snapshot = { provider: string; symbol: string; interval: string; exchangeTimezone: string; candles: Candle[]; currentPrice: number | null; currentPriceTimestamp: string | null; fetchedAt: string };
+type MarketResponse = { success: boolean; data: Snapshot; error?: string };
+
+const INTERVALS: Record<string, string> = { M1: "1m", M5: "5m", M15: "15m", M30: "30m", H1: "1H", H4: "4H", D1: "1D" };
 
 export default function QuantAnalyzerPage() {
   const [symbol, setSymbol] = useState("XAUUSD");
   const [timeframe, setTimeframe] = useState("M15");
-  const [lastPrice, setLastPrice] = useState("");
   const [sessionOpen, setSessionOpen] = useState("");
-  const [marketNote, setMarketNote] = useState("Awaiting source-linked market data.");
+  const [liveData, setLiveData] = useState<Snapshot | null>(null);
+  const [marketNote, setMarketNote] = useState("Select an instrument and timeframe, then load the live market feed.");
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
   const [showGuide, setShowGuide] = useState(false);
 
-  const metrics: Metric[] = useMemo(() => [
-    { label: "Market structure", value: "Awaiting data", detail: "Swing and internal structure have not yet been evaluated.", state: "neutral" },
-    { label: "Valuation context", value: "Not assessed", detail: "Fair value and valuation bands require the IAVM calculation.", state: "neutral" },
-    { label: "Session & VWAP", value: "Not assessed", detail: "Session open, profile levels and VWAP are not yet available.", state: "neutral" },
-    { label: "Order-flow context", value: "Not assessed", detail: "Volume and delta evidence must be populated from the selected chart.", state: "neutral" },
-  ], []);
-
-  function reviewInputs() {
-    if (!lastPrice.trim()) {
-      setMarketNote("Enter the current chart price to save the chart context. A complete analysis still requires verified source calculations.");
-      return;
+  async function loadMarketData() {
+    setLoading(true);
+    setError("");
+    setMarketNote("Requesting current prices and historical candles from Twelve Data…");
+    try {
+      const params = new URLSearchParams({ symbol, timeframe: INTERVALS[timeframe], outputsize: "250", indicators: "" });
+      const response = await fetch(`/api/market-data?${params.toString()}`, { cache: "no-store" });
+      const payload = await response.json() as MarketResponse;
+      if (!response.ok || !payload.success || !payload.data) throw new Error(payload.error || "The market-data provider did not return a usable response.");
+      if (!payload.data.candles?.length) throw new Error("The provider returned no historical candles for this instrument and timeframe.");
+      setLiveData(payload.data);
+      const price = payload.data.currentPrice;
+      setMarketNote(price === null
+        ? `Historical candles loaded for ${payload.data.symbol}. A separate live quote was not available; the last candle close is retained as market context.`
+        : `Live market data received for ${payload.data.symbol} on ${timeframe}. The displayed price is provider-sourced; proprietary setup calculations are still pending.`);
+    } catch (err) {
+      const message = err instanceof Error ? err.message : "Unable to load live market data.";
+      setError(message);
+      setMarketNote("Market data could not be verified. No analysis or trade levels will be published.");
+      setLiveData(null);
+    } finally {
+      setLoading(false);
     }
-    setMarketNote(`Chart context captured for ${symbol} on ${timeframe}: last price ${lastPrice}${sessionOpen ? `, session open ${sessionOpen}` : ""}. Source calculations are not connected yet, so no trade direction or price levels have been inferred.`);
   }
+
+  const latest = liveData?.candles?.at(-1);
+  const price = liveData?.currentPrice ?? latest?.close ?? null;
+  const formatPrice = (value: number | null | undefined) => value == null ? "Not available" : value.toLocaleString("en-US", { maximumFractionDigits: 5 });
+  const feedTime = liveData?.currentPriceTimestamp || liveData?.fetchedAt;
 
   return (
     <main className="quant-shell">
@@ -40,15 +61,17 @@ export default function QuantAnalyzerPage() {
         .quant-grid{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(300px,.85fr);gap:16px;align-items:start}
         .quant-card{background:linear-gradient(145deg,#111a26,#0c121b);border:1px solid #263242;border-radius:11px;padding:20px;min-width:0}
         .quant-card-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:17px}.quant-card-head h2{font-size:14px;letter-spacing:.04em;margin:0}.quant-sub{color:#8290a2;font-size:10px;letter-spacing:.08em}
-        .quant-input-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}.quant-field label{display:block;color:#8997a8;font-size:10px;margin-bottom:7px;letter-spacing:.08em}.quant-field input,.quant-field select,.quant-field textarea{width:100%;border:1px solid #344153;background:#080e16;color:#edf2f7;border-radius:6px;padding:11px 10px;font-size:13px;outline:none}.quant-field input:focus,.quant-field select:focus{border-color:#c3a45b}.quant-field textarea{min-height:76px;resize:vertical}
-        .quant-button{border:0;border-radius:6px;background:#d4b46a;color:#11151b;font-size:10px;font-weight:900;letter-spacing:.1em;padding:13px 16px;cursor:pointer}.quant-button:hover{background:#e7ca84}.quant-action-row{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:16px}.quant-help{color:#8290a2;font-size:10px;line-height:1.6}
+        .quant-input-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.quant-field label{display:block;color:#8997a8;font-size:10px;margin-bottom:7px;letter-spacing:.08em}.quant-field input,.quant-field select{width:100%;border:1px solid #344153;background:#080e16;color:#edf2f7;border-radius:6px;padding:11px 10px;font-size:13px;outline:none}.quant-field input:focus,.quant-field select:focus{border-color:#c3a45b}
+        .quant-button{border:0;border-radius:6px;background:#d4b46a;color:#11151b;font-size:10px;font-weight:900;letter-spacing:.1em;padding:13px 16px;cursor:pointer}.quant-button:disabled{opacity:.55;cursor:wait}.quant-button:hover{background:#e7ca84}.quant-action-row{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:16px}.quant-help{color:#8290a2;font-size:10px;line-height:1.6}
         .quant-metric-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.quant-metric{border:1px solid #273342;background:#0a111a;border-radius:8px;padding:15px;min-height:117px}.quant-metric small{display:block;color:#8492a3;font-size:9px;letter-spacing:.12em;text-transform:uppercase}.quant-metric strong{display:block;font-size:16px;margin:12px 0 7px;color:#d7c28d}.quant-metric p{color:#8997a8;font-size:11px;line-height:1.55;margin:0}
         .quant-explain{border-left:2px solid #b59651;padding:3px 0 3px 13px;color:#aab6c5;font-size:12px;line-height:1.7;margin-top:16px}.quant-explain b{color:#e6d5aa}
         .quant-plan{display:grid;gap:10px}.quant-plan-row{display:grid;grid-template-columns:94px 1fr;gap:12px;padding:13px;border:1px solid #273342;border-radius:7px;background:#0a111a}.quant-plan-row span{font-size:9px;color:#8492a3;letter-spacing:.1em}.quant-plan-row strong{font-size:12px;color:#d9c58f}.quant-plan-row p{grid-column:2;color:#8492a3;font-size:10px;line-height:1.5;margin:-5px 0 0}
         .quant-footer{color:#718094;font-size:10px;line-height:1.7;text-align:center;margin-top:24px;padding-top:18px;border-top:1px solid #222c39}
         .quant-guide{margin-top:14px;border:1px solid #293747;background:#0a111a;border-radius:8px;padding:14px;color:#9eacbc;font-size:11px;line-height:1.7}.quant-guide strong{color:#e0c77e}
+        .quant-live{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;margin-top:14px}.quant-live div{padding:12px;border:1px solid #273342;background:#0a111a;border-radius:7px}.quant-live small{display:block;color:#8492a3;font-size:9px;letter-spacing:.1em}.quant-live strong{display:block;color:#e0c77e;font-size:14px;margin-top:7px;overflow-wrap:anywhere}
+        .quant-error{color:#ff9b9b;font-size:11px;margin-top:12px}
         @media(max-width:950px){.quant-grid{grid-template-columns:1fr}.quant-input-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
-        @media(max-width:560px){.quant-shell{padding:15px 12px 40px}.quant-hero{display:block;padding:27px 0 20px}.quant-state{display:inline-block;margin-top:16px}.quant-top{align-items:flex-start;flex-direction:column}.quant-input-grid{grid-template-columns:1fr 1fr}.quant-card{padding:15px}.quant-metric-grid{grid-template-columns:1fr}.quant-action-row{align-items:stretch;flex-direction:column}.quant-button{width:100%}}
+        @media(max-width:560px){.quant-shell{padding:15px 12px 40px}.quant-hero{display:block;padding:27px 0 20px}.quant-state{display:inline-block;margin-top:16px}.quant-top{align-items:flex-start;flex-direction:column}.quant-input-grid{grid-template-columns:1fr 1fr}.quant-card{padding:15px}.quant-metric-grid{grid-template-columns:1fr}.quant-action-row{align-items:stretch;flex-direction:column}.quant-button{width:100%}.quant-live{grid-template-columns:1fr 1fr}}
       `}</style>
       <div className="quant-wrap">
         <header className="quant-top">
@@ -58,7 +81,7 @@ export default function QuantAnalyzerPage() {
 
         <section className="quant-hero">
           <div><div className="quant-eyebrow">MARKET INTELLIGENCE · PRICE ACTION · VALUATION</div><h1>VaultTrades Quant Analyzer</h1><p>One market view, explained clearly. Understand the structure, valuation, trading location, confirmation and risk before considering a trade. The workspace will only publish price levels when the underlying calculations support them.</p></div>
-          <div className="quant-state">● SOURCE DATA CONNECTION PENDING</div>
+          <div className="quant-state">● {liveData ? "LIVE DATA CONNECTED · TWELVE DATA" : "AWAITING LIVE MARKET DATA"}</div>
         </section>
 
         <div className="quant-grid">
@@ -66,25 +89,38 @@ export default function QuantAnalyzerPage() {
             <section className="quant-card">
               <div className="quant-card-head"><h2>01 / Chart context</h2><span className="quant-sub">SET THE MARKET YOU ARE REVIEWING</span></div>
               <div className="quant-input-grid">
-                <div className="quant-field"><label>INSTRUMENT</label><select value={symbol} onChange={e=>setSymbol(e.target.value)}><option>XAUUSD</option><option>GOLD</option><option>EURUSD</option><option>GBPUSD</option><option>US30</option><option>NAS100</option><option>BTCUSD</option></select></div>
-                <div className="quant-field"><label>TIMEFRAME</label><select value={timeframe} onChange={e=>setTimeframe(e.target.value)}>{["M1","M5","M15","M30","H1","H4","D1"].map(t=><option key={t}>{t}</option>)}</select></div>
-                <div className="quant-field"><label>CURRENT PRICE</label><input value={lastPrice} onChange={e=>setLastPrice(e.target.value)} placeholder="Enter chart price" inputMode="decimal"/></div>
-                <div className="quant-field"><label>00:00 NY OPEN (OPTIONAL)</label><input value={sessionOpen} onChange={e=>setSessionOpen(e.target.value)} placeholder="Enter session open" inputMode="decimal"/></div>
+                <div className="quant-field"><label>INSTRUMENT</label><select value={symbol} onChange={e=>{setSymbol(e.target.value);setLiveData(null);}}><option value="XAUUSD">XAUUSD · GOLD</option><option value="EURUSD">EURUSD</option><option value="GBPUSD">GBPUSD</option><option value="US30">US30</option><option value="NAS100">NAS100</option><option value="BTCUSD">BTCUSD</option></select></div>
+                <div className="quant-field"><label>TIMEFRAME</label><select value={timeframe} onChange={e=>{setTimeframe(e.target.value);setLiveData(null);}}>{["M1","M5","M15","M30","H1","H4","D1"].map(t=><option key={t}>{t}</option>)}</select></div>
+                <div className="quant-field"><label>CURRENT PRICE · PROVIDER FEED</label><input readOnly value={price === null ? "" : formatPrice(price)} placeholder="Loaded from Twelve Data"/></div>
+                <div className="quant-field"><label>00:00 NY OPEN (OPTIONAL)</label><input value={sessionOpen} onChange={e=>setSessionOpen(e.target.value)} placeholder="Optional manual reference" inputMode="decimal"/></div>
               </div>
-              <div className="quant-action-row"><span className="quant-help">Manual context only. This does not calculate or verify the proprietary source signals.</span><button className="quant-button" onClick={reviewInputs}>SAVE CHART CONTEXT ↗</button></div>
+              <div className="quant-action-row"><span className="quant-help">Prices and candles are retrieved server-side from Twelve Data. Manual session open is reference-only.</span><button className="quant-button" onClick={loadMarketData} disabled={loading}>{loading?"LOADING MARKET DATA…":"LOAD LIVE MARKET DATA ↗"}</button></div>
+              {error&&<div className="quant-error" role="alert">{error}</div>}
               <div className="quant-explain" role="status">{marketNote}</div>
+              {liveData&&<div className="quant-live">
+                <div><small>LIVE / LAST PRICE</small><strong>{formatPrice(price)}</strong></div>
+                <div><small>LAST CANDLE OPEN</small><strong>{formatPrice(latest?.open)}</strong></div>
+                <div><small>LAST CANDLE HIGH / LOW</small><strong>{formatPrice(latest?.high)} / {formatPrice(latest?.low)}</strong></div>
+                <div><small>HISTORICAL CANDLES</small><strong>{liveData.candles.length}</strong></div>
+              </div>}
+              {liveData&&<div className="quant-help" style={{marginTop:10}}>Provider: Twelve Data · Symbol: {liveData.symbol} · Interval: {liveData.interval} · Exchange timezone: {liveData.exchangeTimezone} · Last provider update: {feedTime ? new Date(feedTime).toLocaleString() : "Not supplied"}</div>}
             </section>
 
             <section className="quant-card">
               <div className="quant-card-head"><h2>02 / Market reading</h2><span className="quant-sub">SOURCE-DEPENDENT RESULTS</span></div>
-              <div className="quant-metric-grid">{metrics.map(m=><article className="quant-metric" key={m.label}><small>{m.label}</small><strong>{m.value}</strong><p>{m.detail}</p></article>)}</div>
+              <div className="quant-metric-grid">
+                <article className="quant-metric"><small>Market structure</small><strong>Awaiting source calculations</strong><p>Live candles are available when the feed loads. Swing and internal structure still require the original source logic.</p></article>
+                <article className="quant-metric"><small>Valuation context</small><strong>Not assessed</strong><p>Fair value and valuation bands require the original IAVM calculation and its external drivers.</p></article>
+                <article className="quant-metric"><small>Session & VWAP</small><strong>Not assessed</strong><p>Session open, volume profile and VWAP must be calculated using the source's exact session and volume rules.</p></article>
+                <article className="quant-metric"><small>Order-flow context</small><strong>Not assessed</strong><p>Volume and delta evidence must be populated without representing estimated candle delta as exchange-reported order flow.</p></article>
+              </div>
               <div className="quant-explain"><b>How to read this:</b> a market zone is not an entry by itself. Structure, location and the required confirmation must be evaluated before an entry can be considered ready.</div>
             </section>
 
             <section className="quant-card">
               <div className="quant-card-head"><h2>03 / Trade plan</h2><span className="quant-sub">NO LEVELS WILL BE GUESSED</span></div>
               <div className="quant-plan">
-                <div className="quant-plan-row"><span>TRADE STATUS</span><strong>WAITING FOR VERIFIED ANALYSIS</strong><p>No buy or sell instruction is being issued from incomplete chart context.</p></div>
+                <div className="quant-plan-row"><span>TRADE STATUS</span><strong>WAITING FOR VERIFIED ANALYSIS</strong><p>Live market data alone does not constitute a buy or sell instruction.</p></div>
                 <div className="quant-plan-row"><span>ENTRY</span><strong>Not available</strong><p>Requires a source-supported zone and the applicable confirmation condition.</p></div>
                 <div className="quant-plan-row"><span>INVALIDATION</span><strong>Not available</strong><p>Must be derived from the relevant source-defined structure or setup invalidation.</p></div>
                 <div className="quant-plan-row"><span>STOP LOSS</span><strong>Not available</strong><p>No stop price is invented when the selected setup has not established one.</p></div>
