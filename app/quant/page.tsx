@@ -11,7 +11,7 @@ type Analysis = {
   volatility: { atr: number | null; atrPct: number | null; breakout: string };
 };
 type Module = { status: string; source: string };
-type SourceReadings = { bookmap: { available: boolean; reason: string; metrics: Record<string, string | number | null> | null; signals: string[] }; iavm: { available: boolean; reason: string; score: number | null; regime: string; fairValue: number | null; upperBand: number | null; lowerBand: number | null; zScore: number | null; relativeDeviationPct: number | null; observations: number } };
+type SourceReadings = { bookmap: { available: boolean; reason: string; metrics: Record<string, string | number | null> | null; signals: string[] }; iavm: { available: boolean; reason: string; score: number | null; regime: string; fairValue: number | null; upperBand: number | null; lowerBand: number | null; zScore: number | null; relativeDeviationPct: number | null; observations: number }; monteCarlo: { available: boolean; reason: string; simulations: number; horizon: number; returnCount: number; meanPrice: number | null; expectedReturnPct: number | null; meanDirection: string; finalBands: { lower68: number; upper68: number; lower90: number; upper90: number; lower95: number; upper95: number } | null; finishHigherProbability: number | null; finishLowerProbability: number | null; finishBeyond95UpperProbability: number | null; finishBelow95LowerProbability: number | null; touch90UpperProbability: number | null; touch90LowerProbability: number | null; touch95UpperProbability: number | null; touch95LowerProbability: number | null; samplingMode: string; blockLength: number; randomSeed: number; valuation: string } };
 type Result = {
   success: boolean; error?: string;
   data: { symbol: string; interval: string; exchangeTimezone: string; candles: Candle[]; currentPrice: number | null; currentPriceTimestamp: string | null; fetchedAt: string };
@@ -132,8 +132,18 @@ export default function QuantAnalyzerPage() {
           </section>
           <section className="qa-card">
             <div className="qa-cardhead"><h2>Market projection</h2><span className="qa-muted">PROBABILITY ≠ CERTAINTY</span></div>
-            <div className="qa-stat"><small>FORWARD DISTRIBUTION</small><strong>{result?"NOT YET AVAILABLE":"AWAITING ANALYSIS"}</strong><p>The original Monte Carlo simulation and its calibration must be active before probabilities or projection bands can be published.</p></div>
-            <div className="qa-explain">A statistical projection describes possible outcomes; it does not guarantee that price will reach a level.</div>
+            {!result?<div className="qa-stat"><small>FORWARD DISTRIBUTION</small><strong>AWAITING MARKET DATA</strong><p>Load the selected instrument and timeframe to run the source-defined historical-return simulation.</p></div>:!result.sourceReadings?.monteCarlo.available?<div className="qa-stat"><small>FORWARD DISTRIBUTION</small><strong>WITHHELD</strong><p>{result.sourceReadings?.monteCarlo.reason??"Insufficient valid historical returns."}</p></div>:<><div className="qa-grid2">
+              <div className="qa-stat"><small>EXPECTED MEAN PRICE · BAR 40</small><strong>{fmt(result.sourceReadings.monteCarlo.meanPrice)}</strong><p>{result.sourceReadings.monteCarlo.meanDirection} · expected return {fmt(result.sourceReadings.monteCarlo.expectedReturnPct)}%.</p></div>
+              <div className="qa-stat"><small>68% BAND</small><strong>{fmt(result.sourceReadings.monteCarlo.finalBands?.lower68)} – {fmt(result.sourceReadings.monteCarlo.finalBands?.upper68)}</strong><p>Mean ± 1 standard deviation.</p></div>
+              <div className="qa-stat"><small>90% BAND</small><strong>{fmt(result.sourceReadings.monteCarlo.finalBands?.lower90)} – {fmt(result.sourceReadings.monteCarlo.finalBands?.upper90)}</strong><p>Mean ± 1.645 standard deviations.</p></div>
+              <div className="qa-stat"><small>95% BAND</small><strong>{fmt(result.sourceReadings.monteCarlo.finalBands?.lower95)} – {fmt(result.sourceReadings.monteCarlo.finalBands?.upper95)}</strong><p>Mean ± 1.96 standard deviations.</p></div>
+            </div><div className="qa-grid2" style={{marginTop:10}}>
+              <div className="qa-stat"><small>FINISH HIGHER / LOWER</small><strong>{fmt(result.sourceReadings.monteCarlo.finishHigherProbability)}% / {fmt(result.sourceReadings.monteCarlo.finishLowerProbability)}%</strong><p>Final simulated price compared with the current close.</p></div>
+              <div className="qa-stat"><small>TOUCH 90% UPPER / LOWER</small><strong>{fmt(result.sourceReadings.monteCarlo.touch90UpperProbability)}% / {fmt(result.sourceReadings.monteCarlo.touch90LowerProbability)}%</strong><p>Share of paths reaching the final 90% band at any point.</p></div>
+              <div className="qa-stat"><small>TOUCH 95% UPPER / LOWER</small><strong>{fmt(result.sourceReadings.monteCarlo.touch95UpperProbability)}% / {fmt(result.sourceReadings.monteCarlo.touch95LowerProbability)}%</strong><p>Share of paths reaching the final 95% band at any point.</p></div>
+              <div className="qa-stat"><small>SIMULATION CONFIGURATION</small><strong>{result.sourceReadings.monteCarlo.simulations} PATHS · {result.sourceReadings.monteCarlo.horizon} BARS</strong><p>{result.sourceReadings.monteCarlo.samplingMode} · block {result.sourceReadings.monteCarlo.blockLength} · seed {result.sourceReadings.monteCarlo.randomSeed} · {result.sourceReadings.monteCarlo.returnCount} returns.</p></div>
+            </div><p className="qa-note">{result.sourceReadings.monteCarlo.reason}</p></>}
+            <div className="qa-explain">A statistical projection describes possible outcomes; it does not guarantee that price will reach a level. Projection bands are not automatic trade targets or entry signals.</div>
           </section>
 
         </aside>
