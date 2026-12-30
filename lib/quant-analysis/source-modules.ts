@@ -549,3 +549,74 @@ export function calculateLarryWilliams(
     touchedHigh,touchedLow,rejectedHigh,rejectedLow,stretchHigh,stretchLow,state,
   };
 }
+
+
+export type FractalTheoryReading = {
+  available:boolean; reason:string; baseRange:number; rangeAnchor:number; quarterSize:number;
+  nearestLevel:number|null; nearestIndex:number|null; subdivision:string;
+  lastFractalHigh:number|null; lastFractalLow:number|null; cycleDistance:number|null;
+  tolerance:number|null; highReaction:boolean; lowReaction:boolean;
+  downTrendline:number|null; upTrendline:number|null; downBreak:boolean; upBreak:boolean; trendlineStatus:string;
+  showFull:boolean; showHalf:boolean; showQuarter:boolean; showTrendlines:boolean; showPanel:boolean;
+};
+
+function roundHalfAway(value:number){return Math.sign(value)*Math.floor(Math.abs(value)+0.5);}
+export function calculateFractalTheory(
+  candles:MarketDataCandle[],
+  intervalMs:number,
+  options:{baseRange?:number;rangeAnchor?:number;toleranceATR?:number;leftBars?:number;rightBars?:number;atrLen?:number;showFull?:boolean;showHalf?:boolean;showQuarter?:boolean;showTrendlines?:boolean;showPanel?:boolean}={},
+):FractalTheoryReading{
+  const baseRange=options.baseRange??100, rangeAnchor=options.rangeAnchor??0, toleranceATR=options.toleranceATR??0.2;
+  const leftBars=options.leftBars??5,rightBars=options.rightBars??5,atrLen=options.atrLen??14;
+  const showFull=options.showFull??true,showHalf=options.showHalf??true,showQuarter=options.showQuarter??true;
+  const showTrendlines=options.showTrendlines??true,showPanel=options.showPanel??true;
+  const c=confirmed(candles,intervalMs), quarterSize=baseRange/4;
+  const empty=(reason:string):FractalTheoryReading=>({available:false,reason,baseRange,rangeAnchor,quarterSize,nearestLevel:null,nearestIndex:null,subdivision:"UNAVAILABLE",lastFractalHigh:null,lastFractalLow:null,cycleDistance:null,tolerance:null,highReaction:false,lowReaction:false,downTrendline:null,upTrendline:null,downBreak:false,upBreak:false,trendlineStatus:"UNAVAILABLE",showFull,showHalf,showQuarter,showTrendlines,showPanel});
+  if(c.length<Math.max(leftBars+rightBars+2,atrLen+2)||!(quarterSize>0))return empty("Insufficient confirmed bars or invalid range settings for the source fractal calculation.");
+  const levelAt=(price:number)=>{const idx=roundHalfAway((price-rangeAnchor)/quarterSize);return {index:idx,level:rangeAnchor+idx*quarterSize,subdivision:Math.abs(idx)%4};};
+  const last=c.at(-1)!,previous=c.at(-2)!;
+  const nearest=levelAt(last.close);
+  const highs:Array<{price:number;index:number;time:string;tolerance:number;reaction:boolean}>=[];
+  const lows:Array<{price:number;index:number;time:string;tolerance:number;reaction:boolean}>=[];
+  for(let i=leftBars;i<c.length-rightBars;i++){
+    let isHigh=true,isLow=true;
+    for(let j=1;j<=leftBars;j++){if(c[i].high<=c[i-j].high)isHigh=false;if(c[i].low>=c[i-j].low)isLow=false;}
+    for(let j=1;j<=rightBars;j++){if(c[i].high<=c[i+j].high)isHigh=false;if(c[i].low>=c[i+j].low)isLow=false;}
+    if(!isHigh&&!isLow)continue;
+    const tr=c.slice(0,i+1).map((x,k)=>k===0?x.high-x.low:Math.max(x.high-x.low,Math.abs(x.high-c[k-1].close),Math.abs(x.low-c[k-1].close)));
+    const pivotAtr=rma(tr,atrLen);
+    if(pivotAtr==null)continue;
+    const tolerance=pivotAtr*toleranceATR;
+    if(isHigh){const level=levelAt(c[i].high);highs.push({price:c[i].high,index:i,time:c[i].datetime,tolerance,reaction:Math.abs(c[i].high-level.level)<=tolerance});}
+    if(isLow){const level=levelAt(c[i].low);lows.push({price:c[i].low,index:i,time:c[i].datetime,tolerance,reaction:Math.abs(c[i].low-level.level)<=tolerance});}
+  }
+  const reactionHighs=highs.filter(x=>x.reaction),reactionLows=lows.filter(x=>x.reaction);
+  const h1=reactionHighs.at(-2),h2=reactionHighs.at(-1),l1=reactionLows.at(-2),l2=reactionLows.at(-1);
+  let downTrendline:number|null=null,upTrendline:number|null=null,downBreak=false,upBreak=false;
+  let downPrevious:number|null=null,upPrevious:number|null=null;
+  if(h1&&h2&&h2.price<h1.price&&h2.index>h1.index){
+    const slope=(h2.price-h1.price)/(h2.index-h1.index);
+    downTrendline=h2.price+slope*((c.length-1)-h2.index);
+    downPrevious=h2.price+slope*((c.length-2)-h2.index);
+    downBreak=last.close>downTrendline&&previous.close<=downPrevious;
+  }
+  if(l1&&l2&&l2.price>l1.price&&l2.index>l1.index){
+    const slope=(l2.price-l1.price)/(l2.index-l1.index);
+    upTrendline=l2.price+slope*((c.length-1)-l2.index);
+    upPrevious=l2.price+slope*((c.length-2)-l2.index);
+    upBreak=last.close<upTrendline&&previous.close>=upPrevious;
+  }
+  const trendlineStatus=downBreak?"DOWN TRENDLINE BROKEN UP":upBreak?"UP TRENDLINE BROKEN DOWN":downTrendline!=null?"LOWER-HIGH TRENDLINE":upTrendline!=null?"HIGHER-LOW TRENDLINE":"NO CONFIRMED REACTION TRENDLINE";
+  const lastHigh=highs.at(-1)?.price??null,lastLow=lows.at(-1)?.price??null;
+  const cycleDistance=lastHigh!=null&&lastLow!=null?Math.abs(lastHigh-lastLow):null;
+  const pivotTolerance=Math.max(highs.at(-1)?.tolerance??0,lows.at(-1)?.tolerance??0)||null;
+  const subdivision=nearest.subdivision===0?"FULL":nearest.subdivision===2?"HALF":"QUARTER";
+  return {
+    available:true,reason:"Confirmed 5×5 fractal pivots use ATR(14) at the pivot confirmation offset with a 0.20 ATR reaction tolerance. Range subdivisions use baseRange 100, anchor 0, quarter size 25 and rounded index modulo four. Trendlines connect successive lower reaction highs or higher reaction lows; breaks require a confirmed close crossing the projected line versus the prior close.",
+    baseRange,rangeAnchor,quarterSize,nearestLevel:nearest.level,nearestIndex:nearest.index,subdivision,
+    lastFractalHigh:lastHigh,lastFractalLow:lastLow,cycleDistance,tolerance:pivotTolerance,
+    highReaction:!!reactionHighs.at(-1),lowReaction:!!reactionLows.at(-1),
+    downTrendline:showTrendlines?downTrendline:null,upTrendline:showTrendlines?upTrendline:null,
+    downBreak,upBreak,trendlineStatus,showFull,showHalf,showQuarter,showTrendlines,showPanel,
+  };
+}
