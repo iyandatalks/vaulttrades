@@ -3,7 +3,7 @@
 import { useState } from "react";
 
 type Candle = { datetime: string; open: number; high: number; low: number; close: number; volume: number | null };
-type Snapshot = { provider: string; symbol: string; interval: string; exchangeTimezone: string; candles: Candle[]; currentPrice: number | null; currentPriceTimestamp: string | null; fetchedAt: string };
+type Snapshot = { symbol: string; interval: string; exchangeTimezone: string; candles: Candle[]; currentPrice: number | null; currentPriceTimestamp: string | null; fetchedAt: string };
 type MarketResponse = { success: boolean; data: Snapshot; error?: string };
 
 const INTERVALS: Record<string, string> = { M1: "1m", M5: "5m", M15: "15m", M30: "30m", H1: "1H", H4: "4H", D1: "1D" };
@@ -23,16 +23,19 @@ export default function QuantAnalyzerPage() {
     setError("");
     setMarketNote("Requesting current prices and historical candles from Twelve Data…");
     try {
-      const params = new URLSearchParams({ symbol, timeframe: INTERVALS[timeframe], outputsize: "250", indicators: "" });
+      const params = new URLSearchParams({ symbol, timeframe: INTERVALS[timeframe], outputsize: "1800", timezone: "America/New_York", indicators: "" });
       const response = await fetch(`/api/market-data?${params.toString()}`, { cache: "no-store" });
       const payload = await response.json() as MarketResponse;
       if (!response.ok || !payload.success || !payload.data) throw new Error(payload.error || "The market-data provider did not return a usable response.");
       if (!payload.data.candles?.length) throw new Error("The provider returned no historical candles for this instrument and timeframe.");
       setLiveData(payload.data);
+      const nyDate = new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
+      const nyMidnight = payload.data.candles.find(c => c.datetime.startsWith(nyDate) && /00:00(?::00)?$/.test(c.datetime));
+      setSessionOpen(nyMidnight ? String(nyMidnight.open) : "");
       const price = payload.data.currentPrice;
       setMarketNote(price === null
-        ? `Historical candles loaded for ${payload.data.symbol}. A separate live quote was not available; the last candle close is retained as market context.`
-        : `Live market data received for ${payload.data.symbol} on ${timeframe}. The displayed price is provider-sourced; proprietary setup calculations are still pending.`);
+        ? `Historical candles loaded for ${payload.data.symbol}. The latest candle close is retained as market context.`
+        : `Live market data received for ${payload.data.symbol} on ${timeframe}. Chart context and the New York midnight reference have been refreshed in this analysis run.`);
     } catch (err) {
       const message = err instanceof Error ? err.message : "Unable to load live market data.";
       setError(message);
@@ -57,7 +60,7 @@ export default function QuantAnalyzerPage() {
         .quant-brand{display:flex;align-items:center;gap:13px}.quant-mark{width:40px;height:40px;border:1px solid #b9964c;border-radius:10px;display:grid;place-items:center;color:#e3c477;font-weight:900;font-size:19px}
         .quant-brand strong{display:block;font-size:13px;letter-spacing:.16em}.quant-brand span{display:block;color:#8d9aab;font-size:10px;letter-spacing:.12em;margin-top:5px}
         .quant-top-right{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.quant-chip{border:1px solid #303a48;border-radius:999px;padding:8px 12px;color:#aeb9c8;font-size:10px;letter-spacing:.1em}.quant-chip b{color:#d8bd78}
-        .quant-hero{padding:35px 0 27px;display:flex;justify-content:space-between;align-items:flex-end;gap:25px}.quant-eyebrow{color:#d4b46a;font-size:10px;font-weight:800;letter-spacing:.2em}.quant-hero h1{font-size:clamp(30px,4vw,48px);letter-spacing:-.045em;margin:12px 0 9px}.quant-hero p{color:#9ca9b9;font-size:13px;line-height:1.7;max-width:730px;margin:0}.quant-state{border:1px solid #67552d;background:#1c1911;color:#e1c579;padding:11px 14px;border-radius:7px;font-size:10px;letter-spacing:.11em;white-space:nowrap}
+        .quant-hero{padding:35px 0 27px;display:flex;justify-content:space-between;align-items:flex-end;gap:25px}.quant-eyebrow{color:#d4b46a;font-size:10px;font-weight:800;letter-spacing:.2em}.quant-hero h1{font-size:clamp(30px,4vw,48px);letter-spacing:-.045em;margin:12px 0 9px;color:#ffffff;background:#101a27;display:inline-block;padding:5px 10px;border-radius:6px}.quant-hero p{color:#9ca9b9;font-size:13px;line-height:1.7;max-width:730px;margin:0}.quant-state{border:1px solid #67552d;background:#1c1911;color:#e1c579;padding:11px 14px;border-radius:7px;font-size:10px;letter-spacing:.11em;white-space:nowrap}
         .quant-grid{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(300px,.85fr);gap:16px;align-items:start}
         .quant-card{background:linear-gradient(145deg,#111a26,#0c121b);border:1px solid #263242;border-radius:11px;padding:20px;min-width:0}
         .quant-card-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:17px}.quant-card-head h2{font-size:14px;letter-spacing:.04em;margin:0}.quant-sub{color:#8290a2;font-size:10px;letter-spacing:.08em}
@@ -81,7 +84,7 @@ export default function QuantAnalyzerPage() {
 
         <section className="quant-hero">
           <div><div className="quant-eyebrow">MARKET INTELLIGENCE · PRICE ACTION · VALUATION</div><h1>VaultTrades Quant Analyzer</h1><p>One market view, explained clearly. Understand the structure, valuation, trading location, confirmation and risk before considering a trade. The workspace will only publish price levels when the underlying calculations support them.</p></div>
-          <div className="quant-state">● {liveData ? "LIVE DATA CONNECTED · TWELVE DATA" : "AWAITING LIVE MARKET DATA"}</div>
+          <div className="quant-state">● {liveData ? "LIVE MARKET DATA LOADED" : "AWAITING LIVE MARKET DATA"}</div>
         </section>
 
         <div className="quant-grid">
@@ -91,10 +94,10 @@ export default function QuantAnalyzerPage() {
               <div className="quant-input-grid">
                 <div className="quant-field"><label>INSTRUMENT</label><select value={symbol} onChange={e=>{setSymbol(e.target.value);setLiveData(null);}}><option value="XAUUSD">XAUUSD · GOLD</option><option value="EURUSD">EURUSD</option><option value="GBPUSD">GBPUSD</option><option value="US30">US30</option><option value="NAS100">NAS100</option><option value="BTCUSD">BTCUSD</option></select></div>
                 <div className="quant-field"><label>TIMEFRAME</label><select value={timeframe} onChange={e=>{setTimeframe(e.target.value);setLiveData(null);}}>{["M1","M5","M15","M30","H1","H4","D1"].map(t=><option key={t}>{t}</option>)}</select></div>
-                <div className="quant-field"><label>CURRENT PRICE · PROVIDER FEED</label><input readOnly value={price === null ? "" : formatPrice(price)} placeholder="Loaded from Twelve Data"/></div>
-                <div className="quant-field"><label>00:00 NY OPEN (OPTIONAL)</label><input value={sessionOpen} onChange={e=>setSessionOpen(e.target.value)} placeholder="Optional manual reference" inputMode="decimal"/></div>
+                <div className="quant-field"><label>CURRENT MARKET PRICE</label><input readOnly value={price === null ? "" : formatPrice(price)} placeholder="Load live market data"/></div>
+                <div className="quant-field"><label>00:00 NEW YORK OPEN</label><input readOnly value={sessionOpen ? formatPrice(Number(sessionOpen)) : (liveData ? "Not in returned history" : "Populates on load")} placeholder="Calculated from New York midnight candle"/></div>
               </div>
-              <div className="quant-action-row"><span className="quant-help">Prices and candles are retrieved server-side from Twelve Data. Manual session open is reference-only.</span><button className="quant-button" onClick={loadMarketData} disabled={loading}>{loading?"LOADING MARKET DATA…":"LOAD LIVE MARKET DATA ↗"}</button></div>
+              <div className="quant-action-row"><span className="quant-help">One load refreshes the market snapshot and the New York midnight reference.</span><button className="quant-button" onClick={loadMarketData} disabled={loading}>{loading?"LOADING MARKET DATA…":"LOAD LIVE MARKET DATA ↗"}</button></div>
               {error&&<div className="quant-error" role="alert">{error}</div>}
               <div className="quant-explain" role="status">{marketNote}</div>
               {liveData&&<div className="quant-live">
@@ -103,7 +106,7 @@ export default function QuantAnalyzerPage() {
                 <div><small>LAST CANDLE HIGH / LOW</small><strong>{formatPrice(latest?.high)} / {formatPrice(latest?.low)}</strong></div>
                 <div><small>HISTORICAL CANDLES</small><strong>{liveData.candles.length}</strong></div>
               </div>}
-              {liveData&&<div className="quant-help" style={{marginTop:10}}>Provider: Twelve Data · Symbol: {liveData.symbol} · Interval: {liveData.interval} · Exchange timezone: {liveData.exchangeTimezone} · Last provider update: {feedTime ? new Date(feedTime).toLocaleString() : "Not supplied"}</div>}
+              {liveData&&<div className="quant-help" style={{marginTop:10}}>Instrument: {liveData.symbol} · Interval: {liveData.interval} · Last market update: {feedTime ? new Date(feedTime).toLocaleString() : "Not supplied"}</div>}
             </section>
 
             <section className="quant-card">
