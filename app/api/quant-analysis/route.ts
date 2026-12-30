@@ -49,7 +49,7 @@ export async function GET(request: Request) {
     const data = await getTwelveDataTimeSeries({ symbol, timeframe, outputsize, timezone: "UTC" });
     const analysis = buildAnalyzerMarketContext(data.candles, data.symbol, timeframe, ["SMA", "Moving Average Channel", "EMA", "ATR", "VWAP", "RSI", "MACD", "Bollinger Bands", "ADX", "Stochastic", "MFI", "RVOL", "SMI"]);
     const bookmap = calculateBookmap(data.candles);
-    const isGold = /^(XAUUSD|XAU\\/USD|GOLD)$/i.test(symbol);
+    const isGold = new RegExp("^(XAUUSD|XAU/USD|GOLD)$", "i").test(symbol);
     const valuationFeeds = isGold ? await Promise.all([
       getTwelveDataTimeSeries({ symbol: "XAUUSD", timeframe: "1H", outputsize: 1500, timezone: "UTC" }).catch(() => null),
       getTwelveDataTimeSeries({ symbol: "DXY", timeframe: "1H", outputsize: 1500, timezone: "UTC" }).catch(() => null),
