@@ -74,7 +74,7 @@ export function calculateIavm(gold:MarketDataCandle[], dxy:MarketDataCandle[], u
   const aligned=gold.map(x=>({t:timeKey(x.datetime),g:x,d:byD.get(timeKey(x.datetime)),y:byY.get(timeKey(x.datetime))})).filter(x=>Number.isFinite(x.t)&&x.d&&x.y).sort((a,b)=>a.t-b.t);
   const returns:{t:number;g:number;d:number;y:number;price:number}[]=[];
   for(let i=1;i<aligned.length;i++){const p=aligned[i-1],q=aligned[i];if(p.g.close>0&&p.d!.close>0&&q.g.close>0&&q.d!.close>0)returns.push({t:q.t,g:Math.log(q.g.close/p.g.close),d:Math.log(q.d!.close/p.d!.close),y:q.y!.close-p.y!.close,price:q.g.close});}
-  if(returns.length<199)return {available:false,reason:"IAVM needs at least 199 aligned hourly returns to form the 100-bar OLS window and 100-bar deviation calibration.",score:null,regime:"UNAVAILABLE",fairValue:null,upperBand:null,lowerBand:null,zScore:null,relativeDeviationPct:null,thresholds:{under:30,over:70},driverBetas:null,observations:returns.length};
+  if(returns.length<298)return {available:false,reason:"IAVM needs 298 aligned hourly returns to build 100 rolling OLS residuals and the 100-observation deviation calibration.",score:null,regime:"UNAVAILABLE",fairValue:null,upperBand:null,lowerBand:null,zScore:null,relativeDeviationPct:null,thresholds:{under:30,over:70},driverBetas:null,observations:returns.length};
   const residuals:number[]=[];
   let latestFit:{betaD:number;betaY:number}|null=null;
   for(let i=99;i<returns.length;i++){
