@@ -128,7 +128,6 @@ export async function GET(request: Request) {
     ]);
     const mintick = new RegExp("^(XAUUSD|XAU/USD|GOLD)$", "i").test(symbol) ? 0.01 : /JPY/i.test(symbol) ? 0.001 : /^(EURUSD|GBPUSD)$/i.test(symbol) ? 0.00001 : 0.01;
     const sessionProfile = calculateSessionProfile(data.candles, dailyProfileFeed?.candles ?? [], { timezone: "America/New_York", sessionMode: "Daily (custom start)", dayStartHr: 0, customSession: "0800-1700", rowMode: "Auto", targetRows: 40, manualStep: 1, vaPct: 70, vwapMult: 1, mintick }, lowerDeltaFeed?.candles ?? (timeframe === "1m" ? data.candles : []));
-    const isGold = new RegExp("^(XAUUSD|XAU/USD|GOLD)$", "i").test(symbol);
     // Resolve the two macro drivers against Twelve Data's own symbol catalogue.
     // Never substitute a similarly named instrument unless its returned metadata
     // identifies the intended dollar index or US 2-year yield.
