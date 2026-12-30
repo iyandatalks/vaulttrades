@@ -1,4 +1,5 @@
-import { getTwelveDataTimeSeries, searchTwelveDataSymbols } from "../../../lib/market-data/twelvedata";\nimport { getYahooGoldFuturesTimeSeries } from "../../../lib/market-data/yahoo-gold";
+import { getTwelveDataTimeSeries, searchTwelveDataSymbols } from "../../../lib/market-data/twelvedata";
+import { getYahooGoldFuturesTimeSeries } from "../../../lib/market-data/yahoo-gold";
 import { buildAnalyzerMarketContext } from "../../../lib/market-data/indicators";
 import { calculateAdvancedMarketStructure, calculateBookmap, calculateFractalTheory, calculateIavm, calculateIavmLayer3, calculateLarryWilliams, calculateMonteCarlo, calculateSessionProfile } from "../../../lib/quant-analysis/source-modules";
 
