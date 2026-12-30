@@ -70,8 +70,9 @@ function regression(g:number[],d:number[],y:number[]) {
 }
 function timeKey(v:string) { const d=new Date(v.includes("T")?v:v.replace(" ","T")+"Z"); return Number.isFinite(d.getTime())?d.getTime():NaN; }
 export function calculateIavm(gold:MarketDataCandle[], dxy:MarketDataCandle[], us02y:MarketDataCandle[], chartPrice?: number | null) {
-  const byD=new Map(dxy.map(x=>[timeKey(x.datetime),x])), byY=new Map(us02y.map(x=>[timeKey(x.datetime),x]));
-  const aligned=gold.map(x=>({t:timeKey(x.datetime),g:x,d:byD.get(timeKey(x.datetime)),y:byY.get(timeKey(x.datetime))})).filter(x=>Number.isFinite(x.t)&&x.d&&x.y).sort((a,b)=>a.t-b.t);
+  const goldClosed=confirmed(gold,3_600_000), dxyClosed=confirmed(dxy,3_600_000), us02yClosed=confirmed(us02y,3_600_000);
+  const byD=new Map(dxyClosed.map(x=>[timeKey(x.datetime),x])), byY=new Map(us02yClosed.map(x=>[timeKey(x.datetime),x]));
+  const aligned=goldClosed.map(x=>({t:timeKey(x.datetime),g:x,d:byD.get(timeKey(x.datetime)),y:byY.get(timeKey(x.datetime))})).filter(x=>Number.isFinite(x.t)&&x.d&&x.y).sort((a,b)=>a.t-b.t);
   const returns:{t:number;g:number;d:number;y:number;price:number}[]=[];
   for(let i=1;i<aligned.length;i++){const p=aligned[i-1],q=aligned[i];if(p.g.close>0&&p.d!.close>0&&q.g.close>0&&q.d!.close>0)returns.push({t:q.t,g:Math.log(q.g.close/p.g.close),d:Math.log(q.d!.close/p.d!.close),y:q.y!.close-p.y!.close,price:q.g.close});}
   if(returns.length<298)return {available:false,reason:"IAVM needs 298 aligned hourly returns to build 100 rolling OLS residuals and the 100-observation deviation calibration.",score:null,regime:"UNAVAILABLE",fairValue:null,upperBand:null,lowerBand:null,zScore:null,relativeDeviationPct:null,thresholds:{under:30,over:70},driverBetas:null,observations:returns.length};
