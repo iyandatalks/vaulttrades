@@ -17,38 +17,78 @@ function goldMidnightReference(candles: Awaited<ReturnType<typeof getTwelveDataT
   const today = nyParts(now);
   const todayKey = `${today.year}-${today.month}-${today.day}`;
   const duration = INTERVAL_MS[interval] ?? 0;
-  const confirmed = candles.map(c => ({ candle: c, start: asUtcDate(c.datetime) }))
-    .filter(x => Number.isFinite(x.start.getTime()) && x.start.getTime() + duration <= now.getTime())
+  const allBars = candles.map((c, index) => ({ candle: c, start: asUtcDate(c.datetime), index }))
+    .filter(x => Number.isFinite(x.start.getTime()))
     .sort((a, b) => a.start.getTime() - b.start.getTime());
+  const confirmed = allBars.filter(x => x.start.getTime() + duration <= now.getTime());
   const midnight = confirmed.find(x => {
     const p = nyParts(x.start);
     return `${p.year}-${p.month}-${p.day}` === todayKey && p.hour === "00" && p.minute === "00";
   });
-  if (!midnight) return { available: false, referenceOpen: null, initialBias: "UNAVAILABLE", bias: "UNAVAILABLE", reason: "The confirmed 00:00 New York candle for the current New York day is not present in the returned history." };
+  if (!midnight) return {
+    available: false, referenceOpen: null, initialBias: "UNAVAILABLE", bias: "UNAVAILABLE",
+    displacement: "NOT AVAILABLE", retest: "NOT AVAILABLE", phase: "WAITING FOR CONFIRMED MIDNIGHT CANDLE",
+    breakevenHint: false, favorableMove: null, biasFlipUsed: false,
+    reason: "The exact 00:00 America/New_York candle must close before its open can become the reference. That confirmed candle is not yet available in the returned history.",
+  };
+
   const referenceOpen = midnight.candle.open;
   const initialBias = midnight.candle.close > referenceOpen ? "BULLISH" : midnight.candle.close < referenceOpen ? "BEARISH" : "NEUTRAL";
   let bias = initialBias;
   let biasFlipUsed = false;
-  // The source allows one confirmed acceptance flip to the opposite side.
-  // Once that flip occurs, later closes cannot toggle the bias back and forth.
-  for (const item of confirmed) {
-    if (item.start.getTime() <= midnight.start.getTime() || biasFlipUsed) continue;
-    if (bias === "BULLISH" && item.candle.close <= referenceOpen - 10) {
-      bias = "BEARISH";
-      biasFlipUsed = true;
-    } else if (bias === "BEARISH" && item.candle.close >= referenceOpen + 10) {
-      bias = "BULLISH";
-      biasFlipUsed = true;
-    } else if (bias === "NEUTRAL" && item.candle.close >= referenceOpen + 10) {
-      bias = "BULLISH";
-    } else if (bias === "NEUTRAL" && item.candle.close <= referenceOpen - 10) {
-      bias = "BEARISH";
+  let displacementBar: number | null = null;
+  let displacementAt: string | null = null;
+  let displacement = "NOT CONFIRMED";
+  let retestAt: string | null = null;
+
+  // Original defaults: impulse 10, retest window 3, flip distance 10, breakeven distance 10.
+  for (const item of allBars) {
+    if (item.start.getTime() <= midnight.start.getTime()) continue;
+    const bar = item.candle;
+    if (displacementBar === null) {
+      if (initialBias === "BULLISH" && bar.high >= referenceOpen + 10) {
+        displacementBar = item.index;
+        displacementAt = item.start.toISOString();
+        displacement = "BULLISH DISPLACEMENT";
+      } else if (initialBias === "BEARISH" && bar.low <= referenceOpen - 10) {
+        displacementBar = item.index;
+        displacementAt = item.start.toISOString();
+        displacement = "BEARISH DISPLACEMENT";
+      }
+    }
+    if (displacementBar !== null && retestAt === null && item.index > displacementBar &&
+        bar.low <= referenceOpen + 3 && bar.high >= referenceOpen - 3) {
+      retestAt = item.start.toISOString();
+    }
+
+    // One confirmed acceptance in the opposite direction permanently locks the flip.
+    const isConfirmed = item.start.getTime() + duration <= now.getTime();
+    if (isConfirmed && !biasFlipUsed) {
+      if (bias === "BULLISH" && bar.close <= referenceOpen - 10) {
+        bias = "BEARISH";
+        biasFlipUsed = true;
+      } else if (bias === "BEARISH" && bar.close >= referenceOpen + 10) {
+        bias = "BULLISH";
+        biasFlipUsed = true;
+      }
     }
   }
+
+  const latest = allBars.filter(x => x.start.getTime() > midnight.start.getTime()).at(-1)?.candle ?? midnight.candle;
+  const favorableMove = bias === "BULLISH" ? latest.high - referenceOpen : bias === "BEARISH" ? referenceOpen - latest.low : 0;
+  const breakevenHint = favorableMove >= 10;
+  const retest = retestAt ? "MIDNIGHT OPEN RETESTED" : displacementBar === null ? "WAITING FOR DISPLACEMENT" : "WAITING FOR RETEST";
+  const phase = biasFlipUsed ? "ONE-TIME BIAS FLIP LOCKED" : retestAt ? "RETEST CONFIRMED" : displacementBar !== null ? "DISPLACEMENT · WAIT FOR RETEST" : "WAIT FOR DISPLACEMENT";
+  const latestClose = latest.close;
+  const view = latestClose > referenceOpen ? "ABOVE MIDNIGHT OPEN" : latestClose < referenceOpen ? "BELOW MIDNIGHT OPEN" : "AT MIDNIGHT OPEN";
+
   return {
     available: true, referenceOpen, initialBias, bias, biasFlipUsed,
+    displacement, displacementAt, retest, retestAt, phase, view,
+    impulseDistance: 10, retestWindow: 3, flipDistance: 10, breakevenDistance: 10,
+    favorableMove, breakevenHint,
     confirmedAt: new Date(midnight.start.getTime() + duration).toISOString(),
-    reason: "The confirmed 00:00 New York candle open is the fixed reference. Initial bias comes from that candle's close. One confirmed close at least 10 price units beyond the opposite side may flip the bias once; the bias does not repeatedly toggle afterward.",
+    reason: "Source rules: the confirmed 00:00 New York candle open is fixed as the reference; initial bias comes from its close. Displacement requires a 10-unit high/low extension. Retest requires a later bar to overlap the ±3-unit reference window. One confirmed opposite close beyond 10 units may flip bias once and permanently locks that reversal. Breakeven is a distance hint after a 10-unit favorable move from the midnight open; it is not an order or stop instruction.",
   };
 }
 
