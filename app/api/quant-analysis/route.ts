@@ -1,5 +1,6 @@
 import { getTwelveDataTimeSeries } from "../../../lib/market-data/twelvedata";
 import { buildAnalyzerMarketContext } from "../../../lib/market-data/indicators";
+import { calculateBookmap, calculateIavm } from "../../../lib/quant-analysis/source-modules";
 
 export const runtime = "nodejs";
 const INTERVAL_MS: Record<string, number> = {
@@ -47,6 +48,15 @@ export async function GET(request: Request) {
     const outputsize = Math.min(Math.max(Number(url.searchParams.get("outputsize") || 1800), 100), 5000);
     const data = await getTwelveDataTimeSeries({ symbol, timeframe, outputsize, timezone: "UTC" });
     const analysis = buildAnalyzerMarketContext(data.candles, data.symbol, timeframe, ["SMA", "Moving Average Channel", "EMA", "ATR", "VWAP", "RSI", "MACD", "Bollinger Bands", "ADX", "Stochastic", "MFI", "RVOL", "SMI"]);
+    const bookmap = calculateBookmap(data.candles);
+    const isGold = /^(XAUUSD|XAU\\/USD|GOLD)$/i.test(symbol);
+    const valuationFeeds = isGold ? await Promise.all([
+      getTwelveDataTimeSeries({ symbol: "DXY", timeframe: "1H", outputsize: 1500, timezone: "UTC" }).catch(() => null),
+      getTwelveDataTimeSeries({ symbol: "US02Y", timeframe: "1H", outputsize: 1500, timezone: "UTC" }).catch(() => null),
+    ]) : [null, null];
+    const iavm = isGold && valuationFeeds[0] && valuationFeeds[1]
+      ? calculateIavm(data.candles, valuationFeeds[0].candles, valuationFeeds[1].candles)
+      : { available: false, reason: isGold ? "The DXY or US 2-year yield hourly driver series could not be retrieved; IAVM is withheld." : "IAVM is defined for the Gold chart only.", score: null, regime: "UNAVAILABLE", fairValue: null, upperBand: null, lowerBand: null, zScore: null, relativeDeviationPct: null, thresholds: { under: 30, over: 70 }, driverBetas: null, observations: 0 };
     const goldSession = /^(XAUUSD|XAU\/USD|GOLD)$/i.test(symbol) ? goldMidnightReference(data.candles, timeframe) : null;
     return Response.json({
       success: true, data, analysis, goldSession,
@@ -54,13 +64,14 @@ export async function GET(request: Request) {
         marketStructure: { status: "connected", source: "Live candle structure and existing market-context calculations" },
         goldMoNy: { status: goldSession?.available ? "connected" : goldSession ? "waiting_for_confirmed_candle" : "instrument_specific", source: "Confirmed 00:00 New York reference and 10-unit confirmed-close bias rule" },
         sessionVwap: { status: "partial", source: "Available-volume VWAP context; original session profile source rules still require validation" },
-        valuationIavm: { status: "awaiting_source_port", source: "Requires the original two-driver DXY and US02Y regression implementation" },
+        valuationIavm: { status: iavm.available ? "connected" : "partial", source: iavm.reason },
         fractalTheory: { status: "awaiting_source_port", source: "Original source conditions have not yet been ported into this runtime" },
         larryWilliams: { status: "awaiting_source_port", source: "Original probable-high/low and overshoot conditions have not yet been ported into this runtime" },
         monteCarlo: { status: "awaiting_source_port", source: "Original simulation configuration and calibration must be preserved before publishing probabilities" },
-        bookmap: { status: "awaiting_source_port", source: "Original footprint and estimated candle-delta logic must be ported and labelled accurately" },
+        bookmap: { status: bookmap.available ? "connected" : "partial", source: bookmap.reason },
         advancedMarketStructure: { status: "partial", source: "Current pivot and EMA context is available; original structure rules remain to be ported" },
       },
+      sourceReadings: { bookmap, iavm },
       tradePlan: { status: "no_validated_setup", reason: "The original setup-specific entry, confirmation, invalidation and target rules are not all active in this runtime. No trade levels are published." },
       fetchedAt: new Date().toISOString(),
     });
