@@ -10,6 +10,7 @@ const featureProtectedPaths: Record<string, string> = {
   "/risk-manager": "journal_tools",
   "/funded-account-wealth-builder": "paid_product",
   "/analyzer": "analyzer",
+  "/quant": "analyzer",
   "/scanner-automation": "scanner",
   "/automated-trader": "automation",
   "/copy": "copy_trading",
