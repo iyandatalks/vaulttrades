@@ -55,11 +55,8 @@ export default function QuantAnalyzerPage() {
     finally { setLoading(false); }
   }
 
-  const a = result?.analysis;
   const latest = result?.data.candles.at(-1);
   const price = result?.data.currentPrice ?? latest?.close ?? null;
-  const indicators = a?.indicators ?? [];
-  const metric = (name: string) => indicators.find(x => x.name === name);
   const statusTone = (s: string) => s === "connected" ? "good" : s === "partial" ? "mid" : "pending";
 
   return <main className="qa">
@@ -95,21 +92,17 @@ export default function QuantAnalyzerPage() {
             </div>
             <div className="qa-row"><span className="qa-note">One action loads the market snapshot and runs the connected calculations.</span><button className="qa-button" disabled={loading} onClick={loadAnalysis}>{loading?"RUNNING ANALYSIS…":"LOAD LIVE MARKET DATA ↗"}</button></div>
             {error&&<div className="qa-error" role="alert">{error}</div>}
-            {result&&<><div className="qa-live"><div><small>MARKET PRICE</small><strong>{fmt(price)}</strong></div><div><small>STRUCTURE CONTEXT</small><strong>{a?.structure.trend}</strong></div><div><small>ATR · 14</small><strong>{fmt(a?.volatility.atr)}</strong></div><div><small>HISTORICAL BARS</small><strong>{a?.candles}</strong></div></div>{result.goldSession&&<div className="qa-session"><div><small>NY MIDNIGHT REFERENCE</small><strong>{fmt(result.goldSession.referenceOpen)}</strong></div><div><small>INITIAL BIAS</small><strong>{result.goldSession.initialBias}</strong></div><div><small>CONFIRMED BIAS</small><strong>{result.goldSession.bias}</strong></div><div><small>OPPOSITE FLIP</small><strong>{result.goldSession.biasFlipUsed?"USED":"NOT USED"}</strong></div><p>{result.goldSession.reason}</p></div>}<p className="qa-note">Market timestamp: {result.data.currentPriceTimestamp||result.data.fetchedAt} · Current market price remains separate from the confirmed New York midnight reference.</p></>}
+            {result&&<><div className="qa-live"><div><small>MARKET PRICE</small><strong>{fmt(price)}</strong></div><div><small>CHART TIMEFRAME</small><strong>{timeframe}</strong></div><div><small>NY CONFIRMED BIAS</small><strong>{result.goldSession?.available?result.goldSession.bias:"GOLD MODEL"}</strong></div><div><small>HISTORICAL BARS</small><strong>{a?.candles}</strong></div></div>{result.goldSession&&<div className="qa-session"><div><small>NY MIDNIGHT REFERENCE</small><strong>{fmt(result.goldSession.referenceOpen)}</strong></div><div><small>INITIAL BIAS</small><strong>{result.goldSession.initialBias}</strong></div><div><small>CONFIRMED BIAS</small><strong>{result.goldSession.bias}</strong></div><div><small>OPPOSITE FLIP</small><strong>{result.goldSession.biasFlipUsed?"USED":"NOT USED"}</strong></div><p>{result.goldSession.reason}</p></div>}<p className="qa-note">Market timestamp: {result.data.currentPriceTimestamp||result.data.fetchedAt} · Current market price remains separate from the confirmed New York midnight reference.</p></>}
           </section>
           <section className="qa-card">
             <div className="qa-cardhead"><h2>02 / Market reading</h2><span className="qa-muted">CALCULATED FROM LOADED CANDLES</span></div>
-            {!result?<p className="qa-note">Load live market data to populate structure, volatility, support/resistance and available indicator context.</p>:<div className="qa-grid2">
-              <div className="qa-stat"><small>MARKET STRUCTURE</small><strong>{a?.structure.trend}</strong><p>Pivot-derived support {fmt(a?.structure.support)} · resistance {fmt(a?.structure.resistance)}.</p></div>
-              <div className="qa-stat"><small>VOLATILITY</small><strong>{a?.volatility.breakout}</strong><p>ATR {fmt(a?.volatility.atr)} ({fmt(a?.volatility.atrPct)}% of price).</p></div>
-              <div className="qa-stat"><small>SESSION & VWAP</small><strong>{fmt(metric("VWAP")?.value)}</strong><p>{metric("VWAP")?.reason||"VWAP is unavailable for this feed."}</p></div>
-              <div className="qa-stat"><small>MOMENTUM CONTEXT</small><strong>RSI {fmt(metric("RSI")?.value)} · ADX {fmt(metric("ADX")?.value)}</strong><p>Momentum and trend-strength readings are context, not independent entry triggers.</p></div>
+            {!result?<p className="qa-note">Load live market data to populate readings from the eight original source modules. Generic indicator substitutes are not presented as source signals.</p>:<div className="qa-grid2">
+              <div className="qa-stat"><small>GOLD M.O NY · CONFIRMED BIAS</small><strong>{result.goldSession?.available?result.goldSession.bias:"NOT AVAILABLE"}</strong><p>{result.goldSession?.reason??"This source model applies to Gold instruments only."}</p></div>
+              <div className="qa-stat"><small>SESSION PROFILE & VWAP</small><strong>{label(result.components.sessionVwap.status)}</strong><p>{result.components.sessionVwap.source}</p></div>
+              <div className="qa-stat"><small>BOOKMAP · ESTIMATED DELTA</small><strong>{result.sourceReadings?.bookmap.available?fmt(result.sourceReadings.bookmap.metrics?.estimatedDelta as number|null)+" ("+fmt(result.sourceReadings.bookmap.metrics?.deltaPercent as number|null)+"%)":"WITHHELD"}</strong><p>{result.sourceReadings?.bookmap.available?String(result.sourceReadings.bookmap.metrics?.volumeCondition??"Volume")+" · "+String(result.sourceReadings.bookmap.metrics?.orderFlow??"No imbalance")+" · "+String(result.sourceReadings.bookmap.metrics?.absorption??"No absorption"):result.sourceReadings?.bookmap.reason}</p><p>Buy/sell allocation is a candle-location estimate, not exchange-reported aggressor-side volume.</p></div>
+              <div className="qa-stat"><small>IAVM · GOLD VALUATION</small><strong>{result.sourceReadings?.iavm.available?fmt(result.sourceReadings.iavm.score)+" / 100":"WITHHELD"}</strong><p>{result.sourceReadings?.iavm.regime??"Valuation unavailable"} · fair value {fmt(result.sourceReadings?.iavm.fairValue)} · z-score {fmt(result.sourceReadings?.iavm.zScore)}.</p><p>{result.sourceReadings?.iavm.reason}</p></div>
             </div>}
-            {result&&<div className="qa-explain"><b>Reading the evidence:</b> {a?.structure.trend==="UPTREND"?"Price and longer moving-average structure currently indicate an uptrend.":a?.structure.trend==="DOWNTREND"?"Price and longer moving-average structure currently indicate a downtrend.":"The available structure calculation does not establish a clear directional trend."} A location or zone alone is not an entry confirmation.</div>}
-            {result&&<div className="qa-grid2" style={{marginTop:10}}>
-              <div className="qa-stat"><small>BOOKMAP · ESTIMATED DELTA</small><strong>{fmt(result.sourceReadings?.bookmap.metrics?.estimatedDelta as number|null)} ({fmt(result.sourceReadings?.bookmap.metrics?.deltaPercent as number|null)}%)</strong><p>{result.sourceReadings?.bookmap.metrics?.volumeCondition??"Unavailable"} volume · {result.sourceReadings?.bookmap.metrics?.orderFlow??"No reading"} · {result.sourceReadings?.bookmap.metrics?.absorption??"Not assessed"} absorption.</p><p>{result.sourceReadings?.bookmap.reason}</p></div>
-              <div className="qa-stat"><small>IAVM · GOLD VALUATION</small><strong>{result.sourceReadings?.iavm.available?`${fmt(result.sourceReadings.iavm.score)} / 100`:"UNAVAILABLE"}</strong><p>{result.sourceReadings?.iavm.regime??"Gold-specific valuation"} · fair value {fmt(result.sourceReadings?.iavm.fairValue)} · z-score {fmt(result.sourceReadings?.iavm.zScore)}.</p><p>{result.sourceReadings?.iavm.reason??"Valuation requires aligned hourly gold, dollar-index and US 2-year yield history."}</p></div>
-            </div>}
+            {result&&<div className="qa-explain"><b>Interpretation:</b> A valuation extreme, session level, fractal boundary or volume event is context—not an automatic entry. The trade plan remains withheld until the relevant source trigger, stop and target conditions are satisfied.</div>}
           </section>
           <section className="qa-card">
             <div className="qa-cardhead"><h2>03 / Trade plan</h2><span className="qa-muted">SOURCE-VALIDATED LEVELS ONLY</span></div>
@@ -142,7 +135,7 @@ export default function QuantAnalyzerPage() {
             <div className="qa-stat"><small>FORWARD DISTRIBUTION</small><strong>{result?"NOT YET AVAILABLE":"AWAITING ANALYSIS"}</strong><p>The original Monte Carlo simulation and its calibration must be active before probabilities or projection bands can be published.</p></div>
             <div className="qa-explain">A statistical projection describes possible outcomes; it does not guarantee that price will reach a level.</div>
           </section>
-          {result&&<section className="qa-card"><div className="qa-cardhead"><h2>Indicator detail</h2><span className="qa-muted">AVAILABLE READINGS</span></div><div className="qa-plan">{indicators.map(x=><div className="qa-planrow" key={x.name}><span>{x.name.toUpperCase()}</span><b>{x.available?fmt(x.value):"UNAVAILABLE"} · {x.signal}</b><p>{x.reason}</p></div>)}</div></section>}
+
         </aside>
       </div>
       <footer className="qa-footer">VaultTrades Quant Analyzer · Educational market analysis and decision support. It does not place orders or guarantee outcomes. Trading involves risk; verify market data and make independent risk decisions.</footer>
