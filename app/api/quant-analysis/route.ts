@@ -1,5 +1,5 @@
 import { getTwelveDataTimeSeries } from "../../../lib/market-data/twelvedata";
-import { loadTradingViewBars, type BridgeTimeframe } from "../../../lib/market-data/tradingview-bridge";
+import { loadTradingViewBars, loadTradingViewIndicatorReadings, type BridgeTimeframe } from "../../../lib/market-data/tradingview-bridge";
 import { buildAnalyzerMarketContext } from "../../../lib/market-data/indicators";
 import { calculateAdvancedMarketStructure, calculateBookmap, calculateFractalTheory, calculateIavm, calculateIavmLayer3, calculateLarryWilliams, calculateMonteCarlo, calculateSessionProfile } from "../../../lib/quant-analysis/source-modules";
 
@@ -124,8 +124,12 @@ export async function GET(request: Request) {
           fetchedAt: new Date().toISOString(),
         }
       : await getTwelveDataTimeSeries({ symbol, timeframe, outputsize, timezone: "UTC" });
+    const indicatorReadings = isGold && supportedBridgeTimeframes.includes(timeframe)
+      ? await loadTradingViewIndicatorReadings("XAUUSD", timeframe as BridgeTimeframe)
+      : {};
     const analysis = buildAnalyzerMarketContext(data.candles, data.symbol, timeframe, ["SMA", "Moving Average Channel", "EMA", "ATR", "VWAP", "RSI", "MACD", "Bollinger Bands", "ADX", "Stochastic", "MFI", "RVOL", "SMI"]);
-    const bookmap = calculateBookmap(data.candles);
+    const calculatedBookmap = calculateBookmap(data.candles);
+    const bookmap = (indicatorReadings.bookmap?.values as typeof calculatedBookmap | undefined) ?? calculatedBookmap;
     const advancedMarketStructure = calculateAdvancedMarketStructure(data.candles, INTERVAL_MS[timeframe] ?? 900_000);
     const fractalTheory = calculateFractalTheory(data.candles, INTERVAL_MS[timeframe] ?? 900_000, { baseRange: 100, rangeAnchor: 0, toleranceATR: 0.2, leftBars: 5, rightBars: 5, atrLen: 14 });
     const larryWilliams = calculateLarryWilliams(data.candles, INTERVAL_MS[timeframe] ?? 900_000);
@@ -133,17 +137,21 @@ export async function GET(request: Request) {
     const dailyProfileFeed = isGold ? bridgeDaily : [];
     const lowerDeltaFeed = isGold ? bridgeLower : [];
     const mintick = new RegExp("^(XAUUSD|XAU/USD|GOLD)$", "i").test(symbol) ? 0.01 : /JPY/i.test(symbol) ? 0.001 : /^(EURUSD|GBPUSD)$/i.test(symbol) ? 0.00001 : 0.01;
-    const sessionProfile = calculateSessionProfile(data.candles, dailyProfileFeed, { timezone: "America/New_York", sessionMode: "Daily (custom start)", dayStartHr: 0, customSession: "0800-1700", rowMode: "Auto", targetRows: 40, manualStep: 1, vaPct: 70, vwapMult: 1, mintick }, lowerDeltaFeed.length ? lowerDeltaFeed : (timeframe === "1m" ? data.candles : []));
+    const calculatedSessionProfile = calculateSessionProfile(data.candles, dailyProfileFeed, { timezone: "America/New_York", sessionMode: "Daily (custom start)", dayStartHr: 0, customSession: "0800-1700", rowMode: "Auto", targetRows: 40, manualStep: 1, vaPct: 70, vwapMult: 1, mintick }, lowerDeltaFeed.length ? lowerDeltaFeed : (timeframe === "1m" ? data.candles : []));
+    const sessionProfile = (indicatorReadings.session_profile?.values as typeof calculatedSessionProfile | undefined) ?? calculatedSessionProfile;
     // IAVM uses the exact TradingView source drivers specified by the model.
     // Preserve Twelve Data for Gold OHLC; TradingView supplies only missing volume and exact macro drivers.
     const valuationFeeds = [bridgeGoldHourly.length ? { candles: bridgeGoldHourly } : null, dxyFeed.length ? { candles: dxyFeed } : null, yieldFeed.length ? { candles: yieldFeed } : null];
-    const iavm = isGold && ["1m", "5m", "15m", "30m", "1H"].includes(timeframe) && valuationFeeds[0] && valuationFeeds[1] && valuationFeeds[2]
+    const calculatedIavm = isGold && ["1m", "5m", "15m", "30m", "1H"].includes(timeframe) && valuationFeeds[0] && valuationFeeds[1] && valuationFeeds[2]
       ? calculateIavm(valuationFeeds[0].candles, valuationFeeds[1].candles, valuationFeeds[2].candles, data.candles.at(-1)?.close ?? null)
       : { available: false, reason: !isGold ? "IAVM is defined for the Gold chart only." : !["1m", "5m", "15m", "30m", "1H"].includes(timeframe) ? "The source requires the chart timeframe to be no higher than its 1-hour valuation timeframe." : !dxyFeed.length ? "Waiting for completed 1-hour bars from the exact TVC:DXY source through the TradingView data bridge." : !yieldFeed.length ? "Waiting for completed 1-hour bars from the exact TVC:US02Y source through the TradingView data bridge." : "The captured driver history is not yet sufficient for the original rolling valuation calculation.", score: null, regime: "UNAVAILABLE", fairValue: null, upperBand: null, lowerBand: null, zScore: null, relativeDeviationPct: null, thresholds: { under: 30, over: 70 }, driverBetas: null, observations: 0, scoreHistory: [] };
+    const iavmReading = indicatorReadings.iavm?.values;
+    const iavm = (iavmReading?.iavm as typeof calculatedIavm | undefined) ?? calculatedIavm;
     const iavmClassification = !iavm.available || iavm.score == null ? "UNAVAILABLE" : iavm.score < 30 ? "UNDERVALUED" : iavm.score > 70 ? "OVERVALUED" : "FAIR VALUE";
-    const iavmLayer3 = iavm.available
+    const calculatedIavmLayer3 = iavm.available
       ? calculateIavmLayer3(data.candles, iavm.scoreHistory, INTERVAL_MS[timeframe] ?? 900_000, { pivLen: 5, atrLen: 14, zoneATR: 0.5, confirmWin: 40, underLevel: 30, overLevel: 70, fairLevel: 50, calibH: 24 })
       : { demand: null, supply: null, lastSwingHigh: null, lastSwingLow: null, longConfirmed: false, shortConfirmed: false, longReason: "IAVM valuation drivers are unavailable.", shortReason: "IAVM valuation drivers are unavailable.", calibration: { horizonBars: 24, underCount: 0, underAverageReturnPct: null, underUpPct: null, overCount: 0, overAverageReturnPct: null, overDownPct: null } };
+    const iavmLayer3 = (iavmReading?.iavmLayer3 as typeof calculatedIavmLayer3 | undefined) ?? calculatedIavmLayer3;
     const goldSession = /^(XAUUSD|XAU\/USD|GOLD)$/i.test(symbol) ? goldMidnightReference(data.candles, timeframe) : null;
     return Response.json({
       success: true, data, analysis, goldSession,
