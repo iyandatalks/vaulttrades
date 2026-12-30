@@ -2,12 +2,12 @@ export type TwelveDataInterval =
   | "1min" | "5min" | "10min" | "15min" | "30min" | "1h" | "4h" | "1day" | "1week" | "1month";
 export type MarketDataCandle = { datetime: string; open: number; high: number; low: number; close: number; volume: number | null };
 export type MarketInstrument = { symbol: string; name: string; type: string; exchange?: string; currency?: string };
-export type MarketDataSnapshot = { provider: "twelvedata" | "oanda" | "yahoo"; symbol: string; interval: TwelveDataInterval; exchangeTimezone: string; candles: MarketDataCandle[]; currentPrice: number | null; currentPriceTimestamp: string | null; fetchedAt: string };
+export type MarketDataSnapshot = { provider: "twelvedata" | "oanda" | "yahoo"; symbol: string; exchange: string | null; interval: TwelveDataInterval; exchangeTimezone: string; candles: MarketDataCandle[]; currentPrice: number | null; currentPriceTimestamp: string | null; fetchedAt: string };
 
 const BASE_URL = "https://api.twelvedata.com";
 const INTERVALS: Record<string, TwelveDataInterval> = { "1m": "1min", "5m": "5min", "15m": "15min", "30m": "30min", "1H": "1h", "4H": "4h", "1D": "1day", "1W": "1week", "1M": "1month" };
 export function toTwelveDataInterval(timeframe: string): TwelveDataInterval | null { return INTERVALS[timeframe] ?? null; }
-function finiteNumber(value: unknown): number | null { const number = typeof value === "number" ? value : Number(value); return Number.isFinite(number) ? number : null; }
+function finiteNumber(value: unknown): number | null { if (value === null || value === undefined || value === "") return null; const number = typeof value === "number" ? value : Number(value); return Number.isFinite(number) ? number : null; }
 
 async function twelveDataJson(path: string, params: Record<string, string>) {
   const apiKey = process.env.TWELVEDATA_API_KEY;
@@ -24,8 +24,10 @@ async function twelveDataJson(path: string, params: Record<string, string>) {
   return payload;
 }
 
-export async function getTwelveDataLatestPrice(symbol: string): Promise<{ price: number | null; timestamp: string | null }> {
-  const payload = await twelveDataJson("price", { symbol: symbol.trim().toUpperCase() });
+export async function getTwelveDataLatestPrice(symbol: string, exchange?: string): Promise<{ price: number | null; timestamp: string | null }> {
+  const params: Record<string, string> = { symbol: symbol.trim().toUpperCase() };
+  if (exchange) params.exchange = exchange;
+  const payload = await twelveDataJson("price", params);
   return { price: finiteNumber(payload?.price), timestamp: typeof payload?.datetime === "string" ? payload.datetime : null };
 }
 
@@ -113,7 +115,11 @@ export async function getTwelveDataTimeSeries({ symbol, timeframe, outputsize = 
   // Normalize timestamps to UTC only for Nexus, whose daily limiter must use
   // the exchange's actual calendar date. Other Analyzer strategies retain
   // their existing provider timestamp convention.
+  // XAU/USD is listed on Twelve Data's Commodity exchange. Pin the exchange
+  // explicitly so the API cannot resolve the pair through a generic FX route.
+  const marketExchange = normalizedSymbol === "XAU/USD" ? "COMMODITY" : undefined;
   const seriesParams: Record<string, string> = { symbol: normalizedSymbol, interval: requestInterval, outputsize: String(requestSize), format: "JSON" };
+  if (marketExchange) seriesParams.exchange = marketExchange;
   if (timezone) seriesParams.timezone = timezone;
   else if (normalizeToUtc) seriesParams.timezone = "UTC";
   const payload = await twelveDataJson("time_series", seriesParams);
@@ -152,12 +158,12 @@ export async function getTwelveDataTimeSeries({ symbol, timeframe, outputsize = 
   // The latest-quote endpoint is supplementary. If it is unavailable or the
   // account has exhausted quote credits, keep the valid time-series snapshot
   // usable and fall back to the latest candle close.
-  const live = includeLivePrice ? await getTwelveDataLatestPrice(normalizedSymbol).catch(() => ({ price: null, timestamp: null })) : { price: null, timestamp: null };
+  const live = includeLivePrice ? await getTwelveDataLatestPrice(normalizedSymbol, marketExchange).catch(() => ({ price: null, timestamp: null })) : { price: null, timestamp: null };
   const latestClose = candles.at(-1)?.close ?? null;
   const exchangeTimezone = typeof payload?.meta?.exchange_timezone === "string" && payload.meta.exchange_timezone
     ? payload.meta.exchange_timezone
     : "UTC";
-  return { provider: "twelvedata", symbol: normalizedSymbol, interval, exchangeTimezone, candles, currentPrice: live.price ?? latestClose, currentPriceTimestamp: live.timestamp, fetchedAt: new Date().toISOString() };
+  return { provider: "twelvedata", symbol: normalizedSymbol, exchange: typeof payload?.meta?.exchange === "string" ? payload.meta.exchange : marketExchange ?? null, interval, exchangeTimezone, candles, currentPrice: live.price ?? latestClose, currentPriceTimestamp: live.timestamp, fetchedAt: new Date().toISOString() };
 }
 
 export async function searchTwelveDataSymbols(query: string): Promise<Array<{symbol:string;name:string;instrumentType:string;exchange:string;currency:string}>> {
