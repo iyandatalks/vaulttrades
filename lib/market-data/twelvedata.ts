@@ -159,3 +159,15 @@ export async function getTwelveDataTimeSeries({ symbol, timeframe, outputsize = 
     : "UTC";
   return { provider: "twelvedata", symbol: normalizedSymbol, interval, exchangeTimezone, candles, currentPrice: live.price ?? latestClose, currentPriceTimestamp: live.timestamp, fetchedAt: new Date().toISOString() };
 }
+
+export async function searchTwelveDataSymbols(query: string): Promise<Array<{symbol:string;name:string;instrumentType:string;exchange:string;currency:string}>> {
+  const payload = await twelveDataJson("symbol_search", { symbol: query, outputsize: "30" });
+  const rows = Array.isArray(payload?.data) ? payload.data : [];
+  return rows.map((row: Record<string, unknown>) => ({
+    symbol: String(row.symbol ?? ""),
+    name: String(row.instrument_name ?? row.name ?? ""),
+    instrumentType: String(row.instrument_type ?? row.type ?? ""),
+    exchange: String(row.exchange ?? ""),
+    currency: String(row.currency ?? ""),
+  })).filter((row: {symbol:string}) => row.symbol);
+}
