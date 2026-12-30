@@ -76,17 +76,36 @@ export async function getTwelveDataTimeSeries({ symbol, timeframe, outputsize = 
   const requestedSymbol = symbol.trim().toUpperCase();
   if (!requestedSymbol) throw new Error("A market symbol is required.");
 
-  // Resolve common UI labels against Twelve Data instead of treating labels as
-  // provider tickers. This prevents NASDAQ/SPX/DOW-style labels from being
-  // queried as if they were valid symbols, while preserving real pair symbols.
-  const aliases: Record<string, string> = { NASDAQ: "NASDAQ 100", NAS100: "NASDAQ 100", SPX: "S&P 500", SP500: "S&P 500", "S&P500": "S&P 500", DOW: "Dow Jones Industrial Average", DJIA: "Dow Jones Industrial Average", US30: "Dow Jones Industrial Average", DJ30: "Dow Jones Industrial Average", DOW30: "Dow Jones Industrial Average", FTSE: "FTSE 100" };
-  let normalizedSymbol = requestedSymbol;
+  // Convert customer-facing labels into Twelve Data's canonical reference
+  // symbols before calling time_series or price. The UI intentionally uses
+  // compact labels (EURUSD, XAUUSD, BTCUSD), while Twelve Data expects pairs
+  // such as EUR/USD, XAU/USD and BTC/USD.
+  const directAliases: Record<string, string> = {
+    XAU: "XAU/USD", GOLD: "XAU/USD", "GOLD/USD": "XAU/USD", XAUUSD: "XAU/USD",
+    XAG: "XAG/USD", SILVER: "XAG/USD", XAGUSD: "XAG/USD",
+    BTCUSD: "BTC/USD", ETHUSD: "ETH/USD", SOLUSD: "SOL/USD",
+  };
+  const forexPair = /^[A-Z]{6}$/.test(requestedSymbol)
+    ? `${requestedSymbol.slice(0, 3)}/${requestedSymbol.slice(3)}`
+    : null;
+  const aliases: Record<string, string> = {
+    NASDAQ: "NASDAQ 100", NAS100: "NASDAQ 100", SPX: "S&P 500",
+    SP500: "S&P 500", "S&P500": "S&P 500",
+    DOW: "Dow Jones Industrial Average", DJIA: "Dow Jones Industrial Average",
+    US30: "Dow Jones Industrial Average", DJ30: "Dow Jones Industrial Average",
+    DOW30: "Dow Jones Industrial Average", FTSE: "FTSE 100",
+  };
+  let normalizedSymbol = directAliases[requestedSymbol] ?? forexPair ?? requestedSymbol;
   if (aliases[requestedSymbol]) {
     const payload = await twelveDataJson("symbol_search", { symbol: aliases[requestedSymbol], outputsize: "30" });
     const rows = Array.isArray(payload?.data) ? payload.data : [];
-    const candidates = rows.filter((row: Record<string, unknown>) => /index/i.test(String(row.instrument_type ?? "")) || /index/i.test(String(row.instrument_name ?? "")));
+    const candidates = rows.filter((row: Record<string, unknown>) =>
+      /index/i.test(String(row.instrument_type ?? "")) || /index/i.test(String(row.instrument_name ?? ""))
+    );
     const resolved = candidates[0]?.symbol ?? rows[0]?.symbol;
-    if (typeof resolved !== "string" || !resolved) throw new Error(`Unable to resolve ${requestedSymbol} to a supported market instrument.`);
+    if (typeof resolved !== "string" || !resolved) {
+      throw new Error(`Unable to resolve ${requestedSymbol} to a supported market instrument.`);
+    }
     normalizedSymbol = resolved;
   }
 
