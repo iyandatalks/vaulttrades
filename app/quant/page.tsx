@@ -57,7 +57,8 @@ function MiniPriceChart({candles,levels}:{candles:Candle[];levels:ChartLevel[]})
  {shown.map((l,i)=>{const yy=y(l.value),col=l.color??"#d9bd78";return <g key={l.label}><line x1="0" x2="600" y1={yy} y2={yy} stroke={col} strokeWidth="1" strokeDasharray={i===0?"0":"5 4"}/><rect x="474" y={Math.max(1,Math.min(116,yy-8))} width="122" height="15" rx="3" fill="#101923" stroke={col} strokeWidth=".6"/><text x="590" y={Math.max(11,Math.min(126,yy+3))} textAnchor="end" fontSize="9" fill={col}>{l.label} {l.value.toLocaleString("en-US",{maximumFractionDigits:3})}</text></g>})}
  </svg><div className="qa-chart-legend">{shown.map(l=><span key={l.label}><i style={{background:l.color??"#d9bd78"}}/>{l.label}</span>)}</div></div>;
 }
-\nexport default function QuantAnalyzerPage() {
+
+export default function QuantAnalyzerPage() {
   const [symbol, setSymbol] = useState("XAUUSD");
   const [timeframe, setTimeframe] = useState("M15");
   const [result, setResult] = useState<Result | null>(null);
