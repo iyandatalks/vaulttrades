@@ -76,7 +76,7 @@ export function calculateIavm(gold:MarketDataCandle[], dxy:MarketDataCandle[], u
   const aligned=goldClosed.map(x=>({t:timeKey(x.datetime),g:x,d:byD.get(timeKey(x.datetime)),y:byY.get(timeKey(x.datetime))})).filter(x=>Number.isFinite(x.t)&&x.d&&x.y).sort((a,b)=>a.t-b.t);
   const returns:{t:number;g:number;d:number;y:number;price:number}[]=[];
   for(let i=1;i<aligned.length;i++){const p=aligned[i-1],q=aligned[i];if(p.g.close>0&&p.d!.close>0&&q.g.close>0&&q.d!.close>0)returns.push({t:q.t,g:Math.log(q.g.close/p.g.close),d:Math.log(q.d!.close/p.d!.close),y:q.y!.close-p.y!.close,price:q.g.close});}
-  if(returns.length<298)return {available:false,reason:"IAVM needs 298 aligned hourly returns to build 100 rolling OLS residuals and the 100-observation deviation calibration.",score:null,regime:"UNAVAILABLE",fairValue:null,upperBand:null,lowerBand:null,zScore:null,relativeDeviationPct:null,thresholds:{under:30,over:70},driverBetas:null,observations:returns.length};
+  if(returns.length<298)return {available:false,reason:"IAVM needs 298 aligned hourly returns to build 100 rolling OLS residuals and the 100-observation deviation calibration.",score:null,regime:"UNAVAILABLE",fairValue:null,upperBand:null,lowerBand:null,zScore:null,relativeDeviationPct:null,thresholds:{under:30,over:70},driverBetas:null,observations:returns.length,scoreHistory:[] as Array<{timestamp:number;score:number}>};
   const residuals:number[]=[];
   let latestFit:{betaD:number;betaY:number}|null=null;
   for(let i=99;i<returns.length;i++){
@@ -89,12 +89,17 @@ export function calculateIavm(gold:MarketDataCandle[], dxy:MarketDataCandle[], u
   }
   const deviations:number[]=[];
   for(let i=99;i<residuals.length;i++)deviations.push(residuals.slice(i-99,i+1).reduce((s,v)=>s+v,0));
+  const scoreHistory:Array<{timestamp:number;score:number}>=[];
+  for(let i=99;i<deviations.length;i++){
+    const window=deviations.slice(i-99,i+1), wm=mean(window)!, ws=stdev(window)!;
+    if(ws>0) scoreHistory.push({timestamp:returns[i+99].t,score:Math.max(0,Math.min(100,50+((deviations[i]-wm)/ws)*15))});
+  }
   const history=deviations.slice(-100), current=history.at(-1)!, m=mean(history)!, sd=stdev(history)!;
-  if(!(sd>0)||!latestFit)return {available:false,reason:"The rolling excess-return deviation has zero variance or the rolling OLS fit is singular; valuation is withheld.",score:null,regime:"UNAVAILABLE",fairValue:null,upperBand:null,lowerBand:null,zScore:null,relativeDeviationPct:null,thresholds:{under:30,over:70},driverBetas:latestFit,observations:returns.length};
+  if(!(sd>0)||!latestFit)return {available:false,reason:"The rolling excess-return deviation has zero variance or the rolling OLS fit is singular; valuation is withheld.",score:null,regime:"UNAVAILABLE",fairValue:null,upperBand:null,lowerBand:null,zScore:null,relativeDeviationPct:null,thresholds:{under:30,over:70},driverBetas:latestFit,observations:returns.length,scoreHistory};
   const z=(current-m)/sd, score=Math.max(0,Math.min(100,50+z*15));
   const price=finite(chartPrice)?chartPrice:returns.at(-1)!.price, fair=price*Math.exp(m-current), band=2*sd;
   const under=30,over=70;
-  return {available:true,reason:"Hourly two-driver OLS valuation of gold returns against DXY returns and US02Y yield changes. Each completed hourly bar uses its own rolling 100-bar OLS fit; the score uses the 100-bar rolling excess-return deviation, centred at 50 with 15 points per z-score.",score,regime:score<15?"EXTREME FEAR · DEEPLY UNDERVALUED":score<under?"FEAR · UNDERVALUED":score>85?"EXTREME GREED · DEEPLY OVERVALUED":score>over?"GREED · OVERVALUED":"FAIR-VALUE RANGE",fairValue:fair,upperBand:fair*Math.exp(band),lowerBand:fair*Math.exp(-band),zScore:z,relativeDeviationPct:(Math.exp(current-m)-1)*100,thresholds:{under,over},driverBetas:latestFit,observations:returns.length};
+  return {available:true,reason:"Hourly two-driver OLS valuation of gold returns against DXY returns and US02Y yield changes. Each completed hourly bar uses its own rolling 100-bar OLS fit; the score uses the 100-bar rolling excess-return deviation, centred at 50 with 15 points per z-score.",score,regime:score<15?"EXTREME FEAR · DEEPLY UNDERVALUED":score<under?"FEAR · UNDERVALUED":score>85?"EXTREME GREED · DEEPLY OVERVALUED":score>over?"GREED · OVERVALUED":"FAIR-VALUE RANGE",fairValue:fair,upperBand:fair*Math.exp(band),lowerBand:fair*Math.exp(-band),zScore:z,relativeDeviationPct:(Math.exp(current-m)-1)*100,thresholds:{under,over},driverBetas:latestFit,observations:returns.length,scoreHistory};
 }
 
 
