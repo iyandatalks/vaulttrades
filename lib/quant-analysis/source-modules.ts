@@ -267,7 +267,8 @@ function makeProfile(bars: MarketDataCandle[], rowStep: number, vaPct: number, h
     }
   }
   if (!rows.size || totalVolume <= 0) return null;
-  const rowEntries = [...rows.entries()].sort((a,b)=>a[0]-b[0]);
+  const minProfileRow=Math.min(...rows.keys()), maxProfileRow=Math.max(...rows.keys());
+  const rowEntries=Array.from({length:maxProfileRow-minProfileRow+1},(_,i)=>[minProfileRow+i,rows.get(minProfileRow+i)??0] as [number,number]);
   let pocRow = rowEntries[0][0], maxVolume = -Infinity;
   for (const [row, volume] of rowEntries) if (volume > maxVolume) { maxVolume = volume; pocRow = row; }
   let lowRow = pocRow, highRow = pocRow;
@@ -298,7 +299,6 @@ function makeProfile(bars: MarketDataCandle[], rowStep: number, vaPct: number, h
     if(isHvn)hvn.push(level); if(isLvn)lvn.push(level); if(isSp){singlePrints.push(level);if(spStart<0)spStart=i;}
     else if(spStart>=0){if(i-spStart>=spMinRows)singlePrintZones.push({bottom:(minIndex+spStart)*rowStep,top:(minIndex+i)*rowStep});spStart=-1;}
   }
-  if(spStart>=0&&rowVolumes.length-spStart>=spMinRows)singlePrintZones.push({bottom:(minIndex+spStart)*rowStep,top:(maxIndex+1)*rowStep});
   const vwap = weightedPrice / totalVolume;
   const weightedVariance = bars.reduce((sum, bar) => {
     const volume = bar.volume ?? 0;
