@@ -51,11 +51,12 @@ export async function GET(request: Request) {
     const bookmap = calculateBookmap(data.candles);
     const isGold = /^(XAUUSD|XAU\\/USD|GOLD)$/i.test(symbol);
     const valuationFeeds = isGold ? await Promise.all([
+      getTwelveDataTimeSeries({ symbol: "XAUUSD", timeframe: "1H", outputsize: 1500, timezone: "UTC" }).catch(() => null),
       getTwelveDataTimeSeries({ symbol: "DXY", timeframe: "1H", outputsize: 1500, timezone: "UTC" }).catch(() => null),
       getTwelveDataTimeSeries({ symbol: "US02Y", timeframe: "1H", outputsize: 1500, timezone: "UTC" }).catch(() => null),
-    ]) : [null, null];
-    const iavm = isGold && valuationFeeds[0] && valuationFeeds[1]
-      ? calculateIavm(data.candles, valuationFeeds[0].candles, valuationFeeds[1].candles)
+    ]) : [null, null, null];
+    const iavm = isGold && valuationFeeds[0] && valuationFeeds[1] && valuationFeeds[2]
+      ? calculateIavm(valuationFeeds[0].candles, valuationFeeds[1].candles, valuationFeeds[2].candles)
       : { available: false, reason: isGold ? "The DXY or US 2-year yield hourly driver series could not be retrieved; IAVM is withheld." : "IAVM is defined for the Gold chart only.", score: null, regime: "UNAVAILABLE", fairValue: null, upperBand: null, lowerBand: null, zScore: null, relativeDeviationPct: null, thresholds: { under: 30, over: 70 }, driverBetas: null, observations: 0 };
     const goldSession = /^(XAUUSD|XAU\/USD|GOLD)$/i.test(symbol) ? goldMidnightReference(data.candles, timeframe) : null;
     return Response.json({
