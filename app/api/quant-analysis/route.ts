@@ -1,4 +1,4 @@
-import { getTwelveDataTimeSeries, searchTwelveDataSymbols } from "../../../lib/market-data/twelvedata";
+import { getTwelveDataTimeSeries, searchTwelveDataSymbols } from "../../../lib/market-data/twelvedata";\nimport { getYahooGoldFuturesTimeSeries } from "../../../lib/market-data/yahoo-gold";
 import { buildAnalyzerMarketContext } from "../../../lib/market-data/indicators";
 import { calculateAdvancedMarketStructure, calculateBookmap, calculateFractalTheory, calculateIavm, calculateIavmLayer3, calculateLarryWilliams, calculateMonteCarlo, calculateSessionProfile } from "../../../lib/quant-analysis/source-modules";
 
@@ -98,14 +98,14 @@ export async function GET(request: Request) {
     const symbol = (url.searchParams.get("symbol") || "XAUUSD").trim();
     const timeframe = (url.searchParams.get("timeframe") || "15m").trim();
     const outputsize = Math.min(Math.max(Number(url.searchParams.get("outputsize") || 1800), 100), 5000);
-    const data = await getTwelveDataTimeSeries({ symbol, timeframe, outputsize, timezone: "UTC" });
+    const isGold = new RegExp("^(XAUUSD|XAU/USD|GOLD)$", "i").test(symbol);\n    let data;\n    let primaryFeedError: string | null = null;\n    try {\n      data = await getTwelveDataTimeSeries({ symbol, timeframe, outputsize, timezone: "UTC" });\n    } catch (error) {\n      primaryFeedError = error instanceof Error ? error.message : "Twelve Data request failed.";\n      if (!isGold) throw error;\n      // Keep the Analyzer usable with exchange-traded Gold volume when the\n      // account cannot access Twelve Data intraday spot commodities. The UI\n      // and API explicitly identify this as COMEX Gold futures (GC=F).\n      data = await getYahooGoldFuturesTimeSeries(timeframe, outputsize);\n    }
     const analysis = buildAnalyzerMarketContext(data.candles, data.symbol, timeframe, ["SMA", "Moving Average Channel", "EMA", "ATR", "VWAP", "RSI", "MACD", "Bollinger Bands", "ADX", "Stochastic", "MFI", "RVOL", "SMI"]);
     const bookmap = calculateBookmap(data.candles);
     const advancedMarketStructure = calculateAdvancedMarketStructure(data.candles, INTERVAL_MS[timeframe] ?? 900_000);
     const fractalTheory = calculateFractalTheory(data.candles, INTERVAL_MS[timeframe] ?? 900_000, { baseRange: 100, rangeAnchor: 0, toleranceATR: 0.2, leftBars: 5, rightBars: 5, atrLen: 14 });
     const larryWilliams = calculateLarryWilliams(data.candles, INTERVAL_MS[timeframe] ?? 900_000);
     const monteCarlo = calculateMonteCarlo(data.candles, { lookback: 250, simulations: 300, horizon: 40, samplingMode: "Block Resampling", blockLength: 5, randomSeed: 42, mintick: 0.01 });
-    const [dailyProfileFeed, lowerDeltaFeed] = await Promise.all([getTwelveDataTimeSeries({ symbol, timeframe: "1D", outputsize: 40, timezone: "UTC", includeLivePrice: false }).catch(() => null), timeframe === "1m" ? Promise.resolve(null) : getTwelveDataTimeSeries({ symbol, timeframe: "1m", outputsize: 5000, timezone: "UTC", includeLivePrice: false }).catch(() => null)]);
+    const [dailyProfileFeed, lowerDeltaFeed] = await Promise.all([\n      data.provider === "yahoo"\n        ? getYahooGoldFuturesTimeSeries("1D", 40).catch(() => null)\n        : getTwelveDataTimeSeries({ symbol, timeframe: "1D", outputsize: 40, timezone: "UTC", includeLivePrice: false }).catch(() => null),\n      timeframe === "1m" ? Promise.resolve(null) : data.provider === "yahoo"\n        ? getYahooGoldFuturesTimeSeries("1m", 5000).catch(() => null)\n        : getTwelveDataTimeSeries({ symbol, timeframe: "1m", outputsize: 5000, timezone: "UTC", includeLivePrice: false }).catch(() => null),\n    ]);
     const mintick = new RegExp("^(XAUUSD|XAU/USD|GOLD)$", "i").test(symbol) ? 0.01 : /JPY/i.test(symbol) ? 0.001 : /^(EURUSD|GBPUSD)$/i.test(symbol) ? 0.00001 : 0.01;
     const sessionProfile = calculateSessionProfile(data.candles, dailyProfileFeed?.candles ?? [], { timezone: "America/New_York", sessionMode: "Daily (custom start)", dayStartHr: 0, customSession: "0800-1700", rowMode: "Auto", targetRows: 40, manualStep: 1, vaPct: 70, vwapMult: 1, mintick }, lowerDeltaFeed?.candles ?? (timeframe === "1m" ? data.candles : []));
     const isGold = new RegExp("^(XAUUSD|XAU/USD|GOLD)$", "i").test(symbol);
@@ -119,7 +119,7 @@ export async function GET(request: Request) {
     const dxyMatch = dxyCandidates.find(x => x.symbol.toUpperCase() === "DXY" || /dollar index/i.test(x.name));
     const yieldMatch = yieldCandidates.find(x => /^(US02Y|US2Y)$/i.test(x.symbol) || (/2.?year/i.test(x.name) && /yield|treasury/i.test(x.name)));
     const [goldValuationFeed, dxyFeed, yieldFeed] = isGold ? await Promise.all([
-      getTwelveDataTimeSeries({ symbol: "XAUUSD", timeframe: "1H", outputsize: 1500, timezone: "UTC", includeLivePrice: false }).catch(() => null),
+      data.provider === "yahoo" ? getYahooGoldFuturesTimeSeries("1H", 1500).catch(() => null) : getTwelveDataTimeSeries({ symbol: "XAUUSD", timeframe: "1H", outputsize: 1500, timezone: "UTC", includeLivePrice: false }).catch(() => null),
       dxyMatch ? getTwelveDataTimeSeries({ symbol: dxyMatch.symbol, timeframe: "1H", outputsize: 1500, timezone: "UTC", includeLivePrice: false }).catch(() => null) : Promise.resolve(null),
       yieldMatch ? getTwelveDataTimeSeries({ symbol: yieldMatch.symbol, timeframe: "1H", outputsize: 1500, timezone: "UTC", includeLivePrice: false }).catch(() => null) : Promise.resolve(null),
     ]) : [null, null, null];
@@ -144,7 +144,7 @@ export async function GET(request: Request) {
         bookmap: { status: "partial", source: bookmap.reason },
         advancedMarketStructure: { status: advancedMarketStructure.available ? "connected" : "partial", source: advancedMarketStructure.reason },
       },
-      sourceReadings: { advancedMarketStructure, bookmap, fractalTheory, iavm: { ...iavm, classification: iavmClassification }, iavmLayer3, larryWilliams, monteCarlo, sessionProfile, dataFeeds: { provider: "Twelve Data", gold: data.symbol, goldVolumeBars: data.candles.filter(c => c.volume != null).length, goldBars: data.candles.length, iavmDrivers: { dxy: dxyFeed?.symbol ?? null, us02y: yieldFeed?.symbol ?? null } } },
+      sourceReadings: { advancedMarketStructure, bookmap, fractalTheory, iavm: { ...iavm, classification: iavmClassification }, iavmLayer3, larryWilliams, monteCarlo, sessionProfile, dataFeeds: { provider: data.provider === "yahoo" ? "Yahoo Finance · COMEX Gold Futures" : "Twelve Data", requestedInstrument: symbol, gold: data.symbol, marketBasis: data.provider === "yahoo" ? "COMEX Gold Futures (GC=F), not spot XAU/USD" : "Twelve Data instrument as returned by provider", twelveDataPrimaryError: primaryFeedError, goldVolumeBars: data.candles.filter(c => c.volume != null).length, goldBars: data.candles.length, iavmDrivers: { dxy: dxyFeed?.symbol ?? null, us02y: yieldFeed?.symbol ?? null } } },
       tradePlan: { status: "no_validated_setup", reason: "The original setup-specific entry, confirmation, invalidation and target rules are not all active in this runtime. No trade levels are published." },
       fetchedAt: new Date().toISOString(),
     });
