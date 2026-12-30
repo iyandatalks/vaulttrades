@@ -10,13 +10,13 @@ export async function loadTradingViewBars(instrument:string,timeframe:BridgeTime
     const {data,error}=await db.from("tradingview_market_bars")
       .select("bar_time,open,high,low,close,volume,source_symbol")
       .eq("instrument",instrument).eq("timeframe",timeframe)
-      .order("bar_time",{ascending:true}).limit(Math.min(Math.max(limit,1),5000));
+      .order("bar_time",{ascending:false}).limit(Math.min(Math.max(limit,1),5000));
     if(error) throw error;
     return ((data??[]) as StoredBar[]).map(row=>({
       datetime:new Date(row.bar_time).toISOString(),
       open:Number(row.open),high:Number(row.high),low:Number(row.low),close:Number(row.close),
       volume:row.volume==null?null:Number(row.volume),
-    })).filter(x=>Number.isFinite(Date.parse(x.datetime))&&[x.open,x.high,x.low,x.close].every(Number.isFinite));
+    })).filter(x=>Number.isFinite(Date.parse(x.datetime))&&[x.open,x.high,x.low,x.close].every(Number.isFinite)).reverse();
   } catch(error) {
     console.error("TradingView bridge read failed",error);
     return [];
