@@ -51,7 +51,7 @@ export async function GET(request: Request) {
     const bookmap = calculateBookmap(data.candles);
     const isGold = new RegExp("^(XAUUSD|XAU/USD|GOLD)$", "i").test(symbol);
     const valuationFeeds = isGold ? await Promise.all([
-      getTwelveDataTimeSeries({ symbol: "XAUUSD", timeframe: "1H", outputsize: 1500, timezone: "UTC" }).catch(() => null),
+      getTwelveDataTimeSeries({ symbol: "XAUUSD", timeframe: "1H", outputsize: 1500, timezone: "UTC", includeLivePrice: false }).catch(() => null),
       getTwelveDataTimeSeries({ symbol: "DXY", timeframe: "1H", outputsize: 1500, timezone: "UTC" }).catch(() => null),
       getTwelveDataTimeSeries({ symbol: "US02Y", timeframe: "1H", outputsize: 1500, timezone: "UTC" }).catch(() => null),
     ]) : [null, null, null];
