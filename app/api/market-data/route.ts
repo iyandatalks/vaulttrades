@@ -23,6 +23,7 @@ export async function GET(request: Request) {
       symbol,
       timeframe,
       outputsize: Number.isFinite(outputsize) ? outputsize : 120,
+      timezone: url.searchParams.get("timezone") || undefined,
     });
     const analysis = buildAnalyzerMarketContext(
       data.candles,
