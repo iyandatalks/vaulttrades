@@ -533,15 +533,15 @@ export function calculateLarryWilliams(
     overshootLow=probableLow-sourceRange*0.5*lowMult;
   }
   const currentBars=c.filter(x=>nySessionKey(x.datetime)===currentKey);
-  const latest=currentBars.at(-1)??c.at(-1)!;
+  const latest=currentBars.at(-1)??null;
   const prior=currentBars.length>1?currentBars.at(-2)!:null;
-  const touchedHigh=touchMode==="Wick Touch"?latest.high>=probableHigh:latest.close>=probableHigh;
-  const touchedLow=touchMode==="Wick Touch"?latest.low<=probableLow:latest.close<=probableLow;
-  const rejectedHigh=touchMode==="Wick Touch"?(latest.high>=probableHigh&&latest.close<probableHigh):(!!prior&&prior.close>=probableHigh&&latest.close<probableHigh);
-  const rejectedLow=touchMode==="Wick Touch"?(latest.low<=probableLow&&latest.close>probableLow):(!!prior&&prior.close<=probableLow&&latest.close>probableLow);
-  const stretchHigh=latest.high>=overshootHigh;
-  const stretchLow=latest.low<=overshootLow;
-  const state=stretchHigh?"UPPER OVERSHOOT · STRETCH":stretchLow?"LOWER OVERSHOOT · STRETCH":rejectedHigh?"PROBABLE HIGH REJECTION":rejectedLow?"PROBABLE LOW REJECTION":touchedHigh?"PROBABLE HIGH TOUCHED":touchedLow?"PROBABLE LOW TOUCHED":"WAITING FOR PROBABLE LEVEL";
+  const touchedHigh=!!latest&&(touchMode==="Wick Touch"?latest.high>=probableHigh:latest.close>=probableHigh);
+  const touchedLow=!!latest&&(touchMode==="Wick Touch"?latest.low<=probableLow:latest.close<=probableLow);
+  const rejectedHigh=!!latest&&(touchMode==="Wick Touch"?(latest.high>=probableHigh&&latest.close<probableHigh):(!!prior&&prior.close>=probableHigh&&latest.close<probableHigh));
+  const rejectedLow=!!latest&&(touchMode==="Wick Touch"?(latest.low<=probableLow&&latest.close>probableLow):(!!prior&&prior.close<=probableLow&&latest.close>probableLow));
+  const stretchHigh=!!latest&&latest.high>=overshootHigh;
+  const stretchLow=!!latest&&latest.low<=overshootLow;
+  const state=!latest?"WAITING FOR CURRENT SESSION BAR":stretchHigh?"UPPER OVERSHOOT · STRETCH":stretchLow?"LOWER OVERSHOOT · STRETCH":rejectedHigh?"PROBABLE HIGH REJECTION":rejectedLow?"PROBABLE LOW REJECTION":touchedHigh?"PROBABLE HIGH TOUCHED":touchedLow?"PROBABLE LOW TOUCHED":"WAITING FOR PROBABLE LEVEL";
   return {
     available:true,reason:"The previous completed source session is used. Projection levels update on the New York 17:00 boundary. Probable highs/lows are projection references, not automatic trade entries or guaranteed targets.",
     model,sourceTimeframe,sessionBoundary:"17:00 America/New_York",sourceOpen,sourceHigh,sourceLow,sourceClose,
