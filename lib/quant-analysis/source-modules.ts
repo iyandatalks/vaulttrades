@@ -168,7 +168,7 @@ export function calculateMonteCarlo(
     let maximum = close;
     let minimum = close;
     for (let step = 0; step < horizon; step++) {
-      const seedValue = randomSeed + barsIndex * 1009 + path * 101 + step * 17;
+      const seedValue = randomSeed + barsIndex + path * 1009 + step * 9176;
       let sampleIndex: number;
       if (samplingMode === "Block Resampling") {
         if (step % blockLength === 0) blockStart = seededIndex(returns.length, seedValue);
@@ -203,7 +203,7 @@ export function calculateMonteCarlo(
   const meanPrice = finals.reduce((sum, value) => sum + value, 0) / simulations;
   return {
     available: true,
-    reason: "Source model: historical log returns; 300 seeded paths over 40 bars; block resampling selects a new start every 5 steps and then walks contiguous wrapped return indices. The mean and population deviation are calculated at each horizon step; bands use ±1, ±1.645 and ±1.96 standard deviations. Finish and touch probabilities are path counts divided by simulations.",
+    reason: "Source model: historical log returns; 300 seeded paths over 40 bars; block resampling selects a new start every 5 steps and then walks contiguous wrapped return indices. The mean and population deviation are calculated at each horizon step; bands use ±1, ±1.645 and ±1.96 standard deviations. Finish and touch probabilities are path counts divided by simulations. The source seed expression is preserved; the server-side pseudo-random generator and available bar index are not bit-for-bit TradingView equivalents, so exact path-level parity remains unverified.",
     simulations, horizon, returnCount: returns.length, meanPrice,
     expectedReturnPct: (meanPrice / close - 1) * 100,
     meanDirection: meanPrice > close ? "HIGHER" : meanPrice < close ? "LOWER" : "FLAT",
