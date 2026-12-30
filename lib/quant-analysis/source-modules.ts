@@ -214,3 +214,161 @@ export function calculateMonteCarlo(
     finalBands, samplingMode, blockLength, randomSeed, valuation: "NOT ASSESSED",
   };
 }
+
+
+export type SessionProfileReading = {
+  available: boolean; reason: string; sessionLabel: string | null; rowStep: number | null;
+  poc: number | null; vah: number | null; val: number | null;
+  previousPoc: number | null; previousVah: number | null; previousVal: number | null;
+  vwap: number | null; vwapUpper: number | null; vwapLower: number | null;
+  valueAreaState: string; hvn: number[]; lvn: number[]; singlePrints: number[];
+  buyVolume: number | null; sellVolume: number | null; cvd: number | null;
+};
+
+function sessionParts(value: string, timezone: string) {
+  const date = new Date(value.includes("T") ? value : value.replace(" ", "T") + "Z");
+  const p = new Intl.DateTimeFormat("en-US", { timeZone: timezone, year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).formatToParts(date);
+  const out = Object.fromEntries(p.map(x => [x.type, x.value]));
+  return { date, year: Number(out.year), month: Number(out.month), day: Number(out.day), hour: Number(out.hour), minute: Number(out.minute) };
+}
+
+function makeProfile(bars: MarketDataCandle[], rowStep: number, vaPct: number) {
+  const rows = new Map<number, number>();
+  let totalVolume = 0;
+  let weightedPrice = 0;
+  for (const bar of bars) {
+    const volume = bar.volume;
+    if (volume == null) continue;
+    totalVolume += volume;
+    const typical = (bar.high + bar.low + bar.close) / 3;
+    weightedPrice += typical * volume;
+    const lowRow = Math.floor(bar.low / rowStep);
+    const highRow = Math.floor(bar.high / rowStep);
+    const count = highRow - lowRow + 1;
+    if (count > 300) {
+      const closeRow = Math.floor(bar.close / rowStep);
+      rows.set(closeRow, (rows.get(closeRow) ?? 0) + volume);
+    } else {
+      const allocation = volume / Math.max(1, count);
+      for (let row = lowRow; row <= highRow; row++) rows.set(row, (rows.get(row) ?? 0) + allocation);
+    }
+  }
+  if (!rows.size || totalVolume <= 0) return null;
+  const rowEntries = [...rows.entries()].sort((a,b)=>a[0]-b[0]);
+  let pocRow = rowEntries[0][0], maxVolume = -Infinity;
+  for (const [row, volume] of rowEntries) if (volume > maxVolume) { maxVolume = volume; pocRow = row; }
+  let lowRow = pocRow, highRow = pocRow;
+  let accumulated = rows.get(pocRow) ?? 0;
+  const target = totalVolume * vaPct / 100;
+  const minRow = rowEntries[0][0], maxRow = rowEntries.at(-1)![0];
+  while (accumulated < target && (lowRow > minRow || highRow < maxRow)) {
+    const below = lowRow > minRow ? rows.get(lowRow - 1) ?? 0 : -1;
+    const above = highRow < maxRow ? rows.get(highRow + 1) ?? 0 : -1;
+    if (above > below) { highRow++; accumulated += Math.max(0, above); }
+    else { lowRow--; accumulated += Math.max(0, below); }
+  }
+  const averageRowVolume = totalVolume / rowEntries.length;
+  const hvn: number[] = [], lvn: number[] = [], singlePrints: number[] = [];
+  for (const [row, volume] of rowEntries) {
+    const level = row * rowStep;
+    if (volume >= averageRowVolume * 1.5) hvn.push(level);
+    if (volume <= averageRowVolume * 0.5) lvn.push(level);
+    if (volume < averageRowVolume * 0.35) singlePrints.push(level);
+  }
+  const vwap = weightedPrice / totalVolume;
+  const weightedVariance = bars.reduce((sum, bar) => {
+    const volume = bar.volume ?? 0;
+    const typical = (bar.high + bar.low + bar.close) / 3;
+    return sum + volume * (typical - vwap) ** 2;
+  }, 0) / totalVolume;
+  const band = Math.sqrt(Math.max(0, weightedVariance));
+  const lastClose = bars.at(-1)!.close;
+  const vah = (highRow + 1) * rowStep;
+  const val = lowRow * rowStep;
+  return {
+    poc: pocRow * rowStep, vah, val, vwap, vwapUpper: vwap + band, vwapLower: vwap - band,
+    hvn, lvn, singlePrints,
+    valueAreaState: lastClose > vah ? "ABOVE VALUE" : lastClose < val ? "BELOW VALUE" : "INSIDE VALUE",
+  };
+}
+
+export function calculateSessionProfile(
+  candles: MarketDataCandle[],
+  dailyCandles: MarketDataCandle[] = [],
+  options: { timezone?: string; sessionMode?: "Daily (custom start)" | "Custom session"; dayStartHr?: number; customSession?: string; targetRows?: number; manualStep?: number; rowMode?: "Auto" | "Manual"; vaPct?: number; vwapMult?: number; mintick?: number } = {},
+): SessionProfileReading {
+  const timezone = options.timezone ?? "America/New_York";
+  const sessionMode = options.sessionMode ?? "Daily (custom start)";
+  const dayStartHr = options.dayStartHr ?? 0;
+  const customSession = options.customSession ?? "0800-1700";
+  const targetRows = options.targetRows ?? 40;
+  const manualStep = options.manualStep ?? 1;
+  const rowMode = options.rowMode ?? "Auto";
+  const vaPct = options.vaPct ?? 70;
+  const vwapMult = options.vwapMult ?? 1;
+  const mintick = options.mintick ?? 0.01;
+  const localAtr = atr(candles, 14);
+  const completedDaily = confirmed(dailyCandles, 86_400_000);
+  const dailyAtr = completedDaily.length >= 15 ? atr(completedDaily, 14) : null;
+  const baseAtr = dailyAtr ?? (localAtr == null ? null : localAtr * 5);
+  if (rowMode === "Auto" && !finite(baseAtr)) return {
+    available:false, reason:"The source auto row size requires prior daily ATR(14), falling back to local ATR(14) × 5 when the daily value is unavailable. No valid ATR history is available.",
+    sessionLabel:null,rowStep:null,poc:null,vah:null,val:null,previousPoc:null,previousVah:null,previousVal:null,
+    vwap:null,vwapUpper:null,vwapLower:null,valueAreaState:"UNAVAILABLE",hvn:[],lvn:[],singlePrints:[],buyVolume:null,sellVolume:null,cvd:null,
+  };
+  const rawStep = rowMode === "Auto" ? (baseAtr as number) / targetRows : manualStep;
+  const rowStep = Math.max(1, Math.round(rawStep / mintick)) * mintick;
+  const groups = new Map<string, MarketDataCandle[]>();
+  const groupTimes = new Map<string, number>();
+  const [startText, endText] = customSession.split("-");
+  const startMinute = Number(startText?.slice(0,2))*60 + Number(startText?.slice(2,4));
+  const endMinute = Number(endText?.slice(0,2))*60 + Number(endText?.slice(2,4));
+  for (const candle of candles) {
+    const p = sessionParts(candle.datetime, timezone);
+    const minuteOfDay = p.hour * 60 + p.minute;
+    let key: string;
+    if (sessionMode === "Custom session") {
+      if (!(minuteOfDay >= startMinute && minuteOfDay < endMinute)) continue;
+      key = `${p.year}-${String(p.month).padStart(2,"0")}-${String(p.day).padStart(2,"0")}`;
+    } else {
+      const localDate = new Date(Date.UTC(p.year, p.month - 1, p.day));
+      if (minuteOfDay < dayStartHr * 60) localDate.setUTCDate(localDate.getUTCDate() - 1);
+      key = localDate.toISOString().slice(0,10);
+    }
+    const list = groups.get(key) ?? [];
+    list.push(candle);
+    groups.set(key, list);
+    groupTimes.set(key, Math.min(groupTimes.get(key) ?? Infinity, p.date.getTime()));
+  }
+  const ordered = [...groups.entries()].sort((a,b)=>(groupTimes.get(a[0])??0)-(groupTimes.get(b[0])??0));
+  const current = ordered.at(-1);
+  const previous = ordered.at(-2);
+  if (!current?.[1].length) return {
+    available:false,reason:sessionMode==="Custom session"?"No candles fall inside the configured 08:00–17:00 America/New_York session.":"No candles are available in the current custom-start daily profile.",
+    sessionLabel:null,rowStep,poc:null,vah:null,val:null,previousPoc:null,previousVah:null,previousVal:null,
+    vwap:null,vwapUpper:null,vwapLower:null,valueAreaState:"UNAVAILABLE",hvn:[],lvn:[],singlePrints:[],buyVolume:null,sellVolume:null,cvd:null,
+  };
+  const currentBars = current[1];
+  if (currentBars.some(x=>x.volume===null)) return {
+    available:false,reason:"The source profile and anchored VWAP require actual volume for every candle in the active session. The feed contains missing volume observations; POC, value area, VWAP, delta and CVD are withheld.",
+    sessionLabel:current[0],rowStep,poc:null,vah:null,val:null,previousPoc:null,previousVah:null,previousVal:null,
+    vwap:null,vwapUpper:null,vwapLower:null,valueAreaState:"UNAVAILABLE",hvn:[],lvn:[],singlePrints:[],buyVolume:null,sellVolume:null,cvd:null,
+  };
+  const profile = makeProfile(currentBars,rowStep,vaPct);
+  if (!profile) return {
+    available:false,reason:"No positive session volume is available for profile construction.",
+    sessionLabel:current[0],rowStep,poc:null,vah:null,val:null,previousPoc:null,previousVah:null,previousVal:null,
+    vwap:null,vwapUpper:null,vwapLower:null,valueAreaState:"UNAVAILABLE",hvn:[],lvn:[],singlePrints:[],buyVolume:null,sellVolume:null,cvd:null,
+  };
+  const previousProfile = previous?.[1].every(x=>x.volume!==null) ? makeProfile(previous[1],rowStep,vaPct) : null;
+  return {
+    available:true,
+    reason:`Source settings: ${sessionMode}; timezone ${timezone}; daily start ${dayStartHr}:00 or custom session ${customSession}; target rows ${targetRows}; row mode ${rowMode}; manual step ${manualStep}; value area ${vaPct}%; VWAP band multiplier ${vwapMult}. Profile volume is evenly allocated across each candle's touched price rows; ranges over 300 rows fall back to the close row. VWAP uses HLC3 anchored to the same session start. CVD and buy/sell delta remain withheld because the exact source-side allocation method is not yet validated in this port.`,
+    sessionLabel:current[0],rowStep,poc:profile.poc,vah:profile.vah,val:profile.val,
+    previousPoc:previousProfile?.poc??null,previousVah:previousProfile?.vah??null,previousVal:previousProfile?.val??null,
+    vwap:profile.vwap,vwapUpper:profile.vwap + (profile.vwapUpper-profile.vwap)*vwapMult,
+    vwapLower:profile.vwap - (profile.vwap-profile.vwapLower)*vwapMult,
+    valueAreaState:profile.valueAreaState,hvn:profile.hvn,lvn:profile.lvn,singlePrints:profile.singlePrints,
+    buyVolume:null,sellVolume:null,cvd:null,
+  };
+}
