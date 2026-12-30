@@ -4,7 +4,9 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 type IncomingBar = { instrument:string; timeframe:string; time:number; open:number; high:number; low:number; close:number; volume:number|null };
-type Payload = { secret?:string; schema?:number; source_symbol?:string; gold?:IncomingBar[]; drivers?:IncomingBar[] };
+type IndicatorModule = "bookmap" | "session_profile" | "iavm";
+type IncomingIndicatorReading = { module:IndicatorModule; instrument:string; timeframe:string; time:number; values:Record<string,unknown> };
+type Payload = { secret?:string; schema?:number; source_symbol?:string; gold?:IncomingBar[]; drivers?:IncomingBar[]; module_readings?:IncomingIndicatorReading[] };
 
 function finite(value:unknown):number|null {
   if(value===null||value===undefined||value==="")return null;
@@ -26,6 +28,20 @@ function validateBar(value:unknown,sourceSymbol:string):IncomingBar|null {
   if(high<low||high<Math.max(open,close)||low>Math.min(open,close))return null;
   return {instrument,timeframe,time,open,high,low,close,volume};
 }
+function validateIndicatorReading(value:unknown,sourceSymbol:string):IncomingIndicatorReading|null {
+  if(!value||typeof value!=="object")return null;
+  const x=value as Record<string,unknown>;
+  const module=String(x.module??"") as IndicatorModule;
+  const instrument=String(x.instrument??"");
+  const timeframe=String(x.timeframe??"");
+  const time=finite(x.time);
+  const values=x.values;
+  if(!["bookmap","session_profile","iavm"].includes(module)||instrument!=="XAUUSD")return null;
+  if(!["1m","5m","15m","30m","1H","4H","1D"].includes(timeframe)||time===null||time<=0)return null;
+  if(!/XAUUSD|GOLD/i.test(sourceSymbol)||!values||typeof values!=="object"||Array.isArray(values))return null;
+  if(JSON.stringify(values).length>30_000)return null;
+  return {module,instrument,timeframe,time,values:values as Record<string,unknown>};
+}
 
 export async function POST(request:Request) {
   const expected=process.env.VAULTTRADES_TRADINGVIEW_WEBHOOK_SECRET;
@@ -38,14 +54,32 @@ export async function POST(request:Request) {
   const sourceSymbol=payload.source_symbol.slice(0,80);
   const bars=[...(Array.isArray(payload.gold)?payload.gold:[]),...(Array.isArray(payload.drivers)?payload.drivers:[])]
     .slice(0,100).map(x=>validateBar(x,sourceSymbol)).filter((x):x is IncomingBar=>x!==null);
-  if(!bars.length)return Response.json({success:false,error:"No valid completed bars were supplied."},{status:422});
-  const rows=bars.map(bar=>({
-    instrument:bar.instrument,timeframe:bar.timeframe,bar_time:new Date(bar.time).toISOString(),
-    source_symbol:sourceSymbol,open:bar.open,high:bar.high,low:bar.low,close:bar.close,volume:bar.volume,
-    captured_at:new Date().toISOString(),
-  }));
+  const readings=(Array.isArray(payload.module_readings)?payload.module_readings:[])
+    .slice(0,10).map(x=>validateIndicatorReading(x,sourceSymbol)).filter((x):x is IncomingIndicatorReading=>x!==null);
+  if(!bars.length&&!readings.length)return Response.json({success:false,error:"No valid completed market bars or source indicator readings were supplied."},{status:422});
   const db=createAdminClient();
-  const {error}=await db.from("tradingview_market_bars").upsert(rows,{onConflict:"instrument,timeframe,bar_time"});
-  if(error){console.error("TradingView bridge write failed",error);return Response.json({success:false,error:"Market-data persistence failed."},{status:500});}
-  return Response.json({success:true,accepted:rows.length,instruments:[...new Set(rows.map(x=>x.instrument))],timeframes:[...new Set(rows.map(x=>x.timeframe))]});
+  if(bars.length){
+    const rows=bars.map(bar=>({
+      instrument:bar.instrument,timeframe:bar.timeframe,bar_time:new Date(bar.time).toISOString(),
+      source_symbol:sourceSymbol,open:bar.open,high:bar.high,low:bar.low,close:bar.close,volume:bar.volume,
+      captured_at:new Date().toISOString(),
+    }));
+    const {error}=await db.from("tradingview_market_bars").upsert(rows,{onConflict:"instrument,timeframe,bar_time"});
+    if(error){console.error("TradingView bridge write failed",error);return Response.json({success:false,error:"Market-data persistence failed."},{status:500});}
+  }
+  if(readings.length){
+    const rows=readings.map(reading=>({
+      module:reading.module,instrument:reading.instrument,timeframe:reading.timeframe,
+      bar_time:new Date(reading.time).toISOString(),source_symbol:sourceSymbol,
+      values:reading.values,captured_at:new Date().toISOString(),
+    }));
+    const {error}=await db.from("tradingview_indicator_readings").upsert(rows,{onConflict:"module,instrument,timeframe,bar_time"});
+    if(error){console.error("TradingView indicator persistence failed",error);return Response.json({success:false,error:"Source indicator reading persistence failed."},{status:500});}
+  }
+  return Response.json({
+    success:true,acceptedBars:bars.length,acceptedIndicatorReadings:readings.length,
+    instruments:[...new Set(bars.map(x=>x.instrument).concat(readings.map(x=>x.instrument)))],
+    timeframes:[...new Set(bars.map(x=>x.timeframe).concat(readings.map(x=>x.timeframe)))],
+    modules:[...new Set(readings.map(x=>x.module))],
+  });
 }
