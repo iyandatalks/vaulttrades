@@ -377,3 +377,100 @@ export function calculateSessionProfile(
     buyVolume:null,sellVolume:null,cvd:null,
   };
 }
+
+
+export type IavmZone = { bottom:number; top:number; pivotPrice:number; pivotTime:string; ageBars:number; active:boolean; valuationScore:number };
+export type IavmLayer3Reading = {
+  demand: IavmZone | null; supply: IavmZone | null; lastSwingHigh:number|null; lastSwingLow:number|null;
+  longConfirmed:boolean; shortConfirmed:boolean; longReason:string; shortReason:string;
+  calibration:{ horizonBars:number; underCount:number; underAverageReturnPct:number|null; underUpPct:number|null; overCount:number; overAverageReturnPct:number|null; overDownPct:number|null };
+};
+
+export function calculateIavmLayer3(
+  candles: MarketDataCandle[],
+  scoreHistory: Array<{timestamp:number;score:number}>,
+  intervalMs: number,
+  options:{pivLen?:number;atrLen?:number;zoneATR?:number;confirmWin?:number;underLevel?:number;overLevel?:number;fairLevel?:number;calibH?:number}={},
+): IavmLayer3Reading {
+  const pivLen=options.pivLen??5, atrLen=options.atrLen??14, zoneATR=options.zoneATR??0.5;
+  const confirmWin=options.confirmWin??40, underLevel=options.underLevel??30, overLevel=options.overLevel??70;
+  const fairLevel=options.fairLevel??50, calibH=options.calibH??24;
+  const c=confirmed(candles,intervalMs);
+  const emptyCalibration={horizonBars:calibH,underCount:0,underAverageReturnPct:null,underUpPct:null,overCount:0,overAverageReturnPct:null,overDownPct:null};
+  if(c.length<Math.max(atrLen+2,pivLen*2+2)||!scoreHistory.length) return {
+    demand:null,supply:null,lastSwingHigh:null,lastSwingLow:null,longConfirmed:false,shortConfirmed:false,
+    longReason:"Insufficient confirmed chart bars or hourly valuation history for source-qualified zones.",
+    shortReason:"Insufficient confirmed chart bars or hourly valuation history for source-qualified zones.",calibration:emptyCalibration,
+  };
+  const scoreAt=(timestamp:number)=>{
+    let value:number|null=null;
+    for(const point of scoreHistory){if(point.timestamp<=timestamp)value=point.score;else break;}
+    return value;
+  };
+  type ZoneRecord={bottom:number;top:number;pivotPrice:number;pivotIndex:number;pivotTime:string;valuationScore:number;active:boolean};
+  const demands:ZoneRecord[]=[], supplies:ZoneRecord[]=[];
+  let lastSwingHigh:number|null=null,lastSwingLow:number|null=null;
+  let previousSwingHigh:number|null=null,previousSwingLow:number|null=null;
+  let previousClose:number|null=null;
+  let currentScore:number|null=null,previousScore:number|null=null;
+  const underEvents:Array<{index:number;price:number;done?:boolean;returnPct?:number}>=[];
+  const overEvents:Array<{index:number;price:number;done?:boolean;returnPct?:number}>=[];
+  let underSum=0,underCount=0,underUp=0,overSum=0,overCount=0,overDown=0;
+
+  for(let i=0;i<c.length;i++){
+    const bar=c[i];
+    const ts=timeKey(bar.datetime);
+    previousSwingHigh=lastSwingHigh; previousSwingLow=lastSwingLow;
+    previousScore=currentScore; currentScore=scoreAt(ts);
+    const center=i-pivLen;
+    if(center>=pivLen){
+      let isHigh=true,isLow=true;
+      for(let j=1;j<=pivLen;j++){
+        if(c[center].high<=c[center-j].high||c[center].high<=c[center+j].high)isHigh=false;
+        if(c[center].low>=c[center-j].low||c[center].low>=c[center+j].low)isLow=false;
+      }
+      if(isHigh){
+        lastSwingHigh=c[center].high;
+        const score=scoreAt(timeKey(c[center].datetime));
+        const tr=c.slice(0,center+1).map((x,k)=>k===0?x.high-x.low:Math.max(x.high-x.low,Math.abs(x.high-c[k-1].close),Math.abs(x.low-c[k-1].close)));
+        const atrAtPivot=rma(tr,atrLen);
+        if(score!=null&&score>overLevel&&atrAtPivot!=null){
+          supplies.push({bottom:c[center].high-atrAtPivot*zoneATR,top:c[center].high,pivotPrice:c[center].high,pivotIndex:center,pivotTime:c[center].datetime,valuationScore:score,active:true});
+        }
+      }
+      if(isLow){
+        lastSwingLow=c[center].low;
+        const score=scoreAt(timeKey(c[center].datetime));
+        const tr=c.slice(0,center+1).map((x,k)=>k===0?x.high-x.low:Math.max(x.high-x.low,Math.abs(x.high-c[k-1].close),Math.abs(x.low-c[k-1].close)));
+        const atrAtPivot=rma(tr,atrLen);
+        if(score!=null&&score<underLevel&&atrAtPivot!=null){
+          demands.push({bottom:c[center].low,top:c[center].low+atrAtPivot*zoneATR,pivotPrice:c[center].low,pivotIndex:center,pivotTime:c[center].datetime,valuationScore:score,active:true});
+        }
+      }
+    }
+    for(const zone of demands)if(zone.active&&i>zone.pivotIndex&&bar.close<zone.bottom)zone.active=false;
+    for(const zone of supplies)if(zone.active&&i>zone.pivotIndex&&bar.close>zone.top)zone.active=false;
+
+    if(currentScore!=null&&previousScore!=null&&previousScore>=underLevel&&currentScore<underLevel)underEvents.push({index:i,price:bar.close});
+    if(currentScore!=null&&previousScore!=null&&previousScore<=overLevel&&currentScore>overLevel)overEvents.push({index:i,price:bar.close});
+    for(const event of underEvents)if(!event.done&&i-event.index>=calibH){const r=bar.close/event.price-1;event.done=true;event.returnPct=r*100;underSum+=r;underCount++;if(r>0)underUp++;}
+    for(const event of overEvents)if(!event.done&&i-event.index>=calibH){const r=bar.close/event.price-1;event.done=true;event.returnPct=r*100;overSum+=r;overCount++;if(r<0)overDown++;}
+
+    previousClose=bar.close;
+  }
+
+  const latestIndex=c.length-1, latest=c.at(-1)!;
+  const activeDemand=[...demands].reverse().find(z=>z.active&&latestIndex-z.pivotIndex<=confirmWin)??null;
+  const activeSupply=[...supplies].reverse().find(z=>z.active&&latestIndex-z.pivotIndex<=confirmWin)??null;
+  const brkUp=lastSwingHigh!=null&&previousSwingHigh!=null&&previousClose!=null&&previousClose<=previousSwingHigh&&latest.close>lastSwingHigh;
+  const brkDn=lastSwingLow!=null&&previousSwingLow!=null&&previousClose!=null&&previousClose>=previousSwingLow&&latest.close<lastSwingLow;
+  const longConfirmed=!!activeDemand&&brkUp&&currentScore!=null&&currentScore<fairLevel;
+  const shortConfirmed=!!activeSupply&&brkDn&&currentScore!=null&&currentScore>fairLevel;
+  const toZone=(z:ZoneRecord|null):IavmZone|null=>z?({bottom:z.bottom,top:z.top,pivotPrice:z.pivotPrice,pivotTime:z.pivotTime,ageBars:latestIndex-z.pivotIndex,active:z.active,valuationScore:z.valuationScore}):null;
+  return {
+    demand:toZone(activeDemand),supply:toZone(activeSupply),lastSwingHigh,lastSwingLow,longConfirmed,shortConfirmed,
+    longReason:longConfirmed?"Active valuation-qualified demand zone, age within 40 bars, bullish break of the latest confirmed swing high, and valuation score below the fair-value level.":"Long confirmation requires an active demand zone, a bullish break of the latest confirmed swing high within 40 bars, and score below 50.",
+    shortReason:shortConfirmed?"Active valuation-qualified supply zone, age within 40 bars, bearish break of the latest confirmed swing low, and valuation score above the fair-value level.":"Short confirmation requires an active supply zone, a bearish break of the latest confirmed swing low within 40 bars, and score above 50.",
+    calibration:{horizonBars:calibH,underCount:underCount,underAverageReturnPct:underCount?underSum/underCount*100:null,underUpPct:underCount?underUp/underCount*100:null,overCount:overCount,overAverageReturnPct:overCount?overSum/overCount*100:null,overDownPct:overCount?overDown/overCount*100:null},
+  };
+}
