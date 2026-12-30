@@ -66,6 +66,15 @@ export default function QuantAnalyzerPage() {
 
   const latest = result?.data.candles.at(-1);
   const price = result?.data.currentPrice ?? latest?.close ?? null;
+  const chartCandles = result?.data.candles.slice(-80) ?? [];
+  const chartHigh = chartCandles.length ? Math.max(...chartCandles.map(x=>x.high)) : 1;
+  const chartLow = chartCandles.length ? Math.min(...chartCandles.map(x=>x.low)) : 0;
+  const chartRange = Math.max(chartHigh-chartLow,0.0000001);
+  const chartY = (v:number) => 18 + (chartHigh-v)/chartRange*250;
+  const chartStep = chartCandles.length ? 950/chartCandles.length : 0;
+  const chartX = (i:number) => 25 + i*chartStep + chartStep/2;
+  const timeframeMs:Record<string,number> = {M1:60_000,M5:300_000,M15:900_000,M30:1_800_000,H1:3_600_000,H4:14_400_000,D1:86_400_000};
+  const midnightChartIndex = result?.goldSession?.confirmedAt ? chartCandles.findIndex(x=>Date.parse(x.datetime)+timeframeMs[timeframe]===Date.parse(result.goldSession!.confirmedAt!)) : -1;
   const statusTone = (s: string) => s === "connected" ? "good" : s === "partial" ? "mid" : "pending";
 
   return <main className="qa">
@@ -84,6 +93,7 @@ export default function QuantAnalyzerPage() {
       .qa-modules{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.qa-module{border:1px solid #2b3949;background:#0a111a;border-radius:7px;padding:12px}.qa-module b{font-size:11px;display:block;color:#e4e9ef;line-height:1.4}.qa-module p{font-size:10px;line-height:1.5;color:#8998aa;margin:7px 0}.qa-status{font-size:8px;font-weight:800;letter-spacing:.08em}.good{color:#8fd4ad}.mid{color:#e0c27a}.pending{color:#aab5c2}
       .qa-plan{display:grid;gap:8px}.qa-planrow{display:grid;grid-template-columns:100px 1fr;gap:10px;padding:12px;border:1px solid #2b3949;background:#0a111a;border-radius:7px}.qa-planrow span{font-size:9px;color:#8998aa;letter-spacing:.1em}.qa-planrow b{font-size:11px;color:#e0c77e}.qa-planrow p{grid-column:2;color:#8e9cad;font-size:10px;line-height:1.5;margin:-3px 0 0}
       .qa-explain{border-left:2px solid #b99a54;padding:3px 0 3px 12px;color:#a5b2c1;font-size:11px;line-height:1.65;margin-top:13px}.qa-explain b{color:#e3d1a3}.qa-guide{border:1px solid #2d3a4a;border-radius:7px;background:#0a111a;padding:12px;color:#9aa8b8;font-size:10px;line-height:1.7;margin-top:12px}.qa-footer{text-align:center;border-top:1px solid #263241;padding-top:17px;margin-top:22px;color:#778699;font-size:10px;line-height:1.7}
+      .qa-chart{overflow:hidden;border:1px solid #263444;border-radius:8px;background:#080e16}.qa-chart svg{display:block;width:100%;height:auto;max-height:360px}.qa-legend{display:flex;gap:14px;flex-wrap:wrap;margin-top:9px;color:#91a0b1;font-size:9px}.qa-legend span{display:flex;gap:6px;align-items:center}.qa-dot{width:7px;height:7px;border-radius:50%;display:inline-block}
       @media(max-width:950px){.qa-layout{grid-template-columns:1fr}}@media(max-width:560px){.qa{padding:14px 11px 38px}.qa-head{align-items:flex-start;flex-direction:column}.qa-fields{grid-template-columns:1fr 1fr}.qa-live{grid-template-columns:1fr 1fr}.qa-session{grid-template-columns:1fr 1fr}.qa-card{padding:14px}.qa-row{align-items:stretch;flex-direction:column}.qa-button{width:100%}.qa-modules,.qa-grid2{grid-template-columns:1fr}}
     `}</style>
     <div className="qa-wrap">
@@ -103,6 +113,17 @@ export default function QuantAnalyzerPage() {
             {error&&<div className="qa-error" role="alert">{error}</div>}
             {result&&<><div className="qa-live"><div><small>MARKET PRICE</small><strong>{fmt(price)}</strong></div><div><small>CHART TIMEFRAME</small><strong>{timeframe}</strong></div><div><small>NY CONFIRMED BIAS</small><strong>{result.goldSession?.available?result.goldSession.bias:"GOLD MODEL"}</strong></div><div><small>HISTORICAL BARS</small><strong>{result.analysis.candles}</strong></div></div>{result.goldSession&&<div className="qa-session"><div><small>NY MIDNIGHT REFERENCE</small><strong>{fmt(result.goldSession.referenceOpen)}</strong></div><div><small>INITIAL BIAS</small><strong>{result.goldSession.initialBias}</strong></div><div><small>CONFIRMED BIAS</small><strong>{result.goldSession.bias}</strong></div><div><small>DISPLACEMENT · 10.0</small><strong>{result.goldSession.displacement??"NOT AVAILABLE"}</strong></div><div><small>RETEST · ±3.0</small><strong>{result.goldSession.retest??"NOT AVAILABLE"}</strong></div><div><small>ONE-TIME FLIP</small><strong>{result.goldSession.biasFlipUsed?"LOCKED":"NOT USED"}</strong></div><div><small>BREAKEVEN HINT · 10.0</small><strong>{result.goldSession.breakevenHint?"DISTANCE REACHED":"NOT REACHED"}</strong></div><p>{result.goldSession.phase} · {result.goldSession.view} · Favourable move {fmt(result.goldSession.favorableMove)}. {result.goldSession.reason}</p></div>}<p className="qa-note">Market timestamp: {result.data.currentPriceTimestamp||result.data.fetchedAt} · Current market price remains separate from the confirmed New York midnight reference.</p></>}
           </section>
+          {result&&chartCandles.length>0&&<section className="qa-card">
+            <div className="qa-cardhead"><h2>Live price action</h2><span className="qa-muted">LAST {chartCandles.length} LOADED CANDLES</span></div>
+            <div className="qa-chart"><svg viewBox="0 0 1000 300" role="img" aria-label="Live OHLC candlestick chart with the confirmed New York midnight reference">
+              {[0,1,2,3,4].map(i=>{const y=18+i*62.5;const value=chartHigh-(i/4)*chartRange;return <g key={i}><line x1="24" x2="976" y1={y} y2={y} stroke="#243243" strokeWidth="1"/><text x="970" y={y-4} textAnchor="end" fill="#8090a3" fontSize="10">{fmt(value)}</text></g>})}
+              {chartCandles.map((bar,i)=>{const x=chartX(i),up=bar.close>=bar.open,bodyTop=chartY(Math.max(bar.open,bar.close)),bodyBottom=chartY(Math.min(bar.open,bar.close)),bodyHeight=Math.max(2,bodyBottom-bodyTop);return <g key={bar.datetime}><line x1={x} x2={x} y1={chartY(bar.high)} y2={chartY(bar.low)} stroke={up?"#35c48d":"#ed6a73"} strokeWidth="1.4"/><rect x={x-Math.max(1.5,chartStep*.28)} y={bodyTop} width={Math.max(3,chartStep*.56)} height={bodyHeight} fill={up?"#35c48d":"#ed6a73"} rx="1"/></g>})}
+              {price!=null&&<g><line x1="24" x2="976" y1={chartY(price)} y2={chartY(price)} stroke="#e7edf4" strokeDasharray="5 5" opacity=".8"/><text x="32" y={Math.max(13,chartY(price)-6)} fill="#e7edf4" fontSize="10">CURRENT {fmt(price)}</text></g>}
+              {result.goldSession?.available&&result.goldSession.referenceOpen!=null&&<g><line x1="24" x2="976" y1={chartY(result.goldSession.referenceOpen)} y2={chartY(result.goldSession.referenceOpen)} stroke="#e3c477" strokeDasharray="7 4" strokeWidth="1.5"/><text x="32" y={Math.min(292,chartY(result.goldSession.referenceOpen)-6)} fill="#e3c477" fontSize="10">00:00 NY OPEN {fmt(result.goldSession.referenceOpen)}</text></g>}
+              {midnightChartIndex>=0&&<line x1={chartX(midnightChartIndex)} x2={chartX(midnightChartIndex)} y1="12" y2="280" stroke="#e3c477" strokeDasharray="3 5" strokeWidth="1.2"/>}
+            </svg></div>
+            <div className="qa-legend"><span><i className="qa-dot" style={{background:"#35c48d"}}/> Bullish candle</span><span><i className="qa-dot" style={{background:"#ed6a73"}}/> Bearish candle</span><span><i className="qa-dot" style={{background:"#e3c477"}}/> Confirmed 00:00 New York reference</span><span>Dashed white = current market price</span></div>
+          </section>}
           <section className="qa-card">
             <div className="qa-cardhead"><h2>02 / Market reading</h2><span className="qa-muted">CALCULATED FROM LOADED CANDLES</span></div>
             {!result?<p className="qa-note">Load live market data to populate readings from the eight original source modules. Generic indicator substitutes are not presented as source signals.</p>:<div className="qa-grid2">
