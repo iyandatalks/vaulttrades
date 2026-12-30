@@ -108,8 +108,7 @@ export default function QuantAnalyzerPage() {
             {result&&<div className="qa-grid2" style={{marginTop:10}}>
               <div className="qa-stat"><small>BOOKMAP · ESTIMATED DELTA</small><strong>{fmt(result.sourceReadings?.bookmap.metrics?.estimatedDelta as number|null)} ({fmt(result.sourceReadings?.bookmap.metrics?.deltaPercent as number|null)}%)</strong><p>{result.sourceReadings?.bookmap.metrics?.volumeCondition??"Unavailable"} volume · {result.sourceReadings?.bookmap.metrics?.orderFlow??"No reading"} · {result.sourceReadings?.bookmap.metrics?.absorption??"Not assessed"} absorption.</p><p>{result.sourceReadings?.bookmap.reason}</p></div>
               <div className="qa-stat"><small>IAVM · GOLD VALUATION</small><strong>{result.sourceReadings?.iavm.available?`${fmt(result.sourceReadings.iavm.score)} / 100`:"UNAVAILABLE"}</strong><p>{result.sourceReadings?.iavm.regime??"Gold-specific valuation"} · fair value {fmt(result.sourceReadings?.iavm.fairValue)} · z-score {fmt(result.sourceReadings?.iavm.zScore)}.</p><p>{result.sourceReadings?.iavm.reason??"Valuation requires aligned hourly gold, dollar-index and US 2-year yield history."}</p></div>
-            </div>
-
+            </div>}
           </section>
           <section className="qa-card">
             <div className="qa-cardhead"><h2>03 / Trade plan</h2><span className="qa-muted">SOURCE-VALIDATED LEVELS ONLY</span></div>
