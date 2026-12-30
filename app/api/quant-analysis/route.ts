@@ -1,4 +1,4 @@
-import { getTwelveDataTimeSeries } from "../../../lib/market-data/twelvedata";
+import { getTwelveDataTimeSeries, searchTwelveDataSymbols } from "../../../lib/market-data/twelvedata";
 import { buildAnalyzerMarketContext } from "../../../lib/market-data/indicators";
 import { calculateAdvancedMarketStructure, calculateBookmap, calculateFractalTheory, calculateIavm, calculateIavmLayer3, calculateLarryWilliams, calculateMonteCarlo, calculateSessionProfile } from "../../../lib/quant-analysis/source-modules";
 
@@ -109,14 +109,24 @@ export async function GET(request: Request) {
     const mintick = new RegExp("^(XAUUSD|XAU/USD|GOLD)$", "i").test(symbol) ? 0.01 : /JPY/i.test(symbol) ? 0.001 : /^(EURUSD|GBPUSD)$/i.test(symbol) ? 0.00001 : 0.01;
     const sessionProfile = calculateSessionProfile(data.candles, dailyProfileFeed?.candles ?? [], { timezone: "America/New_York", sessionMode: "Daily (custom start)", dayStartHr: 0, customSession: "0800-1700", rowMode: "Auto", targetRows: 40, manualStep: 1, vaPct: 70, vwapMult: 1, mintick });
     const isGold = new RegExp("^(XAUUSD|XAU/USD|GOLD)$", "i").test(symbol);
-    const valuationFeeds = isGold ? await Promise.all([
+    // Resolve the two macro drivers against Twelve Data's own symbol catalogue.
+    // Never substitute a similarly named instrument unless its returned metadata
+    // identifies the intended dollar index or US 2-year yield.
+    const [dxyCandidates, yieldCandidates] = isGold ? await Promise.all([
+      searchTwelveDataSymbols("DXY").catch(() => []),
+      searchTwelveDataSymbols("US 2 Year Treasury Yield").catch(() => []),
+    ]) : [[], []];
+    const dxyMatch = dxyCandidates.find(x => x.symbol.toUpperCase() === "DXY" || /dollar index/i.test(x.name));
+    const yieldMatch = yieldCandidates.find(x => /^(US02Y|US2Y)$/i.test(x.symbol) || (/2.?year/i.test(x.name) && /yield/i.test(x.name)));
+    const [goldValuationFeed, dxyFeed, yieldFeed] = isGold ? await Promise.all([
       getTwelveDataTimeSeries({ symbol: "XAUUSD", timeframe: "1H", outputsize: 1500, timezone: "UTC", includeLivePrice: false }).catch(() => null),
-      getTwelveDataTimeSeries({ symbol: "DXY", timeframe: "1H", outputsize: 1500, timezone: "UTC" }).catch(() => null),
-      getTwelveDataTimeSeries({ symbol: "US2Y", timeframe: "1H", outputsize: 1500, timezone: "UTC" }).catch(() => null),
+      dxyMatch ? getTwelveDataTimeSeries({ symbol: dxyMatch.symbol, timeframe: "1H", outputsize: 1500, timezone: "UTC", includeLivePrice: false }).catch(() => null) : Promise.resolve(null),
+      yieldMatch ? getTwelveDataTimeSeries({ symbol: yieldMatch.symbol, timeframe: "1H", outputsize: 1500, timezone: "UTC", includeLivePrice: false }).catch(() => null) : Promise.resolve(null),
     ]) : [null, null, null];
+    const valuationFeeds = [goldValuationFeed, dxyFeed, yieldFeed];
     const iavm = isGold && ["1m", "5m", "15m", "30m", "1H"].includes(timeframe) && valuationFeeds[0] && valuationFeeds[1] && valuationFeeds[2]
       ? calculateIavm(valuationFeeds[0].candles, valuationFeeds[1].candles, valuationFeeds[2].candles, data.candles.at(-1)?.close ?? null)
-      : { available: false, reason: !isGold ? "IAVM is defined for the Gold chart only." : !["1m", "5m", "15m", "30m", "1H"].includes(timeframe) ? "The source requires the chart timeframe to be no higher than its 1-hour valuation timeframe." : "The original DXY driver is unavailable from the current provider; the matching US Treasury 2-year yield series resolves as US2Y. IAVM is withheld until both original drivers are available.", score: null, regime: "UNAVAILABLE", fairValue: null, upperBand: null, lowerBand: null, zScore: null, relativeDeviationPct: null, thresholds: { under: 30, over: 70 }, driverBetas: null, observations: 0, scoreHistory: [] };
+      : { available: false, reason: !isGold ? "IAVM is defined for the Gold chart only." : !["1m", "5m", "15m", "30m", "1H"].includes(timeframe) ? "The source requires the chart timeframe to be no higher than its 1-hour valuation timeframe." : !dxyMatch ? "Twelve Data symbol search did not return a verified US Dollar Index instrument." : !yieldMatch ? "Twelve Data symbol search did not return a verified US 2-year Treasury yield instrument." : "One or more hourly driver series could not be loaded. Valuation is withheld rather than estimated.", score: null, regime: "UNAVAILABLE", fairValue: null, upperBand: null, lowerBand: null, zScore: null, relativeDeviationPct: null, thresholds: { under: 30, over: 70 }, driverBetas: null, observations: 0, scoreHistory: [] };
     const iavmLayer3 = iavm.available
       ? calculateIavmLayer3(data.candles, iavm.scoreHistory, INTERVAL_MS[timeframe] ?? 900_000, { pivLen: 5, atrLen: 14, zoneATR: 0.5, confirmWin: 40, underLevel: 30, overLevel: 70, fairLevel: 50, calibH: 24 })
       : { demand: null, supply: null, lastSwingHigh: null, lastSwingLow: null, longConfirmed: false, shortConfirmed: false, longReason: "IAVM valuation drivers are unavailable.", shortReason: "IAVM valuation drivers are unavailable.", calibration: { horizonBars: 24, underCount: 0, underAverageReturnPct: null, underUpPct: null, overCount: 0, overAverageReturnPct: null, overDownPct: null } };
@@ -133,7 +143,7 @@ export async function GET(request: Request) {
         bookmap: { status: "partial", source: bookmap.reason },
         advancedMarketStructure: { status: advancedMarketStructure.available ? "connected" : "partial", source: advancedMarketStructure.reason },
       },
-      sourceReadings: { advancedMarketStructure, bookmap, fractalTheory, iavm, iavmLayer3, larryWilliams, monteCarlo, sessionProfile },
+      sourceReadings: { advancedMarketStructure, bookmap, fractalTheory, iavm, iavmLayer3, larryWilliams, monteCarlo, sessionProfile, dataFeeds: { provider: "Twelve Data", gold: data.symbol, goldVolumeBars: data.candles.filter(c => c.volume != null).length, goldBars: data.candles.length, iavmDrivers: { dxy: dxyFeed?.symbol ?? null, us02y: yieldFeed?.symbol ?? null } } },
       tradePlan: { status: "no_validated_setup", reason: "The original setup-specific entry, confirmation, invalidation and target rules are not all active in this runtime. No trade levels are published." },
       fetchedAt: new Date().toISOString(),
     });
