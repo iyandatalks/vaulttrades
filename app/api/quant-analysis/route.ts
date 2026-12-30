@@ -28,15 +28,27 @@ function goldMidnightReference(candles: Awaited<ReturnType<typeof getTwelveDataT
   const referenceOpen = midnight.candle.open;
   const initialBias = midnight.candle.close > referenceOpen ? "BULLISH" : midnight.candle.close < referenceOpen ? "BEARISH" : "NEUTRAL";
   let bias = initialBias;
+  let biasFlipUsed = false;
+  // The source allows one confirmed acceptance flip to the opposite side.
+  // Once that flip occurs, later closes cannot toggle the bias back and forth.
   for (const item of confirmed) {
-    if (item.start.getTime() <= midnight.start.getTime()) continue;
-    if (item.candle.close >= referenceOpen + 10) bias = "BULLISH";
-    else if (item.candle.close <= referenceOpen - 10) bias = "BEARISH";
+    if (item.start.getTime() <= midnight.start.getTime() || biasFlipUsed) continue;
+    if (bias === "BULLISH" && item.candle.close <= referenceOpen - 10) {
+      bias = "BEARISH";
+      biasFlipUsed = true;
+    } else if (bias === "BEARISH" && item.candle.close >= referenceOpen + 10) {
+      bias = "BULLISH";
+      biasFlipUsed = true;
+    } else if (bias === "NEUTRAL" && item.candle.close >= referenceOpen + 10) {
+      bias = "BULLISH";
+    } else if (bias === "NEUTRAL" && item.candle.close <= referenceOpen - 10) {
+      bias = "BEARISH";
+    }
   }
   return {
-    available: true, referenceOpen, initialBias, bias,
+    available: true, referenceOpen, initialBias, bias, biasFlipUsed,
     confirmedAt: new Date(midnight.start.getTime() + duration).toISOString(),
-    reason: "Reference uses the confirmed 00:00 New York candle open. Initial bias uses that candle close; subsequent bias flips require a confirmed close at least 10 price units from the reference open.",
+    reason: "The confirmed 00:00 New York candle open is the fixed reference. Initial bias comes from that candle's close. One confirmed close at least 10 price units beyond the opposite side may flip the bias once; the bias does not repeatedly toggle afterward.",
   };
 }
 
