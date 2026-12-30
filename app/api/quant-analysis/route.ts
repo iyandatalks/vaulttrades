@@ -124,15 +124,14 @@ export async function GET(request: Request) {
     return Response.json({
       success: true, data, analysis, goldSession,
       components: {
-        marketStructure: { status: "connected", source: "Live candle structure and existing market-context calculations" },
         goldMoNy: { status: goldSession?.available ? "connected" : goldSession ? "waiting_for_confirmed_candle" : "instrument_specific", source: "Confirmed 00:00 New York reference and 10-unit confirmed-close bias rule" },
         sessionVwap: { status: sessionProfile.available ? "partial" : "partial", source: sessionProfile.reason },
         valuationIavm: { status: "partial", source: iavm.available ? `${iavm.reason} Valuation score, fair value, statistical bands, valuation-qualified zones, 40-bar structure confirmation and 24-bar forward calibration are ported. Live-bar mode remains disabled in this server calculation.` : iavm.reason },
         fractalTheory: { status: fractalTheory.available ? "connected" : "partial", source: fractalTheory.reason },
-        larryWilliams: { status: "awaiting_source_port", source: "Original probable-high/low and overshoot conditions have not yet been ported into this runtime" },
+        larryWilliams: { status: larryWilliams.available ? "partial" : "awaiting_source_port", source: larryWilliams.reason },
         monteCarlo: { status: monteCarlo.available ? "partial" : "awaiting_source_port", source: monteCarlo.reason },
-        bookmap: { status: bookmap.available ? "connected" : "partial", source: bookmap.reason },
-        advancedMarketStructure: { status: "partial", source: "Current pivot and EMA context is available; original structure rules remain to be ported" },
+        bookmap: { status: "partial", source: bookmap.reason },
+        advancedMarketStructure: { status: advancedMarketStructure.available ? "connected" : "partial", source: advancedMarketStructure.reason },
       },
       sourceReadings: { advancedMarketStructure, bookmap, fractalTheory, iavm, iavmLayer3, larryWilliams, monteCarlo, sessionProfile },
       tradePlan: { status: "no_validated_setup", reason: "The original setup-specific entry, confirmation, invalidation and target rules are not all active in this runtime. No trade levels are published." },
