@@ -1,6 +1,6 @@
 import { getTwelveDataTimeSeries } from "../../../lib/market-data/twelvedata";
 import { buildAnalyzerMarketContext } from "../../../lib/market-data/indicators";
-import { calculateBookmap, calculateIavm, calculateMonteCarlo, calculateSessionProfile } from "../../../lib/quant-analysis/source-modules";
+import { calculateBookmap, calculateIavm, calculateIavmLayer3, calculateMonteCarlo, calculateSessionProfile } from "../../../lib/quant-analysis/source-modules";
 
 export const runtime = "nodejs";
 const INTERVAL_MS: Record<string, number> = {
@@ -113,7 +113,10 @@ export async function GET(request: Request) {
     ]) : [null, null, null];
     const iavm = isGold && ["1m", "5m", "15m", "30m", "1H"].includes(timeframe) && valuationFeeds[0] && valuationFeeds[1] && valuationFeeds[2]
       ? calculateIavm(valuationFeeds[0].candles, valuationFeeds[1].candles, valuationFeeds[2].candles, data.candles.at(-1)?.close ?? null)
-      : { available: false, reason: !isGold ? "IAVM is defined for the Gold chart only." : !["1m", "5m", "15m", "30m", "1H"].includes(timeframe) ? "The source requires the chart timeframe to be no higher than its 1-hour valuation timeframe." : "The DXY or US 2-year yield hourly driver series could not be retrieved; IAVM is withheld.", score: null, regime: "UNAVAILABLE", fairValue: null, upperBand: null, lowerBand: null, zScore: null, relativeDeviationPct: null, thresholds: { under: 30, over: 70 }, driverBetas: null, observations: 0 };
+      : { available: false, reason: !isGold ? "IAVM is defined for the Gold chart only." : !["1m", "5m", "15m", "30m", "1H"].includes(timeframe) ? "The source requires the chart timeframe to be no higher than its 1-hour valuation timeframe." : "The DXY or US 2-year yield hourly driver series could not be retrieved; IAVM is withheld.", score: null, regime: "UNAVAILABLE", fairValue: null, upperBand: null, lowerBand: null, zScore: null, relativeDeviationPct: null, thresholds: { under: 30, over: 70 }, driverBetas: null, observations: 0, scoreHistory: [] };
+    const iavmLayer3 = iavm.available
+      ? calculateIavmLayer3(data.candles, iavm.scoreHistory, INTERVAL_MS[timeframe] ?? 900_000, { pivLen: 5, atrLen: 14, zoneATR: 0.5, confirmWin: 40, underLevel: 30, overLevel: 70, fairLevel: 50, calibH: 24 })
+      : { demand: null, supply: null, lastSwingHigh: null, lastSwingLow: null, longConfirmed: false, shortConfirmed: false, longReason: "IAVM valuation drivers are unavailable.", shortReason: "IAVM valuation drivers are unavailable.", calibration: { horizonBars: 24, underCount: 0, underAverageReturnPct: null, underUpPct: null, overCount: 0, overAverageReturnPct: null, overDownPct: null } };
     const goldSession = /^(XAUUSD|XAU\/USD|GOLD)$/i.test(symbol) ? goldMidnightReference(data.candles, timeframe) : null;
     return Response.json({
       success: true, data, analysis, goldSession,
@@ -121,14 +124,14 @@ export async function GET(request: Request) {
         marketStructure: { status: "connected", source: "Live candle structure and existing market-context calculations" },
         goldMoNy: { status: goldSession?.available ? "connected" : goldSession ? "waiting_for_confirmed_candle" : "instrument_specific", source: "Confirmed 00:00 New York reference and 10-unit confirmed-close bias rule" },
         sessionVwap: { status: sessionProfile.available ? "partial" : "partial", source: sessionProfile.reason },
-        valuationIavm: { status: "partial", source: iavm.available ? `${iavm.reason} Valuation score, fair value and statistical bands are active; source-qualified supply/demand zones and structure-break confirmations remain to be ported.` : iavm.reason },
+        valuationIavm: { status: "partial", source: iavm.available ? `${iavm.reason} Valuation score, fair value, statistical bands, valuation-qualified zones, 40-bar structure confirmation and 24-bar forward calibration are ported. Live-bar mode remains disabled in this server calculation.` : iavm.reason },
         fractalTheory: { status: "awaiting_source_port", source: "Original source conditions have not yet been ported into this runtime" },
         larryWilliams: { status: "awaiting_source_port", source: "Original probable-high/low and overshoot conditions have not yet been ported into this runtime" },
         monteCarlo: { status: monteCarlo.available ? "partial" : "awaiting_source_port", source: monteCarlo.reason },
         bookmap: { status: bookmap.available ? "connected" : "partial", source: bookmap.reason },
         advancedMarketStructure: { status: "partial", source: "Current pivot and EMA context is available; original structure rules remain to be ported" },
       },
-      sourceReadings: { bookmap, iavm, monteCarlo, sessionProfile },
+      sourceReadings: { bookmap, iavm, iavmLayer3, monteCarlo, sessionProfile },
       tradePlan: { status: "no_validated_setup", reason: "The original setup-specific entry, confirmation, invalidation and target rules are not all active in this runtime. No trade levels are published." },
       fetchedAt: new Date().toISOString(),
     });
