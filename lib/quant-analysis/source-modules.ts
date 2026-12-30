@@ -92,7 +92,7 @@ export function calculateIavm(gold:MarketDataCandle[], dxy:MarketDataCandle[], u
   const scoreHistory:Array<{timestamp:number;score:number}>=[];
   for(let i=99;i<deviations.length;i++){
     const window=deviations.slice(i-99,i+1), wm=mean(window)!, ws=stdev(window)!;
-    if(ws>0) scoreHistory.push({timestamp:returns[i+99].t,score:Math.max(0,Math.min(100,50+((deviations[i]-wm)/ws)*15))});
+    if(ws>0) scoreHistory.push({timestamp:returns[i+99].t+3_600_000,score:Math.max(0,Math.min(100,50+((deviations[i]-wm)/ws)*15))});
   }
   const history=deviations.slice(-100), current=history.at(-1)!, m=mean(history)!, sd=stdev(history)!;
   if(!(sd>0)||!latestFit)return {available:false,reason:"The rolling excess-return deviation has zero variance or the rolling OLS fit is singular; valuation is withheld.",score:null,regime:"UNAVAILABLE",fairValue:null,upperBand:null,lowerBand:null,zScore:null,relativeDeviationPct:null,thresholds:{under:30,over:70},driverBetas:latestFit,observations:returns.length,scoreHistory};
@@ -411,7 +411,7 @@ export function calculateIavmLayer3(
   const demands:ZoneRecord[]=[], supplies:ZoneRecord[]=[];
   let lastSwingHigh:number|null=null,lastSwingLow:number|null=null;
   let previousSwingHigh:number|null=null,previousSwingLow:number|null=null;
-  let previousClose:number|null=null;
+  let previousClose:number|null=null,lastPreviousClose:number|null=null;
   let currentScore:number|null=null,previousScore:number|null=null;
   const underEvents:Array<{index:number;price:number;done?:boolean;returnPct?:number}>=[];
   const overEvents:Array<{index:number;price:number;done?:boolean;returnPct?:number}>=[];
@@ -456,14 +456,15 @@ export function calculateIavmLayer3(
     for(const event of underEvents)if(!event.done&&i-event.index>=calibH){const r=bar.close/event.price-1;event.done=true;event.returnPct=r*100;underSum+=r;underCount++;if(r>0)underUp++;}
     for(const event of overEvents)if(!event.done&&i-event.index>=calibH){const r=bar.close/event.price-1;event.done=true;event.returnPct=r*100;overSum+=r;overCount++;if(r<0)overDown++;}
 
+    lastPreviousClose=previousClose;
     previousClose=bar.close;
   }
 
   const latestIndex=c.length-1, latest=c.at(-1)!;
   const activeDemand=[...demands].reverse().find(z=>z.active&&latestIndex-z.pivotIndex<=confirmWin)??null;
   const activeSupply=[...supplies].reverse().find(z=>z.active&&latestIndex-z.pivotIndex<=confirmWin)??null;
-  const brkUp=lastSwingHigh!=null&&previousSwingHigh!=null&&previousClose!=null&&previousClose<=previousSwingHigh&&latest.close>lastSwingHigh;
-  const brkDn=lastSwingLow!=null&&previousSwingLow!=null&&previousClose!=null&&previousClose>=previousSwingLow&&latest.close<lastSwingLow;
+  const brkUp=lastSwingHigh!=null&&previousSwingHigh!=null&&lastPreviousClose!=null&&lastPreviousClose<=previousSwingHigh&&latest.close>lastSwingHigh;
+  const brkDn=lastSwingLow!=null&&previousSwingLow!=null&&lastPreviousClose!=null&&lastPreviousClose>=previousSwingLow&&latest.close<lastSwingLow;
   const longConfirmed=!!activeDemand&&brkUp&&currentScore!=null&&currentScore<fairLevel;
   const shortConfirmed=!!activeSupply&&brkDn&&currentScore!=null&&currentScore>fairLevel;
   const toZone=(z:ZoneRecord|null):IavmZone|null=>z?({bottom:z.bottom,top:z.top,pivotPrice:z.pivotPrice,pivotTime:z.pivotTime,ageBars:latestIndex-z.pivotIndex,active:z.active,valuationScore:z.valuationScore}):null;
