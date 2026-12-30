@@ -634,13 +634,13 @@ export type AdvancedMarketStructureReading = {
 
 type StructureState={hi:number|null;lo:number|null;hiLive:boolean;loLive:boolean;trend:number;lastHigh:number|null;lastLow:number|null;highLabel:string;lowLabel:string;event:StructureEvent|null};
 function emptyStructure():StructureState{return {hi:null,lo:null,hiLive:false,loLive:false,trend:0,lastHigh:null,lastLow:null,highLabel:"—",lowLabel:"—",event:null};}
-function updateStructure(state:StructureState,c:MarketDataCandle[],i:number,len:number){
+function updateStructure(state:StructureState,c:MarketDataCandle[],i:number,len:number,prefix=""){
   const center=i-len;
   if(center>=len){
     let isHigh=true,isLow=true;
     for(let j=1;j<=len;j++){if(c[center].high<=c[center-j].high||c[center].high<=c[center+j].high)isHigh=false;if(c[center].low>=c[center-j].low||c[center].low>=c[center+j].low)isLow=false;}
-    if(isHigh){const value=c[center].high;state.highLabel=state.lastHigh==null?"H":value>state.lastHigh?"HH":value<state.lastHigh?"LH":"EH";state.lastHigh=value;state.hi=value;state.hiLive=true;}
-    if(isLow){const value=c[center].low;state.lowLabel=state.lastLow==null?"L":value>state.lastLow?"HL":value<state.lastLow?"LL":"EL";state.lastLow=value;state.lo=value;state.loLive=true;}
+    if(isHigh){const value=c[center].high;state.highLabel=prefix+(state.lastHigh==null?"H":value>state.lastHigh?"HH":value<state.lastHigh?"LH":"EH");state.lastHigh=value;state.hi=value;state.hiLive=true;}
+    if(isLow){const value=c[center].low;state.lowLabel=prefix+(state.lastLow==null?"L":value>state.lastLow?"HL":value<state.lastLow?"LL":"EL");state.lastLow=value;state.lo=value;state.loLive=true;}
   }
   const bar=c[i];
   if(state.hiLive&&state.hi!=null&&bar.close>state.hi){
@@ -664,7 +664,7 @@ export function calculateAdvancedMarketStructure(candles:MarketDataCandle[],inte
   let lw123Status="Waiting",lw123BreakLevel:number|null=null,lw123Invalidation:number|null=null,lw123Direction:"bull"|"bear"|null=null;
   for(let i=0;i<c.length;i++){
     updateStructure(swing,c,i,10);
-    updateStructure(internal,c,i,3);
+    updateStructure(internal,c,i,3,"i");
     const center=i-5;
     if(center>=5){
       let isHigh=true,isLow=true;
