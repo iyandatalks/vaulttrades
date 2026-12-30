@@ -1,6 +1,6 @@
 import { getTwelveDataTimeSeries } from "../../../lib/market-data/twelvedata";
 import { buildAnalyzerMarketContext } from "../../../lib/market-data/indicators";
-import { calculateBookmap, calculateIavm, calculateMonteCarlo } from "../../../lib/quant-analysis/source-modules";
+import { calculateBookmap, calculateIavm, calculateMonteCarlo, calculateSessionProfile } from "../../../lib/quant-analysis/source-modules";
 
 export const runtime = "nodejs";
 const INTERVAL_MS: Record<string, number> = {
@@ -102,6 +102,9 @@ export async function GET(request: Request) {
     const analysis = buildAnalyzerMarketContext(data.candles, data.symbol, timeframe, ["SMA", "Moving Average Channel", "EMA", "ATR", "VWAP", "RSI", "MACD", "Bollinger Bands", "ADX", "Stochastic", "MFI", "RVOL", "SMI"]);
     const bookmap = calculateBookmap(data.candles);
     const monteCarlo = calculateMonteCarlo(data.candles, { lookback: 250, simulations: 300, horizon: 40, samplingMode: "Block Resampling", blockLength: 5, randomSeed: 42, mintick: 0.01 });
+    const dailyProfileFeed = await getTwelveDataTimeSeries({ symbol, timeframe: "1D", outputsize: 40, timezone: "UTC", includeLivePrice: false }).catch(() => null);
+    const mintick = /^(XAUUSD|XAU\\/USD|GOLD)$/i.test(symbol) ? 0.01 : /JPY/i.test(symbol) ? 0.001 : /^(EURUSD|GBPUSD)$/i.test(symbol) ? 0.00001 : 0.01;
+    const sessionProfile = calculateSessionProfile(data.candles, dailyProfileFeed?.candles ?? [], { timezone: "America/New_York", sessionMode: "Daily (custom start)", dayStartHr: 0, customSession: "0800-1700", rowMode: "Auto", targetRows: 40, manualStep: 1, vaPct: 70, vwapMult: 1, mintick });
     const isGold = new RegExp("^(XAUUSD|XAU/USD|GOLD)$", "i").test(symbol);
     const valuationFeeds = isGold ? await Promise.all([
       getTwelveDataTimeSeries({ symbol: "XAUUSD", timeframe: "1H", outputsize: 1500, timezone: "UTC", includeLivePrice: false }).catch(() => null),
@@ -117,7 +120,7 @@ export async function GET(request: Request) {
       components: {
         marketStructure: { status: "connected", source: "Live candle structure and existing market-context calculations" },
         goldMoNy: { status: goldSession?.available ? "connected" : goldSession ? "waiting_for_confirmed_candle" : "instrument_specific", source: "Confirmed 00:00 New York reference and 10-unit confirmed-close bias rule" },
-        sessionVwap: { status: "partial", source: "Available-volume VWAP context; original session profile source rules still require validation" },
+        sessionVwap: { status: sessionProfile.available ? "partial" : "partial", source: sessionProfile.reason },
         valuationIavm: { status: "partial", source: iavm.available ? `${iavm.reason} Valuation score, fair value and statistical bands are active; source-qualified supply/demand zones and structure-break confirmations remain to be ported.` : iavm.reason },
         fractalTheory: { status: "awaiting_source_port", source: "Original source conditions have not yet been ported into this runtime" },
         larryWilliams: { status: "awaiting_source_port", source: "Original probable-high/low and overshoot conditions have not yet been ported into this runtime" },
@@ -125,7 +128,7 @@ export async function GET(request: Request) {
         bookmap: { status: bookmap.available ? "connected" : "partial", source: bookmap.reason },
         advancedMarketStructure: { status: "partial", source: "Current pivot and EMA context is available; original structure rules remain to be ported" },
       },
-      sourceReadings: { bookmap, iavm, monteCarlo },
+      sourceReadings: { bookmap, iavm, monteCarlo, sessionProfile },
       tradePlan: { status: "no_validated_setup", reason: "The original setup-specific entry, confirmation, invalidation and target rules are not all active in this runtime. No trade levels are published." },
       fetchedAt: new Date().toISOString(),
     });
