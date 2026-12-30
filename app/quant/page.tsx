@@ -16,21 +16,21 @@ type Result = {
   success: boolean; error?: string;
   data: { symbol: string; interval: string; exchangeTimezone: string; candles: Candle[]; currentPrice: number | null; currentPriceTimestamp: string | null; fetchedAt: string };
   analysis: Analysis;
-  goldSession: null | { available: boolean; referenceOpen: number | null; initialBias: string; bias: string; confirmedAt?: string; reason: string };
+  goldSession: null | { available: boolean; referenceOpen: number | null; initialBias: string; bias: string; biasFlipUsed?: boolean; confirmedAt?: string; reason: string };
   components: Record<string, Module>;
   sourceReadings?: SourceReadings;
   tradePlan: { status: string; reason: string };
 };
 const TIMEFRAMES: Record<string, string> = { M1: "1m", M5: "5m", M15: "15m", M30: "30m", H1: "1H", H4: "4H", D1: "1D" };
 const MODULES = [
-  ["Gold M.O NY", "goldMoNy", "Confirmed New York midnight reference and directional bias."],
-  ["Session Volume Profile & VWAP", "sessionVwap", "Session location, volume-weighted price and profile context."],
-  ["Advanced Market Structure", "advancedMarketStructure", "Swing structure, support, resistance and structural context."],
-  ["Fractal Theory", "fractalTheory", "Source-defined fractal relationships and confirmation."],
-  ["Monte Carlo Projection Engine", "monteCarlo", "Historical-return simulation and probability distribution."],
-  ["Larry Williams Probable Highs & Lows", "larryWilliams", "Probable range, overshoot levels and rejection context."],
-  ["Bookmap Engine", "bookmap", "Footprint-style volume and candle-derived delta context."],
-  ["Institutional Asset Valuation Model", "valuationIavm", "Gold valuation against DXY and US 2-year yield drivers."],
+  ["Gold M.O NY", "goldMoNy", "Confirmed 00:00 New York reference, initial candle bias and one-time opposite acceptance flip."],
+  ["Session Volume Profile & VWAP", "sessionVwap", "Original session boundaries, volume profile levels and VWAP rules."],
+  ["Advanced Market Structure", "advancedMarketStructure", "Source-defined swing, break, shift and structural confirmation rules."],
+  ["Fractal Theory", "fractalTheory", "Configured range anchor, full-range subdivisions and source-defined fractal levels."],
+  ["Monte Carlo Projection Engine", "monteCarlo", "Original historical sampling, simulation settings and calibrated probability distribution."],
+  ["Larry Williams Probable Highs & Lows", "larryWilliams", "New York 17:00 boundary, prior completed source candle, probable levels and overshoots."],
+  ["Bookmap Engine", "bookmap", "Volume percentile, estimated delta, imbalance, absorption and continuation context."],
+  ["Institutional Asset Valuation Model", "valuationIavm", "Gold valuation against the original DXY and US 2-year yield drivers."],
 ] as const;
 const fmt = (v: number | null | undefined) => v == null || !Number.isFinite(v) ? "—" : v.toLocaleString("en-US", { maximumFractionDigits: 5 });
 const label = (status: string) => status === "connected" ? "CONNECTED" : status === "partial" ? "PARTIAL" : status === "waiting_for_confirmed_candle" ? "WAITING FOR CONFIRMED CANDLE" : status === "instrument_specific" ? "GOLD-SPECIFIC" : "SOURCE PORT REQUIRED";
@@ -73,11 +73,12 @@ export default function QuantAnalyzerPage() {
       .qa-fields{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.qa-field label{display:block;color:#8795a6;font-size:9px;letter-spacing:.1em;margin-bottom:6px}.qa-field select,.qa-field input{width:100%;background:#080e16;color:#f1f4f8;border:1px solid #354356;border-radius:6px;padding:11px;font-size:12px}
       .qa-button{border:0;background:#d4b46a;color:#15191f;border-radius:6px;padding:13px 16px;font-size:10px;font-weight:900;letter-spacing:.1em;cursor:pointer}.qa-button:disabled{opacity:.6;cursor:wait}.qa-row{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:14px}.qa-note{color:#8998aa;font-size:10px;line-height:1.6}.qa-error{color:#ff9e9e;font-size:11px;margin-top:12px}
       .qa-live{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:13px}.qa-live>div,.qa-stat{border:1px solid #2b3949;background:#0a111a;border-radius:7px;padding:12px;min-width:0}.qa-live small,.qa-stat small{display:block;color:#8593a5;font-size:9px;letter-spacing:.1em}.qa-live strong,.qa-stat strong{display:block;color:#e2c77e;font-size:14px;margin-top:7px;overflow-wrap:anywhere}
+      .qa-session{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:10px}.qa-session>div{border:1px solid #344252;background:#0a111a;border-radius:7px;padding:11px;min-width:0}.qa-session small{display:block;color:#8795a6;font-size:8px;letter-spacing:.1em}.qa-session strong{display:block;color:#e4cf99;font-size:12px;margin-top:7px;overflow-wrap:anywhere}.qa-session p{grid-column:1/-1;color:#94a2b2;font-size:10px;line-height:1.55;margin:0;padding:0 2px}
       .qa-grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.qa-stat{min-height:100px}.qa-stat strong{font-size:15px}.qa-stat p{font-size:10px;color:#91a0b1;line-height:1.55;margin:7px 0 0}
       .qa-modules{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.qa-module{border:1px solid #2b3949;background:#0a111a;border-radius:7px;padding:12px}.qa-module b{font-size:11px;display:block;color:#e4e9ef;line-height:1.4}.qa-module p{font-size:10px;line-height:1.5;color:#8998aa;margin:7px 0}.qa-status{font-size:8px;font-weight:800;letter-spacing:.08em}.good{color:#8fd4ad}.mid{color:#e0c27a}.pending{color:#aab5c2}
       .qa-plan{display:grid;gap:8px}.qa-planrow{display:grid;grid-template-columns:100px 1fr;gap:10px;padding:12px;border:1px solid #2b3949;background:#0a111a;border-radius:7px}.qa-planrow span{font-size:9px;color:#8998aa;letter-spacing:.1em}.qa-planrow b{font-size:11px;color:#e0c77e}.qa-planrow p{grid-column:2;color:#8e9cad;font-size:10px;line-height:1.5;margin:-3px 0 0}
       .qa-explain{border-left:2px solid #b99a54;padding:3px 0 3px 12px;color:#a5b2c1;font-size:11px;line-height:1.65;margin-top:13px}.qa-explain b{color:#e3d1a3}.qa-guide{border:1px solid #2d3a4a;border-radius:7px;background:#0a111a;padding:12px;color:#9aa8b8;font-size:10px;line-height:1.7;margin-top:12px}.qa-footer{text-align:center;border-top:1px solid #263241;padding-top:17px;margin-top:22px;color:#778699;font-size:10px;line-height:1.7}
-      @media(max-width:950px){.qa-layout{grid-template-columns:1fr}}@media(max-width:560px){.qa{padding:14px 11px 38px}.qa-head{align-items:flex-start;flex-direction:column}.qa-fields{grid-template-columns:1fr 1fr}.qa-live{grid-template-columns:1fr 1fr}.qa-card{padding:14px}.qa-row{align-items:stretch;flex-direction:column}.qa-button{width:100%}.qa-modules,.qa-grid2{grid-template-columns:1fr}}
+      @media(max-width:950px){.qa-layout{grid-template-columns:1fr}}@media(max-width:560px){.qa{padding:14px 11px 38px}.qa-head{align-items:flex-start;flex-direction:column}.qa-fields{grid-template-columns:1fr 1fr}.qa-live{grid-template-columns:1fr 1fr}.qa-session{grid-template-columns:1fr 1fr}.qa-card{padding:14px}.qa-row{align-items:stretch;flex-direction:column}.qa-button{width:100%}.qa-modules,.qa-grid2{grid-template-columns:1fr}}
     `}</style>
     <div className="qa-wrap">
       <header className="qa-head"><div className="qa-brand"><div className="qa-mark">V</div><div><b>VAULTTRADES</b><small>QUANT ANALYZER</small></div></div><div className="qa-tags"><span className="qa-tag">ANALYSIS WORKSPACE</span><span className="qa-tag">EDUCATIONAL · DECISION SUPPORT</span></div></header>
@@ -94,7 +95,7 @@ export default function QuantAnalyzerPage() {
             </div>
             <div className="qa-row"><span className="qa-note">One action loads the market snapshot and runs the connected calculations.</span><button className="qa-button" disabled={loading} onClick={loadAnalysis}>{loading?"RUNNING ANALYSIS…":"LOAD LIVE MARKET DATA ↗"}</button></div>
             {error&&<div className="qa-error" role="alert">{error}</div>}
-            {result&&<><div className="qa-live"><div><small>MARKET PRICE</small><strong>{fmt(price)}</strong></div><div><small>STRUCTURE</small><strong>{a?.structure.trend}</strong></div><div><small>ATR · 14</small><strong>{fmt(a?.volatility.atr)}</strong></div><div><small>HISTORICAL BARS</small><strong>{a?.candles}</strong></div></div><p className="qa-note">Market timestamp: {result.data.currentPriceTimestamp||result.data.fetchedAt} · Feed candles are evaluated in UTC and converted to New York time for the Gold session rule.</p></>}
+            {result&&<><div className="qa-live"><div><small>MARKET PRICE</small><strong>{fmt(price)}</strong></div><div><small>STRUCTURE CONTEXT</small><strong>{a?.structure.trend}</strong></div><div><small>ATR · 14</small><strong>{fmt(a?.volatility.atr)}</strong></div><div><small>HISTORICAL BARS</small><strong>{a?.candles}</strong></div></div>{result.goldSession&&<div className="qa-session"><div><small>NY MIDNIGHT REFERENCE</small><strong>{fmt(result.goldSession.referenceOpen)}</strong></div><div><small>INITIAL BIAS</small><strong>{result.goldSession.initialBias}</strong></div><div><small>CONFIRMED BIAS</small><strong>{result.goldSession.bias}</strong></div><div><small>OPPOSITE FLIP</small><strong>{result.goldSession.biasFlipUsed?"USED":"NOT USED"}</strong></div><p>{result.goldSession.reason}</p></div>}<p className="qa-note">Market timestamp: {result.data.currentPriceTimestamp||result.data.fetchedAt} · Current market price remains separate from the confirmed New York midnight reference.</p></>}
           </section>
           <section className="qa-card">
             <div className="qa-cardhead"><h2>02 / Market reading</h2><span className="qa-muted">CALCULATED FROM LOADED CANDLES</span></div>
