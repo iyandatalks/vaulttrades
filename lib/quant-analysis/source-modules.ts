@@ -371,19 +371,19 @@ export function calculateSessionProfile(
   if (!current?.[1].length) return {
     available:false,reason:sessionMode==="Custom session"?"No candles fall inside the configured 08:00–17:00 America/New_York session.":"No candles are available in the current custom-start daily profile.",
     sessionLabel:null,rowStep,poc:null,vah:null,val:null,previousPoc:null,previousVah:null,previousVal:null,
-    vwap:null,vwapUpper:null,vwapLower:null,valueAreaState:"UNAVAILABLE",hvn:[],lvn:[],singlePrints:[],buyVolume:null,sellVolume:null,cvd:null,
+    vwap:null,vwapUpper:null,vwapLower:null,valueAreaState:"UNAVAILABLE",hvn:[],lvn:[],singlePrints:[],singlePrintZones:[],buyVolume:null,sellVolume:null,cvd:null,vwapBias:"UNAVAILABLE",
   };
   const currentBars = current[1];
   if (currentBars.some(x=>x.volume===null)) return {
     available:false,reason:"The source profile and anchored VWAP require actual volume for every candle in the active session. The feed contains missing volume observations; POC, value area, VWAP, delta and CVD are withheld.",
     sessionLabel:current[0],rowStep,poc:null,vah:null,val:null,previousPoc:null,previousVah:null,previousVal:null,
-    vwap:null,vwapUpper:null,vwapLower:null,valueAreaState:"UNAVAILABLE",hvn:[],lvn:[],singlePrints:[],buyVolume:null,sellVolume:null,cvd:null,
+    vwap:null,vwapUpper:null,vwapLower:null,valueAreaState:"UNAVAILABLE",hvn:[],lvn:[],singlePrints:[],singlePrintZones:[],buyVolume:null,sellVolume:null,cvd:null,vwapBias:"UNAVAILABLE",
   };
   const profile = makeProfile(currentBars,rowStep,vaPct);
   if (!profile) return {
     available:false,reason:"No positive session volume is available for profile construction.",
     sessionLabel:current[0],rowStep,poc:null,vah:null,val:null,previousPoc:null,previousVah:null,previousVal:null,
-    vwap:null,vwapUpper:null,vwapLower:null,valueAreaState:"UNAVAILABLE",hvn:[],lvn:[],singlePrints:[],buyVolume:null,sellVolume:null,cvd:null,
+    vwap:null,vwapUpper:null,vwapLower:null,valueAreaState:"UNAVAILABLE",hvn:[],lvn:[],singlePrints:[],singlePrintZones:[],buyVolume:null,sellVolume:null,cvd:null,vwapBias:"UNAVAILABLE",
   };
   const previousProfile = previous?.[1].every(x=>x.volume!==null) ? makeProfile(previous[1],rowStep,vaPct) : null;
   const sessionStart=timeKey(currentBars[0].datetime), sessionEnd=timeKey(currentBars.at(-1)!.datetime);
