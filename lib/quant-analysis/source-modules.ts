@@ -475,3 +475,77 @@ export function calculateIavmLayer3(
     calibration:{horizonBars:calibH,underCount:underCount,underAverageReturnPct:underCount?underSum/underCount*100:null,underUpPct:underCount?underUp/underCount*100:null,overCount:overCount,overAverageReturnPct:overCount?overSum/overCount*100:null,overDownPct:overCount?overDown/overCount*100:null},
   };
 }
+
+
+export type LarryWilliamsReading = {
+  available:boolean; reason:string; model:string; sourceTimeframe:string; sessionBoundary:string;
+  sourceOpen:number|null; sourceHigh:number|null; sourceLow:number|null; sourceClose:number|null;
+  fairValue:number|null; probableHigh:number|null; probableLow:number|null; overshootHigh:number|null; overshootLow:number|null;
+  touchMode:string; cleanupMode:string; touchedHigh:boolean; touchedLow:boolean; rejectedHigh:boolean; rejectedLow:boolean;
+  stretchHigh:boolean; stretchLow:boolean; state:string;
+};
+
+function nySessionKey(value:string) {
+  const p=sessionParts(value,"America/New_York");
+  const d=new Date(Date.UTC(p.year,p.month-1,p.day));
+  if(p.hour<17)d.setUTCDate(d.getUTCDate()-1);
+  return d.toISOString().slice(0,10);
+}
+export function calculateLarryWilliams(
+  candles:MarketDataCandle[],
+  intervalMs:number,
+  now=new Date(),
+  options:{model?:"Classic Pivot Projection"|"Open Range Expansion";touchMode?:"Wick Touch"|"Close Beyond";cleanupMode?:"Once Per Session"|"Every Touch";overshootHighMultiplier?:number;overshootLowMultiplier?:number;sourceTimeframe?:string}={},
+):LarryWilliamsReading{
+  const model=options.model??"Classic Pivot Projection";
+  const touchMode=options.touchMode??"Wick Touch";
+  const cleanupMode=options.cleanupMode??"Once Per Session";
+  const highMult=options.overshootHighMultiplier??1;
+  const lowMult=options.overshootLowMultiplier??1;
+  const sourceTimeframe=options.sourceTimeframe??"D";
+  const c=confirmed(candles,intervalMs);
+  const currentKey=nySessionKey(now.toISOString());
+  const groups=new Map<string,MarketDataCandle[]>();
+  for(const bar of c){const key=nySessionKey(bar.datetime);const list=groups.get(key)??[];list.push(bar);groups.set(key,list);}
+  const previousSession=[...groups.entries()].filter(([key])=>key<currentKey).sort((a,b)=>a[0].localeCompare(b[0])).at(-1);
+  if(!previousSession||previousSession[1].length===0||c.length<2){
+    return {available:false,reason:"The prior completed New York 17:00 session is not present in the selected chart history.",model,sourceTimeframe,sessionBoundary:"17:00 America/New_York",sourceOpen:null,sourceHigh:null,sourceLow:null,sourceClose:null,fairValue:null,probableHigh:null,probableLow:null,overshootHigh:null,overshootLow:null,touchMode,cleanupMode,touchedHigh:false,touchedLow:false,rejectedHigh:false,rejectedLow:false,stretchHigh:false,stretchLow:false,state:"WAITING FOR PRIOR SESSION"};
+  }
+  const source=previousSession[1];
+  const sourceOpen=source[0].open;
+  const sourceHigh=Math.max(...source.map(x=>x.high));
+  const sourceLow=Math.min(...source.map(x=>x.low));
+  const sourceClose=source.at(-1)!.close;
+  const sourceRange=sourceHigh-sourceLow;
+  let fairValue:number,probableHigh:number,probableLow:number,overshootHigh:number,overshootLow:number;
+  if(model==="Classic Pivot Projection"){
+    const pivot=(sourceHigh+sourceLow+sourceClose)/3;
+    fairValue=pivot;
+    probableHigh=2*pivot-sourceLow;
+    probableLow=2*pivot-sourceHigh;
+    overshootHigh=probableHigh+(probableHigh-pivot)*highMult;
+    overshootLow=probableLow-(pivot-probableLow)*lowMult;
+  }else{
+    fairValue=sourceOpen;
+    probableHigh=sourceOpen+sourceRange*0.5;
+    probableLow=sourceOpen-sourceRange*0.5;
+    overshootHigh=probableHigh+sourceRange*0.5*highMult;
+    overshootLow=probableLow-sourceRange*0.5*lowMult;
+  }
+  const currentBars=c.filter(x=>nySessionKey(x.datetime)===currentKey);
+  const latest=currentBars.at(-1)??c.at(-1)!;
+  const prior=currentBars.length>1?currentBars.at(-2)!:null;
+  const touchedHigh=touchMode==="Wick Touch"?latest.high>=probableHigh:latest.close>=probableHigh;
+  const touchedLow=touchMode==="Wick Touch"?latest.low<=probableLow:latest.close<=probableLow;
+  const rejectedHigh=touchMode==="Wick Touch"?(latest.high>=probableHigh&&latest.close<probableHigh):(!!prior&&prior.close>=probableHigh&&latest.close<probableHigh);
+  const rejectedLow=touchMode==="Wick Touch"?(latest.low<=probableLow&&latest.close>probableLow):(!!prior&&prior.close<=probableLow&&latest.close>probableLow);
+  const stretchHigh=latest.high>=overshootHigh;
+  const stretchLow=latest.low<=overshootLow;
+  const state=stretchHigh?"UPPER OVERSHOOT · STRETCH":stretchLow?"LOWER OVERSHOOT · STRETCH":rejectedHigh?"PROBABLE HIGH REJECTION":rejectedLow?"PROBABLE LOW REJECTION":touchedHigh?"PROBABLE HIGH TOUCHED":touchedLow?"PROBABLE LOW TOUCHED":"WAITING FOR PROBABLE LEVEL";
+  return {
+    available:true,reason:"The previous completed source session is used. Projection levels update on the New York 17:00 boundary. Probable highs/lows are projection references, not automatic trade entries or guaranteed targets.",
+    model,sourceTimeframe,sessionBoundary:"17:00 America/New_York",sourceOpen,sourceHigh,sourceLow,sourceClose,
+    fairValue,probableHigh,probableLow,overshootHigh,overshootLow,touchMode,cleanupMode,
+    touchedHigh,touchedLow,rejectedHigh,rejectedLow,stretchHigh,stretchLow,state,
+  };
+}
