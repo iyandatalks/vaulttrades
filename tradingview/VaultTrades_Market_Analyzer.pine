@@ -17,7 +17,10 @@ indicator("VaultTrades · Market Analyzer", shorttitle="VT Analyzer", overlay=tr
 //====================================================
 g1 = "01 · Session"
 tz = input.string("America/New_York", "Session timezone", group=g1)
-dayStartHr = input.int(0, "Session starts at hour (midnight = 0)", minval=0, maxval=23, group=g1)
+dayStartHr = input.int(0, "Midnight-open / VWAP reset hour", minval=0, maxval=23, group=g1)
+pivotSessionHr = input.int(17, "Larry Williams reference session starts at hour (New York default = 17)", minval=0, maxval=23, group=g1)
+overshootHighMult = input.float(1.0, "Probable high overshoot multiplier", minval=0.0, maxval=5.0, step=0.1, group=g1)
+overshootLowMult = input.float(1.0, "Probable low overshoot multiplier", minval=0.0, maxval=5.0, step=0.1, group=g1)
 thinDay = input.bool(false, "Thin-liquidity day (holiday): force NO TRADE", group=g1)
 
 g2 = "02 · Valuation"
@@ -98,6 +101,7 @@ f_meanStd(array<float> a) =>
     [m, sd]
 
 f_fit(array<float> g, array<float> d, array<float> y, int n) =>
+    float b0 = na
     float bD = na
     float bY = na
     int sz = array.size(g)
@@ -135,7 +139,8 @@ f_fit(array<float> g, array<float> d, array<float> y, int n) =>
         if varD > 0 and varY > 0 and det > varD * varY * 1e-6
             bD := (covGD * varY - covGY * covDY) / det
             bY := (covGY * varD - covGD * covDY) / det
-    [bD, bY]
+            b0 := mg - bD * md - bY * my
+    [b0, bD, bY]
 
 f_score(float z) =>
     math.max(0.0, math.min(100.0, 50.0 + z * sens))
@@ -204,12 +209,24 @@ f_gridAbove(float x, float stp) =>
 
 f_addBelow(array<float> a, float v, float lim) =>
     if not na(v) and v < lim
-        array.push(a, v)
+        bool duplicate = false
+        if array.size(a) > 0
+            for i = 0 to array.size(a) - 1
+                if math.abs(array.get(a, i) - v) <= syminfo.mintick * 0.5
+                    duplicate := true
+        if not duplicate
+            array.push(a, v)
     true
 
 f_addAbove(array<float> a, float v, float lim) =>
     if not na(v) and v > lim
-        array.push(a, v)
+        bool duplicate = false
+        if array.size(a) > 0
+            for i = 0 to array.size(a) - 1
+                if math.abs(array.get(a, i) - v) <= syminfo.mintick * 0.5
+                    duplicate := true
+        if not duplicate
+            array.push(a, v)
     true
 
 // Resampled path bands from a start price: [16th percentile, median, 84th percentile]
@@ -298,11 +315,18 @@ f_clear(array<line> ls, array<label> lb, array<box> bx) =>
     true
 
 //====================================================
-// 3. SESSION, OPEN, PRIOR-DAY LEVELS, VWAP, DELTA
+// 3. SESSION, OPEN, PRIOR COMPLETED REFERENCE LEVELS, VWAP, DELTA
 //====================================================
+// Midnight-open and VWAP retain their own reset boundary.
 int tShift = time - dayStartHr * 3600000
 int dayKey = year(tShift, tz) * 10000 + month(tShift, tz) * 100 + dayofmonth(tShift, tz)
 bool newDay = dayKey != nz(dayKey[1])
+
+// Larry Williams levels use a separate New York reference-session boundary.
+// The previous completed session's H/L/C is frozen when the next session begins.
+int pivotShift = time - pivotSessionHr * 3600000
+int pivotDayKey = year(pivotShift, tz) * 10000 + month(pivotShift, tz) * 100 + dayofmonth(pivotShift, tz)
+bool newPivotSession = pivotDayKey != nz(pivotDayKey[1])
 
 var float moPx = na
 var float curH = na
@@ -313,25 +337,25 @@ var float phLvl = na
 var float plLvl = na
 var float ohLvl = na
 var float olLvl = na
-var int dayIdx = 0
 
 if newDay
-    dayIdx += 1
-    if dayIdx >= 2 and not na(curH)
-        float pv = (curH + curL + curC) / 3
-        float rg = curH - curL
-        fairLvl := pv
-        phLvl := 2 * pv - curL
-        plLvl := 2 * pv - curH
-        ohLvl := pv + rg
-        olLvl := pv - rg
     moPx := open
+
+if newPivotSession
+    if not na(curH) and not na(curL) and not na(curC)
+        // Larry Williams Classic Pivot: all levels derive from one completed session.
+        float pv = (curH + curL + curC) / 3.0
+        fairLvl := pv
+        phLvl := 2.0 * pv - curL
+        plLvl := 2.0 * pv - curH
+        ohLvl := phLvl + (phLvl - pv) * overshootHighMult
+        olLvl := plLvl - (pv - plLvl) * overshootLowMult
     curH := high
     curL := low
     curC := close
 else
-    curH := math.max(curH, high)
-    curL := math.min(curL, low)
+    curH := na(curH) ? high : math.max(curH, high)
+    curL := na(curL) ? low : math.min(curL, low)
     curC := close
 
 [vw, vwU, vwL] = ta.vwap(hlc3, newDay, 1.0)
@@ -386,9 +410,10 @@ if valTfOK and newHTF and not na(gC) and not na(dC) and not na(yC)
         f_push(dA, dC, regLen)
         f_push(yA, yC, regLen)
         f_push(mcRet, gC, mcLen)
-    [bD, bY] = f_fit(gA, dA, yA, regLen)
-    if fresh and not na(bD)
-        float rr = gC - (bD * dC + bY * yC)
+    [b0, bD, bY] = f_fit(gA, dA, yA, regLen)
+    if fresh and not na(b0) and not na(bD) and not na(bY)
+        // Full two-driver OLS residual includes the fitted intercept.
+        float rr = gC - (b0 + bD * dC + bY * yC)
         f_push(rrA, rr, scoreLen)
         if array.size(rrA) >= scoreLen
             f_push(devA, f_sumLast(rrA, scoreLen), scoreLen)
@@ -584,7 +609,7 @@ if barstate.islast
 //====================================================
 plot(showLevels ? moPx : na, "Midnight open", color=color.new(color.orange, 20), linewidth=1, style=plot.style_steplinebr)
 plot(showLevels ? vw : na, "Session VWAP", color=color.new(color.aqua, 20), linewidth=1, style=plot.style_linebr)
-plot(showLevels ? fairLvl : na, "Fair value", color=color.new(color.gray, 40), linewidth=1, style=plot.style_steplinebr)
+plot(showLevels ? fairLvl : na, "Larry Williams fair value (pivot)", color=color.new(color.gray, 40), linewidth=1, style=plot.style_steplinebr)
 plot(showLevels ? phLvl : na, "Probable high", color=color.new(sellCol, 50), linewidth=1, style=plot.style_steplinebr)
 plot(showLevels ? plLvl : na, "Probable low", color=color.new(buyCol, 50), linewidth=1, style=plot.style_steplinebr)
 
