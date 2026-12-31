@@ -121,80 +121,76 @@ export async function GET(request: Request) {
     ]):[null,null];
     const analysis = buildAnalyzerMarketContext(data.candles, data.symbol, timeframe, ["SMA", "Moving Average Channel", "EMA", "ATR", "VWAP", "RSI", "MACD", "Bollinger Bands", "ADX", "Stochastic", "MFI", "RVOL", "SMI"]);
     const calculatedBookmap = calculateBookmap(data.candles);
-    const bookmap = (indicatorReadings.bookmap?.values as typeof calculatedBookmap | undefined) ?? calculatedBookmap;
+    const bookmap = calculatedBookmap;
     const advancedMarketStructure = calculateAdvancedMarketStructure(data.candles, INTERVAL_MS[timeframe] ?? 900_000);
     const fractalTheory = calculateFractalTheory(data.candles, INTERVAL_MS[timeframe] ?? 900_000, { baseRange: 100, rangeAnchor: 0, toleranceATR: 0.2, leftBars: 5, rightBars: 5, atrLen: 14 });
     const larryWilliams = calculateLarryWilliams(data.candles, INTERVAL_MS[timeframe] ?? 900_000);
     const monteCarlo = calculateMonteCarlo(data.candles, { lookback: 250, simulations: 300, horizon: 40, samplingMode: "Block Resampling", blockLength: 5, randomSeed: 42, mintick: 0.01 });
-    // The selected Twelve Data spot candles remain sufficient for baseline profile
-    // and candle-direction delta context when optional TradingView sub-timeframe
-    // exports have not been connected.
+    // Session VWAP and candle-volume context are calculated from Twelve Data spot candles.
     const dailyProfileFeed = [];
     const lowerDeltaFeed = m5Data.candles;
     const mintick = new RegExp("^(XAUUSD|XAU/USD|GOLD)$", "i").test(symbol) ? 0.01 : /JPY/i.test(symbol) ? 0.001 : /^(EURUSD|GBPUSD)$/i.test(symbol) ? 0.00001 : 0.01;
     const calculatedSessionProfile = calculateSessionProfile(data.candles, dailyProfileFeed, { timezone: "America/New_York", sessionMode: "Daily (custom start)", dayStartHr: 0, customSession: "0800-1700", rowMode: "Auto", targetRows: 40, manualStep: 1, vaPct: 70, vwapMult: 1, mintick }, lowerDeltaFeed.length ? lowerDeltaFeed : (timeframe === "1m" ? data.candles : []));
-    const sessionProfile = (indicatorReadings.session_profile?.values as typeof calculatedSessionProfile | undefined) ?? calculatedSessionProfile;
-    // IAVM uses the exact TradingView source drivers specified by the model.
-    // Preserve Twelve Data for Gold OHLC; TradingView supplies only missing volume and exact macro drivers.
+    const sessionProfile = calculatedSessionProfile;
+    // IAVM uses the exact US Dollar Index and US 2-Year yield series resolved from Twelve Data.
     const calculatedIavm = isGold && ["1m","5m","15m","30m","1H"].includes(timeframe) && dxyData && yieldData
       ? calculateIavm(h1Data.candles,dxyData.candles,yieldData.candles,data.currentPrice??data.candles.at(-1)?.close??null)
       : { available:false,reason:!isGold?"IAVM is defined for the Gold chart only.":!dxySymbol?"Twelve Data did not return an exact US Dollar Index instrument match.":!yieldSymbol?"Twelve Data did not return an exact US 2-Year Treasury Yield instrument match.":"Exact macro driver history is insufficient for the original rolling valuation calculation.",score:null,regime:"UNAVAILABLE",fairValue:null,upperBand:null,lowerBand:null,zScore:null,relativeDeviationPct:null,thresholds:{under:30,over:70},driverBetas:null,observations:0,scoreHistory:[] };
-    const iavmReading = indicatorReadings.iavm?.values;
-    const iavm = (iavmReading?.iavm as typeof calculatedIavm | undefined) ?? calculatedIavm;
+    const iavm = calculatedIavm;
     const iavmClassification = !iavm.available || iavm.score == null ? "UNAVAILABLE" : iavm.score < 30 ? "UNDERVALUED" : iavm.score > 70 ? "OVERVALUED" : "FAIR VALUE";
     const calculatedIavmLayer3 = iavm.available
       ? calculateIavmLayer3(data.candles, iavm.scoreHistory, INTERVAL_MS[timeframe] ?? 900_000, { pivLen: 5, atrLen: 14, zoneATR: 0.5, confirmWin: 40, underLevel: 30, overLevel: 70, fairLevel: 50, calibH: 24 })
       : { demand: null, supply: null, lastSwingHigh: null, lastSwingLow: null, longConfirmed: false, shortConfirmed: false, longReason: "IAVM valuation drivers are unavailable.", shortReason: "IAVM valuation drivers are unavailable.", calibration: { horizonBars: 24, underCount: 0, underAverageReturnPct: null, underUpPct: null, overCount: 0, overAverageReturnPct: null, overDownPct: null } };
-    const iavmLayer3 = (iavmReading?.iavmLayer3 as typeof calculatedIavmLayer3 | undefined) ?? calculatedIavmLayer3;
+    const iavmLayer3 = calculatedIavmLayer3;
     const goldSession = /^(XAUUSD|XAU\/USD|GOLD)$/i.test(symbol) ? goldMidnightReference(data.candles, timeframe) : null;
     const pineSource = isGold ? calculatePineMarketAnalyzer({m5:m5Data.candles,m15:m15Data.candles,h1:h1Data.candles,valuationScore:iavm.score,valuationAvailable:iavm.available}) : null;
     return Response.json({
       success: true, data, analysis, goldSession, pineSource,
       components: {
         goldMoNy: { status: goldSession?.available ? "connected" : goldSession ? "waiting_for_confirmed_candle" : "instrument_specific", source: "Confirmed 00:00 New York reference and 10-unit confirmed-close bias rule" },
-        sessionVwap: { status: indicatorReadings.session_profile ? (sessionProfile.available ? "connected" : "withheld") : "awaiting_source_export", source: indicatorReadings.session_profile ? sessionProfile.reason : "Server-side profile is retained as fallback only. Waiting for the original Session Volume Profile & VWAP Pine source to publish its own calculated reading." },
-        valuationIavm: { status: indicatorReadings.iavm ? (iavm.available ? "connected" : "withheld") : "awaiting_source_export", source: indicatorReadings.iavm ? iavm.reason : "Waiting for the original IAVM Pine source to publish its own valuation, fair-value bands and valuation-qualified structure readings. Exact TVC:DXY and TVC:US02Y candle feeds remain separately available." },
+        sessionVwap: { status: sessionProfile.available ? "connected" : "withheld", source: sessionProfile.reason },
+        valuationIavm: { status: iavm.available ? "connected" : "withheld", source: iavm.reason },
         fractalTheory: { status: fractalTheory.available ? "connected" : "partial", source: fractalTheory.reason },
         larryWilliams: { status: larryWilliams.available ? "partial" : "awaiting_source_port", source: larryWilliams.reason },
         monteCarlo: { status: monteCarlo.available ? "partial" : "awaiting_source_port", source: monteCarlo.reason },
-        bookmap: { status: indicatorReadings.bookmap ? (bookmap.available ? "connected" : "withheld") : "awaiting_source_export", source: indicatorReadings.bookmap ? bookmap.reason : "Server-side candle-volume calculation is retained as fallback only. Waiting for the original Bookmap Pine source to publish its own calculated volume, delta, imbalance, absorption and continuation reading." },
+        bookmap: { status: bookmap.available ? "connected" : "withheld", source: bookmap.reason },
         advancedMarketStructure: { status: advancedMarketStructure.available ? "connected" : "partial", source: advancedMarketStructure.reason },
       },
-      sourceReadings: { advancedMarketStructure, bookmap, fractalTheory, iavm: { ...iavm, classification: iavmClassification }, iavmLayer3, larryWilliams, monteCarlo, sessionProfile, dataFeeds: { provider: "Twelve Data", requestedInstrument: symbol, gold: data.symbol, marketBasis: isGold ? "Spot Gold (XAU/USD) · Twelve Data" : "Selected instrument · Twelve Data", goldVolumeBars: data.candles.filter(c => c.volume != null && c.volume > 0).length, goldBars: data.candles.length, macroDrivers: { dxy: dxySymbol, dxyBars: dxyData?.candles.length??0, us02y: yieldSymbol, us02yBars: yieldData?.candles.length??0 } } },
+      sourceReadings: { pineSource, advancedMarketStructure, bookmap, fractalTheory, iavm: { ...iavm, classification: iavmClassification }, iavmLayer3, larryWilliams, monteCarlo: { ...monteCarlo, available: pineSource?.monteCarlo?.median != null, simulations: pineSource?.monteCarlo?.paths ?? 200, horizon: pineSource?.monteCarlo?.horizon ?? 12, finishHigherProbability: pineSource?.monteCarlo?.finishHigher ?? null, finishLowerProbability: pineSource?.monteCarlo?.finishLower ?? null, expectedReturnPct: pineSource?.monteCarlo?.median != null && data.currentPrice ? (pineSource.monteCarlo.median/data.currentPrice-1)*100 : null, meanDirection: pineSource?.monteCarlo?.median == null ? "UNAVAILABLE" : pineSource.monteCarlo.median> (data.currentPrice??0) ? "BULLISH" : pineSource.monteCarlo.median < (data.currentPrice??0) ? "BEARISH" : "NEUTRAL", finalBands: pineSource?.monteCarlo?.low!=null && pineSource?.monteCarlo?.high!=null ? {lower68:pineSource.monteCarlo.low,upper68:pineSource.monteCarlo.high,lower90:null,upper90:null,lower95:null,upper95:null} : null }, sessionProfile, dataFeeds: { provider: "Twelve Data", requestedInstrument: symbol, gold: data.symbol, marketBasis: isGold ? "Spot Gold (XAU/USD) · Twelve Data" : "Selected instrument · Twelve Data", goldVolumeBars: data.candles.filter(c => c.volume != null && c.volume > 0).length, goldBars: data.candles.length, macroDrivers: { dxy: dxySymbol, dxyBars: dxyData?.candles.length??0, us02y: yieldSymbol, us02yBars: yieldData?.candles.length??0 } } },
       marketOverview: {
         instrument: data.symbol,
         currentPrice: data.currentPrice,
         priceTimestamp: data.currentPriceTimestamp,
         fetchedAt: data.fetchedAt,
         provider: "Twelve Data · spot XAU/USD",
-        swingHigh: advancedMarketStructure.swingHigh,
-        swingLow: advancedMarketStructure.swingLow,
+        swingHigh: pineSource?.trend?.h1?.high ?? advancedMarketStructure.swingHigh,
+        swingLow: pineSource?.trend?.h1?.low ?? advancedMarketStructure.swingLow,
         internalHigh: advancedMarketStructure.internalHigh,
         internalLow: advancedMarketStructure.internalLow,
-        structure: advancedMarketStructure.swingTrend,
-        probableHigh: larryWilliams.available ? larryWilliams.probableHigh : null,
-        probableLow: larryWilliams.available ? larryWilliams.probableLow : null,
-        overshootHigh: larryWilliams.available ? larryWilliams.overshootHigh : null,
-        overshootLow: larryWilliams.available ? larryWilliams.overshootLow : null,
-        fairValueProjection: larryWilliams.available ? larryWilliams.fairValue : null,
-        fractalHigh: fractalTheory.lastFractalHigh,
-        fractalLow: fractalTheory.lastFractalLow,
+        structure: pineSource?.trend?.h1?.trend===1?"BULLISH":pineSource?.trend?.h1?.trend===-1?"BEARISH":"NEUTRAL",
+        probableHigh: pineSource?.priorDay?.probableHigh ?? null,
+        probableLow: pineSource?.priorDay?.probableLow ?? null,
+        overshootHigh: pineSource?.priorDay?.upperOvershoot ?? null,
+        overshootLow: pineSource?.priorDay?.lowerOvershoot ?? null,
+        fairValueProjection: pineSource?.priorDay?.fairValue ?? null,
+        fractalHigh: pineSource?.fractal?.above ?? null,
+        fractalLow: pineSource?.fractal?.below ?? null,
         valuation: { score: iavm.score, classification: iavmClassification, fairValue: iavm.fairValue, upperBand: iavm.upperBand, lowerBand: iavm.lowerBand },
         probabilities: {
-          model: "Monte Carlo · source module",
+          model: "Pine-source resampled path projection",
           simulations: monteCarlo.simulations,
           horizon: monteCarlo.horizon,
-          finishHigher: monteCarlo.finishHigherProbability,
-          finishLower: monteCarlo.finishLowerProbability,
+          finishHigher: pineSource?.monteCarlo?.finishHigher ?? null,
+          finishLower: pineSource?.monteCarlo?.finishLower ?? null,
           touch90Upper: monteCarlo.touch90UpperProbability,
           touch90Lower: monteCarlo.touch90LowerProbability,
           touch95Upper: monteCarlo.touch95UpperProbability,
           touch95Lower: monteCarlo.touch95LowerProbability,
-          finalBands: monteCarlo.finalBands,
-          expectedReturnPct: monteCarlo.expectedReturnPct,
-          meanDirection: monteCarlo.meanDirection,
-          available: monteCarlo.available,
-          reason: monteCarlo.reason,
+          finalBands: pineSource?.monteCarlo?.low!=null && pineSource?.monteCarlo?.high!=null ? {lower68:pineSource.monteCarlo.low,upper68:pineSource.monteCarlo.high} : null,
+          expectedReturnPct: pineSource?.monteCarlo?.median!=null && data.currentPrice ? (pineSource.monteCarlo.median/data.currentPrice-1)*100 : null,
+          meanDirection: pineSource?.monteCarlo?.median==null?"UNAVAILABLE":pineSource.monteCarlo.median> (data.currentPrice??0)?"BULLISH":pineSource.monteCarlo.median<(data.currentPrice??0)?"BEARISH":"NEUTRAL",
+          available: pineSource?.monteCarlo?.median != null,
+          reason: pineSource?.monteCarlo?.median == null ? "The Pine-source Monte Carlo requires at least 50 completed hourly returns." : "Source method: deterministic resampling of completed hourly Gold log returns."
         },
       },
       tradePlan: pineSource?.tradePlan ?? { status: "NO TRADE", reason: "The source-defined Gold Analyzer is unavailable for this instrument." },
