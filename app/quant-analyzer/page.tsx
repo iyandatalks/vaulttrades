@@ -89,7 +89,7 @@ export default function QuantAnalyzerPage(){
     <Value label="Lower overshoot" value={zoneText.lower} background="#fae7e7" accent="#a52d32"/>
    </div>
    <div style={{display:"flex",justifyContent:"center",marginTop:7}}>
-    <div style={{width:"50%",minWidth:0}}><Value label="Fair value · neutral reference" value={valuation.fairValue??levels.fairValue} background="#efeee9" accent="#625d50"/></div>
+    <div style={{width:"50%",minWidth:0}}><Value label="Larry Williams fair value / pivot" value={o?.fairValueProjection??levels.fairValue} background="#efeee9" accent="#625d50"/></div>
    </div>
    <div style={{marginTop:7}}>
     <Value label="Midnight open · standalone session reference" value={pine.midnightOpen} background={votes.midnightOpen===1?"#e5f4e9":votes.midnightOpen===-1?"#fae7e7":"#efeee9"} accent={votes.midnightOpen===1?"#176b35":votes.midnightOpen===-1?"#a52d32":"#625d50"}/>
