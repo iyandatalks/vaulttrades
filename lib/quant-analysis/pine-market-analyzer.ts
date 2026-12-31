@@ -69,7 +69,10 @@ export function calculatePineMarketAnalyzer({m5,m15,h1,valuationScore,valuationA
  const vSD=inDemand&&!inSupply?1:inSupply&&!inDemand?-1:0;
  const vVW=vw===null?0:last.close>vw?1:-1,vDL=delta12>0?1:delta12<0?-1:0,vVol=vVW+vDL>0?1:vVW+vDL<0?-1:0;
  const vStruct=t60.trend+t15.trend>0?1:t60.trend+t15.trend<0?-1:0;
- const returns=h1.slice(-301).slice(1).map((b,i)=>Math.log(b.close/h1.slice(-301)[i].close)).filter(Number.isFinite);
+ const hourlyHistory=h1.slice(-301);
+ // The supplied Pine source appends Gold returns to mcRet only when all
+ // three confirmed valuation inputs (Gold, DXY, US02Y) are present.
+ const returns=valuationAvailable?hourlyHistory.slice(1).map((b,i)=>Math.log(b.close/hourlyHistory[i].close)).filter(Number.isFinite):[];
  const mc=mcBands(returns,last.close),vMC=mc.median===null?0:(mc.median-last.close)/Math.max(atrRef,1e-9)>.25?1:(mc.median-last.close)/Math.max(atrRef,1e-9)<-.25?-1:0;
  const biasSum=vVal*2+t60.trend*2+t15.trend+vMO+vVW+vDL+vPL+vSD+vMC;
  const dir=biasSum>=3?1:biasSum<=-3?-1:0;
