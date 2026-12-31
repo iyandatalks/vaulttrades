@@ -14,9 +14,9 @@ type Payload={
 const money=(v:unknown)=>typeof v==="number"&&Number.isFinite(v)?v.toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2}):"—";
 const percent=(v:unknown)=>typeof v==="number"&&Number.isFinite(v)?v.toFixed(1)+"%":"—";
 const text=(v:unknown)=>v==null||v===""?"—":typeof v==="number"?money(v):String(v);
-function Value({label,value,accent}:{label:string;value:unknown;accent?:string}){return <div style={{background:"#fffdf8",border:"1px solid #ded8ca",borderRadius:10,padding:"10px 11px",minWidth:0}}><div style={{fontSize:10,color:"#586170",letterSpacing:".06em",textTransform:"uppercase"}}>{label}</div><div style={{fontSize:15,fontWeight:750,color:accent??"#e8edf3",marginTop:5,overflowWrap:"anywhere"}}>{text(value)}</div></div>}
+function Value({label,value,accent,background}:{label:string;value:unknown;accent?:string;background?:string}){return <div style={{background:background??"#fffdf8",border:"1px solid #ded8ca",borderRadius:9,padding:"8px 9px",minWidth:0}}><div style={{fontSize:9,color:"#586170",letterSpacing:".055em",textTransform:"uppercase",lineHeight:1.25}}>{label}</div><div style={{fontSize:14,fontWeight:800,color:accent??"#171b24",marginTop:4,overflowWrap:"anywhere"}}>{text(value)}</div></div>}
 function Section({title,children}:{title:string;children:React.ReactNode}){return <section style={{background:"#fffdf8",border:"1px solid #ded8ca",borderRadius:12,padding:13,marginTop:12}}><div style={{fontSize:11,fontWeight:850,color:"#8a6415",letterSpacing:".08em",marginBottom:10}}>{title}</div>{children}</section>}
-function Trend({tf,reading,note}:{tf:string;reading:unknown;note?:string}){const value=String(reading??"WAIT").toUpperCase();const bullish=/BULL|BUY/.test(value),bearish=/BEAR|SELL/.test(value);return <div style={{background:"#fffdf8",border:"1px solid #ded8ca",borderRadius:10,padding:11}}><div style={{fontSize:10,color:"#586170"}}>{tf}</div><div style={{fontSize:14,fontWeight:850,color:bullish?"#2ecc71":bearish?"#e5484d":"#f2b632",marginTop:4}}>{value}</div><div style={{fontSize:11,color:"#586170",marginTop:5,lineHeight:1.4}}>{note||"Structure reference"}</div></div>}
+function Trend({tf,reading,note}:{tf:string;reading:unknown;note?:string}){const value=String(reading??"WAIT").toUpperCase();const bullish=/BULL|BUY/.test(value),bearish=/BEAR|SELL/.test(value);return <div style={{background:bullish?"#e5f4e9":bearish?"#fae7e7":"#efeee9",border:"1px solid "+(bullish?"#9bc9a8":bearish?"#dfaaaa":"#d8d4ca"),borderRadius:9,padding:9}}><div style={{fontSize:9,color:"#586170"}}>{tf}</div><div style={{fontSize:13,fontWeight:900,color:bullish?"#176b35":bearish?"#a52d32":"#625d50",marginTop:3}}>{value}</div><div style={{fontSize:10,color:"#424b59",marginTop:4,lineHeight:1.3}}>{note||"Structure reference"}</div></div>}
 export default function QuantAnalyzerPage(){
  const [timeframe,setTimeframe]=useState("5m"),[result,setResult]=useState<Payload|null>(null),[loading,setLoading]=useState(false),[error,setError]=useState(""),[updated,setUpdated]=useState<string|null>(null);
  const refresh=useCallback(async()=>{setLoading(true);try{const r=await fetch("/api/quant-analysis?symbol=XAUUSD&timeframe="+encodeURIComponent(timeframe)+"&outputsize=1800",{cache:"no-store"});const j=await r.json();if(!r.ok||!j.success)throw new Error(j.error||"Market analysis is unavailable.");setResult(j);setError("");setUpdated(new Date().toISOString());}catch(e){setError(e instanceof Error?e.message:"Unable to refresh market analysis.");}finally{setLoading(false);}},[timeframe]);
@@ -82,18 +82,34 @@ export default function QuantAnalyzerPage(){
    <div style={{display:"grid",gridTemplateColumns:"repeat(2,minmax(0,1fr))",gap:8,marginTop:8}}><Value label="Confirmed swing high" value={swingHigh}/><Value label="Confirmed swing low" value={swingLow}/></div>
   </Section>
   <Section title="EXPECTED PRICE ZONES · MODEL OUTPUT">
-   <div style={{display:"grid",gridTemplateColumns:"repeat(2,minmax(0,1fr))",gap:8}}>
-    <Value label="Probable high" value={zoneText.high}/><Value label="Probable low" value={zoneText.low}/>
-    <Value label="Midnight open" value={pine.midnightOpen}/>
-    <Value label="Upper overshoot" value={zoneText.upper}/><Value label="Lower overshoot" value={zoneText.lower}/>
-    <Value label="IAVM fair value" value={valuation.fairValue}/><Value label="IAVM valuation score" value={valuation.score}/>
-    <Value label="Upper valuation band" value={valuation.upperBand}/><Value label="Lower valuation band" value={valuation.lowerBand}/>
+   <div style={{display:"grid",gridTemplateColumns:"repeat(2,minmax(0,1fr))",gap:7}}>
+    <Value label="Probable high" value={zoneText.high} background="#faeeee" accent="#a52d32"/>
+    <Value label="Probable low" value={zoneText.low} background="#eaf3f7" accent="#245a78"/>
+    <Value label="Upper overshoot" value={zoneText.upper} background="#e5f4e9" accent="#176b35"/>
+    <Value label="Lower overshoot" value={zoneText.lower} background="#fae7e7" accent="#a52d32"/>
    </div>
-   <div style={{display:"grid",gridTemplateColumns:"repeat(2,minmax(0,1fr))",gap:8,marginTop:8}}>
-    <Value label="Demand reference zone" value={sd.demand?money(sd.demand.bottom)+" – "+money(sd.demand.top):"—"}/>
-    <Value label="Supply reference zone" value={sd.supply?money(sd.supply.bottom)+" – "+money(sd.supply.top):"—"}/>
-    <Value label="Fractal grid below" value={fractal.below}/>
-    <Value label="Fractal grid above" value={fractal.above}/>
+   <div style={{display:"flex",justifyContent:"center",marginTop:7}}>
+    <div style={{width:"50%",minWidth:0}}><Value label="Fair value · neutral reference" value={valuation.fairValue??levels.fairValue} background="#efeee9" accent="#625d50"/></div>
+   </div>
+   <div style={{marginTop:7}}>
+    <Value label="Midnight open · standalone session reference" value={pine.midnightOpen} background={votes.midnightOpen===1?"#e5f4e9":votes.midnightOpen===-1?"#fae7e7":"#efeee9"} accent={votes.midnightOpen===1?"#176b35":votes.midnightOpen===-1?"#a52d32":"#625d50"}/>
+   </div>
+   <div style={{fontSize:9,fontWeight:800,color:"#8a6415",letterSpacing:".06em",marginTop:10,marginBottom:6}}>IAVM VALUATION RANGE</div>
+   <div style={{display:"grid",gridTemplateColumns:"repeat(2,minmax(0,1fr))",gap:7}}>
+    <Value label="Upper valuation band" value={valuation.upperBand} background="#e5f4e9" accent="#176b35"/>
+    <Value label="Lower valuation band" value={valuation.lowerBand} background="#fae7e7" accent="#a52d32"/>
+   </div>
+   <Value label="Valuation score" value={valuation.score} background="#efeee9" accent="#625d50"/>
+   <div style={{fontSize:9,fontWeight:800,color:"#8a6415",letterSpacing:".06em",marginTop:10,marginBottom:6}}>SUPPLY & DEMAND · PARALLEL ZONES</div>
+   <div style={{display:"grid",gridTemplateColumns:"repeat(2,minmax(0,1fr))",gap:7}}>
+    <Value label="Demand zone" value={sd.demand?money(sd.demand.bottom)+" – "+money(sd.demand.top):"—"} background="#e5f4e9" accent="#176b35"/>
+    <Value label="Supply zone" value={sd.supply?money(sd.supply.bottom)+" – "+money(sd.supply.top):"—"} background="#fae7e7" accent="#a52d32"/>
+   </div>
+   <div style={{fontSize:9,fontWeight:800,color:"#8a6415",letterSpacing:".06em",marginTop:10,marginBottom:6}}>FRACTAL GRID</div>
+   <div style={{display:"grid",gridTemplateColumns:"repeat(2,minmax(0,1fr))",gap:7}}>
+    <Value label="Grid below" value={fractal.below}/><Value label="Grid above" value={fractal.above}/>
+   </div>
+   <div style={{display:"grid",gridTemplateColumns:"repeat(2,minmax(0,1fr))",gap:7,marginTop:7}}>
     <Value label="Session VWAP" value={volume.vwap}/>
     <Value label="12-bar volume delta" value={volume.delta12}/>
     <Value label="Absorption context" value={volume.absUp?"SELLERS ABSORBED":volume.absDn?"BUYERS ABSORBED":"NOT DETECTED"}/>
