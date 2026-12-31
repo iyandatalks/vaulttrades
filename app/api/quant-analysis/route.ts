@@ -139,7 +139,7 @@ export async function GET(request: Request) {
     const bookmap = calculatedBookmap;
     const advancedMarketStructure = calculateAdvancedMarketStructure(data.candles, INTERVAL_MS[timeframe] ?? 900_000);
     const fractalTheory = calculateFractalTheory(data.candles, INTERVAL_MS[timeframe] ?? 900_000, { baseRange: 100, rangeAnchor: 0, toleranceATR: 0.2, leftBars: 5, rightBars: 5, atrLen: 14 });
-    const larryWilliams = calculateLarryWilliams(data.candles, INTERVAL_MS[timeframe] ?? 900_000);
+    const larryWilliams = calculateLarryWilliams(h1Data.candles, INTERVAL_MS["1H"], new Date(), { model: "Classic Pivot Projection", sourceTimeframe: "D", overshootHighMultiplier: 1, overshootLowMultiplier: 1 });
     const monteCarlo = calculateMonteCarlo(data.candles, { lookback: 250, simulations: 300, horizon: 40, samplingMode: "Block Resampling", blockLength: 5, randomSeed: 42, mintick: 0.01 });
     // Session VWAP and candle-volume context are calculated from Twelve Data spot candles.
     const dailyProfileFeed: Awaited<ReturnType<typeof getTwelveDataTimeSeries>>["candles"] = [];
@@ -158,7 +158,7 @@ export async function GET(request: Request) {
       : { demand: null, supply: null, lastSwingHigh: null, lastSwingLow: null, longConfirmed: false, shortConfirmed: false, longReason: "IAVM valuation drivers are unavailable.", shortReason: "IAVM valuation drivers are unavailable.", calibration: { horizonBars: 24, underCount: 0, underAverageReturnPct: null, underUpPct: null, overCount: 0, overAverageReturnPct: null, overDownPct: null } };
     const iavmLayer3 = calculatedIavmLayer3;
     const goldSession = /^(XAUUSD|XAU\/USD|GOLD)$/i.test(symbol) ? goldMidnightReference(data.candles, timeframe) : null;
-    const pineSource = isGold ? calculatePineMarketAnalyzer({m5:m5Data.candles,m15:m15Data.candles,h1:h1Data.candles,valuationScore:iavm.score,valuationAvailable:iavm.available}) : null;
+    const pineSource = isGold ? calculatePineMarketAnalyzer({m5:m5Data.candles,m15:m15Data.candles,h1:h1Data.candles,valuationScore:iavm.score,valuationAvailable:iavm.available,priorDayProjection:larryWilliams.available?{fairValue:larryWilliams.fairValue,probableHigh:larryWilliams.probableHigh,probableLow:larryWilliams.probableLow,upperOvershoot:larryWilliams.overshootHigh,lowerOvershoot:larryWilliams.overshootLow}:undefined}) : null;
     return Response.json({
       success: true, data, analysis, goldSession, pineSource,
       components: {
@@ -187,7 +187,7 @@ export async function GET(request: Request) {
         probableLow: pineSource?.priorDay?.probableLow ?? null,
         overshootHigh: pineSource?.priorDay?.upperOvershoot ?? null,
         overshootLow: pineSource?.priorDay?.lowerOvershoot ?? null,
-        fairValueProjection: pineSource?.priorDay?.fairValue ?? null,
+        fairValueProjection: larryWilliams.available ? larryWilliams.fairValue : null,
         fractalHigh: pineSource?.fractal?.above ?? null,
         fractalLow: pineSource?.fractal?.below ?? null,
         valuation: { score: iavm.score, classification: iavmClassification, fairValue: iavm.fairValue, upperBand: iavm.upperBand, lowerBand: iavm.lowerBand },
