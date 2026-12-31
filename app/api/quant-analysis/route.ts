@@ -140,14 +140,24 @@ export async function GET(request: Request) {
     const bookmap = calculatedBookmap;
     const advancedMarketStructure = calculateAdvancedMarketStructure(data.candles, INTERVAL_MS[timeframe] ?? 900_000);
     const fractalTheory = calculateFractalTheory(data.candles, INTERVAL_MS[timeframe] ?? 900_000, { baseRange: 100, rangeAnchor: 0, toleranceATR: 0.2, leftBars: 5, rightBars: 5, atrLen: 14 });
+    const fractalM15 = calculateFractalTheory(m15Data.candles, INTERVAL_MS["15m"], { baseRange: 100, rangeAnchor: 0, toleranceATR: 0.2, leftBars: 5, rightBars: 5, atrLen: 14 });
+    const structureByTimeframe = {
+      h1: calculateAdvancedMarketStructure(h1Data.candles, INTERVAL_MS["1H"]),
+      m15: calculateAdvancedMarketStructure(m15Data.candles, INTERVAL_MS["15m"]),
+      m5: calculateAdvancedMarketStructure(m5Data.candles, INTERVAL_MS["5m"]),
+      m5Previous: calculateAdvancedMarketStructure(m5Data.candles.slice(0, -1), INTERVAL_MS["5m"]),
+    };
+    const bookmapM5 = calculateBookmap(m5Data.candles);
     const larryWilliams = calculateLarryWilliams(h1Data.candles, INTERVAL_MS["1H"], new Date(), { model: "Classic Pivot Projection", sourceTimeframe: "D", overshootHighMultiplier: 1, overshootLowMultiplier: 1 });
     const monteCarlo = calculateMonteCarlo(data.candles, { lookback: 250, simulations: 300, horizon: 40, samplingMode: "Block Resampling", blockLength: 5, randomSeed: 42, mintick: 0.01 });
+    const monteCarloM5 = calculateMonteCarlo(m5Data.candles, { lookback: 250, simulations: 300, horizon: 40, samplingMode: "Block Resampling", blockLength: 5, randomSeed: 42, mintick: 0.01 });
     // Session VWAP and candle-volume context are calculated from Twelve Data spot candles.
     const dailyProfileFeed = dailyData.candles;
     const lowerDeltaFeed = m5Data.candles;
     const mintick = new RegExp("^(XAUUSD|XAU/USD|GOLD)$", "i").test(symbol) ? 0.01 : /JPY/i.test(symbol) ? 0.001 : /^(EURUSD|GBPUSD)$/i.test(symbol) ? 0.00001 : 0.01;
     const calculatedSessionProfile = calculateSessionProfile(data.candles, dailyProfileFeed, { timezone: "America/New_York", sessionMode: "Daily (custom start)", dayStartHr: 0, customSession: "0800-1700", rowMode: "Auto", targetRows: 40, manualStep: 1, vaPct: 70, vwapMult: 1, mintick }, lowerDeltaFeed.length ? lowerDeltaFeed : (timeframe === "1m" ? data.candles : []));
     const sessionProfile = calculatedSessionProfile;
+    const sessionProfileM5 = calculateSessionProfile(m5Data.candles, dailyProfileFeed, { timezone: "America/New_York", sessionMode: "Daily (custom start)", dayStartHr: 0, customSession: "0800-1700", rowMode: "Auto", targetRows: 40, manualStep: 1, vaPct: 70, vwapMult: 1, mintick }, m5Data.candles);
     // IAVM uses the exact US Dollar Index and US 2-Year yield series resolved from Twelve Data.
     const calculatedIavm = isGold && ["1m","5m","15m","30m","1H"].includes(timeframe) && dxyData && yieldData
       ? calculateIavm(h1Data.candles,dxyData.candles,yieldData.candles,data.currentPrice??data.candles.at(-1)?.close??null)
@@ -158,8 +168,21 @@ export async function GET(request: Request) {
       ? calculateIavmLayer3(data.candles, iavm.scoreHistory, INTERVAL_MS[timeframe] ?? 900_000, { pivLen: 5, atrLen: 14, zoneATR: 0.5, confirmWin: 40, underLevel: 30, overLevel: 70, fairLevel: 50, calibH: 24 })
       : { demand: null, supply: null, lastSwingHigh: null, lastSwingLow: null, longConfirmed: false, shortConfirmed: false, longReason: "IAVM valuation drivers are unavailable.", shortReason: "IAVM valuation drivers are unavailable.", calibration: { horizonBars: 24, underCount: 0, underAverageReturnPct: null, underUpPct: null, overCount: 0, overAverageReturnPct: null, overDownPct: null } };
     const iavmLayer3 = calculatedIavmLayer3;
+    const iavmLayer3M15 = iavm.available
+      ? calculateIavmLayer3(m15Data.candles, iavm.scoreHistory, INTERVAL_MS["15m"], { pivLen: 5, atrLen: 14, zoneATR: 0.5, confirmWin: 40, underLevel: 30, overLevel: 70, fairLevel: 50, calibH: 24 })
+      : { demand: null, supply: null, lastSwingHigh: null, lastSwingLow: null, longConfirmed: false, shortConfirmed: false, longReason: "IAVM valuation drivers are unavailable.", shortReason: "IAVM valuation drivers are unavailable.", calibration: { horizonBars: 24, underCount: 0, underAverageReturnPct: null, underUpPct: null, overCount: 0, overAverageReturnPct: null, overDownPct: null } };
     const goldSession = /^(XAUUSD|XAU\/USD|GOLD)$/i.test(symbol) ? goldMidnightReference(data.candles, timeframe) : null;
-    const pineSource = isGold ? calculatePineMarketAnalyzer({m5:m5Data.candles,m15:m15Data.candles,h1:h1Data.candles,valuationScore:iavm.score,valuationAvailable:iavm.available,priorDayProjection:larryWilliams.available?{fairValue:larryWilliams.fairValue,probableHigh:larryWilliams.probableHigh,probableLow:larryWilliams.probableLow,upperOvershoot:larryWilliams.overshootHigh,lowerOvershoot:larryWilliams.overshootLow}:undefined}) : null;
+    const pineSource = isGold ? calculatePineMarketAnalyzer({
+      m5:m5Data.candles,m15:m15Data.candles,h1:h1Data.candles,
+      valuationScore:iavm.score,valuationAvailable:iavm.available,
+      priorDayProjection:larryWilliams.available?{fairValue:larryWilliams.fairValue,probableHigh:larryWilliams.probableHigh,probableLow:larryWilliams.probableLow,upperOvershoot:larryWilliams.overshootHigh,lowerOvershoot:larryWilliams.overshootLow}:undefined,
+      sourceStructure:structureByTimeframe,
+      fractal:fractalM15,
+      monteCarlo:monteCarloM5,
+      bookmap:bookmapM5,
+      sessionProfile:sessionProfileM5,
+      iavmZones:{demand:iavmLayer3M15.demand,supply:iavmLayer3M15.supply},
+    }) : null;
     return Response.json({
       success: true, data, analysis, goldSession, pineSource,
       components: {
