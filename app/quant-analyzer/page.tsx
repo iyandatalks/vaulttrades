@@ -21,7 +21,7 @@ export default function QuantAnalyzerPage(){
  const [timeframe,setTimeframe]=useState("5m"),[result,setResult]=useState<Payload|null>(null),[loading,setLoading]=useState(false),[error,setError]=useState(""),[updated,setUpdated]=useState<string|null>(null);
  const refresh=useCallback(async()=>{setLoading(true);try{const r=await fetch("/api/quant-analysis?symbol=XAUUSD&timeframe="+encodeURIComponent(timeframe)+"&outputsize=1800",{cache:"no-store"});const j=await r.json();if(!r.ok||!j.success)throw new Error(j.error||"Market analysis is unavailable.");setResult(j);setError("");setUpdated(new Date().toISOString());}catch(e){setError(e instanceof Error?e.message:"Unable to refresh market analysis.");}finally{setLoading(false);}},[timeframe]);
  useEffect(()=>{void refresh();const t=window.setInterval(()=>void refresh(),60000);return()=>window.clearInterval(t);},[refresh]);
- const o=result?.marketOverview,src=result?.sourceReadings??{},pine=src.pineSource??{},structure=pine.trend??{},valuation=src.iavm??{},prob=pine.monteCarlo??{},levels=pine.priorDay??{},fractal=pine.fractal??{},sd=src.iavmLayer3??{},volume=pine.volume??{},profile=src.sessionProfile??{},session=result?.goldSession??{},plan=pine.tradePlan??result?.tradePlan??{};
+ const o=result?.marketOverview,src=result?.sourceReadings??{},pine=src.pineSource??{},structure=pine.trend??{},valuation=src.iavm??{},prob=pine.monteCarlo??{},levels=pine.priorDay??{},fractal=pine.fractal??{},sd=pine.supplyDemand??{},volume=pine.volume??{},profile=src.sessionProfile??{},session=result?.goldSession??{},plan=pine.tradePlan??result?.tradePlan??{};
  const candles=result?.data?.candles??[];
  const last=candles.at(-1),current=o?.currentPrice??result?.data?.currentPrice??last?.close??null;
  const swingHigh=structure.h1?.high??o?.swingHigh,swingLow=structure.h1?.low??o?.swingLow;
@@ -73,10 +73,13 @@ export default function QuantAnalyzerPage(){
     <Value label="Upper valuation band" value={valuation.upperBand}/><Value label="Lower valuation band" value={valuation.lowerBand}/>
    </div>
    <div style={{display:"grid",gridTemplateColumns:"repeat(2,minmax(0,1fr))",gap:8,marginTop:8}}>
-    <Value label="Demand zone" value={sd.demand?money(sd.demand.bottom)+" – "+money(sd.demand.top):"—"}/>
-    <Value label="Supply zone" value={sd.supply?money(sd.supply.bottom)+" – "+money(sd.supply.top):"—"}/>
-    <Value label="Fractal grid below" value={fractal.gridBelow??fractal.nearestLevel}/>
-    <Value label="Fractal grid above" value={fractal.gridAbove??fractal.nextLevel}/>
+    <Value label="Demand reference zone" value={sd.demand?money(sd.demand.bottom)+" – "+money(sd.demand.top):"—"}/>
+    <Value label="Supply reference zone" value={sd.supply?money(sd.supply.bottom)+" – "+money(sd.supply.top):"—"}/>
+    <Value label="Fractal grid below" value={fractal.below}/>
+    <Value label="Fractal grid above" value={fractal.above}/>
+    <Value label="Session VWAP" value={volume.vwap}/>
+    <Value label="12-bar volume delta" value={volume.delta12}/>
+    <Value label="Absorption context" value={volume.absUp?"SELLERS ABSORBED":volume.absDn?"BUYERS ABSORBED":"NOT DETECTED"}/>
    </div>
   </Section>
   <Section title="PROBABILITY & PATH PROJECTION">
@@ -87,6 +90,13 @@ export default function QuantAnalyzerPage(){
     <Value label="Projected median" value={prob.median}/><Value label="Projected direction" value={prob.median==null?"—":prob.median>Number(current)?"BULLISH":prob.median<Number(current)?"BEARISH":"NEUTRAL"}/>
    </div>
    {prob.reason&&<div style={{fontSize:10,color:"#8b98a8",marginTop:8,lineHeight:1.45}}>{prob.reason}</div>}
+  </Section>
+  <Section title="MODEL BIAS & CONFIRMATIONS">
+   <div style={{display:"grid",gridTemplateColumns:"repeat(3,minmax(0,1fr))",gap:8}}>
+    <Value label="Weighted bias score" value={pine.bias?.score}/>
+    <Value label="Directional bias" value={pine.bias?.direction===1?"BUY":pine.bias?.direction===-1?"SELL":"NEUTRAL"}/>
+    <Value label="Independent confirmations" value={pine.bias?pine.bias.confirmations+" / 7":"—"}/>
+   </div>
   </Section>
   <Section title="EIGHT SOURCE COMPONENTS">
    <div style={{display:"grid",gridTemplateColumns:"repeat(2,minmax(0,1fr))",gap:7}}>
@@ -102,6 +112,14 @@ export default function QuantAnalyzerPage(){
   <Section title="TRADE PLAN · ONLY WHEN QUALIFIED">
    <div style={{display:"grid",gridTemplateColumns:"repeat(4,minmax(0,1fr))",gap:7}}>
     <Value label="Entry zone" value={plan.planAvailable?money(plan.entryLow)+" – "+money(plan.entryHigh):"Not qualified"}/><Value label="Invalidation" value={plan.planAvailable?plan.stop:"—"}/><Value label="TP1" value={plan.planAvailable?plan.tp1:"—"}/><Value label="TP2" value={plan.planAvailable?plan.tp2:"—"}/>
+   </div>
+   <div style={{display:"grid",gridTemplateColumns:"repeat(2,minmax(0,1fr))",gap:8,marginTop:8}}>
+    <Value label="Final projection" value={plan.planAvailable?plan.final:"—"}/>
+    <Value label="Reward : risk to TP1" value={plan.planAvailable&&plan.rewardRisk!=null?Number(plan.rewardRisk).toFixed(2)+" : 1":"—"}/>
+    <Value label="TP1 probability" value={plan.planAvailable?percent(plan.probabilities?.tp1):"—"}/>
+    <Value label="TP2 probability" value={plan.planAvailable?percent(plan.probabilities?.tp2):"—"}/>
+    <Value label="Stop-first probability" value={plan.planAvailable?percent(plan.probabilities?.stop):"—"}/>
+    <Value label="Zone confluence" value={plan.planAvailable?plan.zoneConfluence+" · "+plan.confluenceText:"—"}/>
    </div>
    <div style={{fontSize:11,color:"#9aa7b6",marginTop:9}}>{plan.reason??"The complete source-defined qualification rules have not been met."}</div>
   </Section>
