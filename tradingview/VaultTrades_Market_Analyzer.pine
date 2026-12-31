@@ -640,8 +640,8 @@ f_vtJsonText(string value) =>
 
 if vtExportEnabled and vtWebhookSecret != "" and barstate.islast and barstate.isconfirmed
     int cardDir = planOK ? dir : 0
-    string cardM5 = t5 == cardDir and cardDir != 0 ? "ALIGNED" : "WAIT FOR TRIGGER"
-    string cardM5Note = t5 == cardDir and cardDir != 0 ? "M5 structure is aligned with the Analyzer bias." : "M5 is " + f_trendTxt(t5) + "; wait for the qualifying turn inside the zone."
+    string cardM5 = (trigSell or trigBuy) ? "TRIGGER PRINTED" : "WAIT FOR TRIGGER"
+    string cardM5Note = (trigSell or trigBuy) ? "M5 turn confirmed in the Analyzer plan direction." : "M5 is " + f_trendTxt(t5) + "; wait for the qualifying turn inside the zone."
     string cardTrigger = cardDir < 0 ? "Wait for the zone + M5 turn down" : cardDir > 0 ? "Wait for the zone + M5 turn up" : "Wait for a qualified Analyzer plan."
     string cardWhy = whyNot == "" ? "Plan available" : whyNot
     string cardJson = "{\"secret\":" + f_vtJsonText(vtWebhookSecret) +
