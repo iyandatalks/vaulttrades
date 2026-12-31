@@ -5,6 +5,12 @@ type PinePlanInput={
  m5:MarketDataCandle[];m15:MarketDataCandle[];h1:MarketDataCandle[];
  valuationScore:number|null; valuationAvailable:boolean;
  priorDayProjection?:{fairValue:number|null;probableHigh:number|null;probableLow:number|null;upperOvershoot:number|null;lowerOvershoot:number|null};
+ sourceStructure?:{h1?:{swingTrend:string;swingHigh:number|null;swingLow:number|null};m15?:{swingTrend:string;swingHigh:number|null;swingLow:number|null};m5?:{internalTrend:string;internalHigh:number|null;internalLow:number|null};m5Previous?:{internalTrend:string}};
+ fractal?:{available:boolean;quarterSize:number;rangeAnchor:number;nearestLevel:number|null};
+ monteCarlo?:{available:boolean;meanPrice:number|null;finalBands:{lower68:number;upper68:number;lower90:number;upper90:number;lower95:number;upper95:number}|null};
+ bookmap?:{available:boolean;metrics:{estimatedDelta:number;deltaPercent:number;absorption:string;orderFlow:string}|null};
+ sessionProfile?:{available:boolean;vwap:number|null;cvd:number|null};
+ iavmZones?:{demand:{bottom:number;top:number}|null;supply:{bottom:number;top:number}|null};
 };
 const finite=(v:number|null|undefined):v is number=>typeof v==="number"&&Number.isFinite(v);
 const ts=(s:string)=>{const d=new Date(s.includes("T")?s:s.replace(" ","T")+"Z");return d.getTime();};
@@ -38,9 +44,12 @@ function mcProb(returns:number[],start:number,stop:number,tp1:number,tp2:number,
  for(let p=0;p<paths;p++){let cum=0,dead=false,h1=false,h2=false;for(let s=0;s<steps;s++){if(dead)break;seed=(seed*16807)%2147483647;const idx=Math.min(returns.length-1,Math.floor(seed/2147483647*returns.length));cum+=returns[idx];const px=start*Math.exp(cum);const hs=isSell?px>=stop:px<=stop,one=isSell?px<=tp1:px>=tp1,two=isSell?px<=tp2:px>=tp2;if(hs){dead=true;if(!h1)cs++;}else{if(one)h1=true;if(two)h2=true;}}if(h1)c1++;if(h2)c2++;}
  return {tp1:c1*100/paths,tp2:c2*100/paths,stop:cs*100/paths};
 }
-export function calculatePineMarketAnalyzer({m5,m15,h1,valuationScore,valuationAvailable,priorDayProjection}:PinePlanInput){
+export function calculatePineMarketAnalyzer({m5,m15,h1,valuationScore,valuationAvailable,priorDayProjection,sourceStructure,fractal,monteCarlo,bookmap,sessionProfile,iavmZones}:PinePlanInput){
  const last=m5.at(-1);if(!last)return {available:false,reason:"No M5 spot candles are available."};
- const t60=trend(h1,5),t15=trend(m15,5),t5=trend(m5,3);
+ const mapTrend=(v:string,high:number|null,low:number|null):TrendReading=>({trend:v==="BULLISH"?1:v==="BEARISH"?-1:0,high,low});
+ const t60=sourceStructure?.h1?mapTrend(sourceStructure.h1.swingTrend,sourceStructure.h1.swingHigh,sourceStructure.h1.swingLow):trend(h1,5);
+ const t15=sourceStructure?.m15?mapTrend(sourceStructure.m15.swingTrend,sourceStructure.m15.swingHigh,sourceStructure.m15.swingLow):trend(m15,5);
+ const t5=sourceStructure?.m5?mapTrend(sourceStructure.m5.internalTrend,sourceStructure.m5.internalHigh,sourceStructure.m5.internalLow):trend(m5,3);
  const atr15=atr(m15,14),atr5=atr(m5,14),atrRef=atr15??(atr5??0)*3;
  const daily=new Map<string,{h:number;l:number;c:number;open:number;first:string}>();
  for(const b of m5){const k=nyDate(b.datetime);const d=daily.get(k);if(!d)daily.set(k,{h:b.high,l:b.low,c:b.close,open:b.open,first:b.datetime});else{d.h=Math.max(d.h,b.high);d.l=Math.min(d.l,b.low);d.c=b.close;}}
@@ -56,32 +65,23 @@ export function calculatePineMarketAnalyzer({m5,m15,h1,valuationScore,valuationA
  const plLvl=priorDayProjection?.probableLow??null;
  const ohLvl=priorDayProjection?.upperOvershoot??null;
  const olLvl=priorDayProjection?.lowerOvershoot??null;
- const dayKey=(b:MarketDataCandle)=>nyDate(b.datetime);
- let cumPV=0,cumV=0,delta12=0;const recent=m5.slice(-12);
- for(const b of todayBars){const v=b.volume??0;cumPV+=((b.high+b.low+b.close)/3)*v;cumV+=v;}
- for(const b of recent){const v=b.volume??0;delta12+=b.close>b.open?v:b.close<b.open?-v:0;}
- const vw=cumV>0?cumPV/cumV:null;
- const volBars=m5.slice(-20),avgVol=mean(volBars.map(x=>x.volume??0))??0;
- const vol=last.volume??0,rng=last.high-last.low,heavy=avgVol>0&&vol>avgVol*2;
- const barDelta=last.close>last.open?vol:last.close<last.open?-vol:0;
- const sellAbsorbed=heavy&&barDelta<-.3*vol&&last.close>last.low+rng*.5;
- const buyAbsorbed=heavy&&barDelta>.3*vol&&last.close<last.low+rng*.5;
- const absUp=m5.slice(-7).some(b=>{const av=mean(m5.slice(Math.max(0,m5.indexOf(b)-19),m5.indexOf(b)+1).map(x=>x.volume??0))??0;const d=b.close>b.open?(b.volume??0):b.close<b.open?-(b.volume??0):0;return av>0&&(b.volume??0)>av*2&&d<-.3*(b.volume??0)&&b.close>b.low+(b.high-b.low)*.5;});
- const absDn=m5.slice(-7).some(b=>{const av=mean(m5.slice(Math.max(0,m5.indexOf(b)-19),m5.indexOf(b)+1).map(x=>x.volume??0))??0;const d=b.close>b.open?(b.volume??0):b.close<b.open?-(b.volume??0):0;return av>0&&(b.volume??0)>av*2&&d>.3*(b.volume??0)&&b.close<b.low+(b.high-b.low)*.5;});
+ const vw=sessionProfile?.available?sessionProfile.vwap:null;
+ const delta12=bookmap?.available?bookmap.metrics?.estimatedDelta??null:null;
+ const deltaPercent=bookmap?.available?bookmap.metrics?.deltaPercent??null:null;
+ const absorption=bookmap?.available?bookmap.metrics?.absorption??"UNAVAILABLE":"UNAVAILABLE";
+ const sellAbsorbed=absorption==="BUYING",buyAbsorbed=absorption==="SELLING";
+ const absUp=sellAbsorbed,absDn=buyAbsorbed;
  const vVal=valuationAvailable&&finite(valuationScore)?valuationScore>70?-1:valuationScore<30?1:0:0;
  const vMO=moPx===null?0:last.close>moPx+.25*atrRef?1:last.close<moPx-.25*atrRef?-1:0;
  const vPL=phLvl===null?0:last.close>=phLvl-.25*atrRef?-1:plLvl!==null&&last.close<=plLvl+.25*atrRef?1:0;
- const inDemand=t60.low!==null&&last.close>=t60.low-.25*atrRef&&last.close<=t60.low+.75*atrRef;
- const inSupply=t60.high!==null&&last.close<=t60.high+.25*atrRef&&last.close>=t60.high-.75*atrRef;
+ const demand=iavmZones?.demand??null,supply=iavmZones?.supply??null;
+ const inDemand=!!demand&&last.close>=demand.bottom&&last.close<=demand.top;
+ const inSupply=!!supply&&last.close>=supply.bottom&&last.close<=supply.top;
  const vSD=inDemand&&!inSupply?1:inSupply&&!inDemand?-1:0;
- const vVW=vw===null?0:last.close>vw?1:-1,vDL=delta12>0?1:delta12<0?-1:0,vVol=vVW+vDL>0?1:vVW+vDL<0?-1:0;
+ const vVW=vw===null?0:last.close>vw?1:-1,vDL=deltaPercent==null?0:deltaPercent>0?1:deltaPercent<0?-1:0,vVol=vVW+vDL>0?1:vVW+vDL<0?-1:0;
  const vStruct=t60.trend+t15.trend>0?1:t60.trend+t15.trend<0?-1:0;
- const hourlyHistory=h1.slice(-301);
- // The supplied Pine source appends Gold returns to mcRet only when all
- // three confirmed valuation inputs (Gold, DXY, US02Y) are present.
- const confirmedHourly=hourlyHistory.filter(b=>ts(b.datetime)+3_600_000<=Date.now());
- const returns=valuationAvailable?confirmedHourly.slice(1).map((b,i)=>Math.log(b.close/confirmedHourly[i].close)).filter(Number.isFinite):[];
- const mc=mcBands(returns,last.close),vMC=mc.median===null?0:(mc.median-last.close)/Math.max(atrRef,1e-9)>.25?1:(mc.median-last.close)/Math.max(atrRef,1e-9)<-.25?-1:0;
+ const mc={low:monteCarlo?.available?monteCarlo.finalBands?.lower68??null:null,high:monteCarlo?.available?monteCarlo.finalBands?.upper68??null:null,median:monteCarlo?.available?monteCarlo.meanPrice:null};
+ const vMC=mc.median===null?0:(mc.median-last.close)/Math.max(atrRef,1e-9)>.25?1:(mc.median-last.close)/Math.max(atrRef,1e-9)<-.25?-1:0;
  const biasSum=vVal*2+t60.trend*2+t15.trend+vMO+vVW+vDL+vPL+vSD+vMC;
  const dir=biasSum>=3?1:biasSum<=-3?-1:0;
  const nConf=[vVal,vMO,vPL,vMC,vStruct,vSD,vVol].filter(x=>x===dir&&dir!==0).length;
@@ -96,23 +96,25 @@ export function calculatePineMarketAnalyzer({m5,m15,h1,valuationScore,valuationA
  if(!why&&dir!==0&&zoneLow!==null&&zoneHigh!==null){
   const entry=(zoneLow+zoneHigh)/2,tol=.25*atrRef;stop=isSell?t15.high!+.15*atrRef:t15.low!-.15*atrRef;
   const cPL=fairLvl!==null&&[fairLvl,phLvl,plLvl,ohLvl,olLvl].some(x=>x!==null&&x>=zoneLow-tol&&x<=zoneHigh+tol);
-  const step=12.5,grid=Math.round(entry/step)*step,cFR=grid>=zoneLow-tol&&grid<=zoneHigh+tol;
+  const step=fractal?.available?fractal.quarterSize:25,anchor=fractal?.rangeAnchor??0,scaled=(entry-anchor)/step;
+   const grid=anchor+Math.sign(scaled)*Math.floor(Math.abs(scaled)+.5)*step,cFR=!!fractal?.available&&grid>=zoneLow-tol&&grid<=zoneHigh+tol;
   const cSD=isSell?((t15.high!==null&&t15.high>=zoneLow-tol&&t15.high-.5*atrRef<=zoneHigh+tol)||(t60.high!==null&&t60.high>=zoneLow-tol&&t60.high-.5*atrRef<=zoneHigh+tol)):((t15.low!==null&&t15.low<=zoneHigh+tol&&t15.low+.5*atrRef>=zoneLow-tol)||(t60.low!==null&&t60.low<=zoneHigh+tol&&t60.low+.5*atrRef>=zoneLow-tol));
   const cVW=vw!==null&&vw>=zoneLow-tol&&vw<=zoneHigh+tol,cMO=moPx!==null&&moPx>=zoneLow-tol&&moPx<=zoneHigh+tol,edge=isSell?mc.high:mc.low,cMC=edge!==null&&edge>=zoneLow-tol&&edge<=zoneHigh+tol;
   zoneConf=[cPL,cFR,cSD,cVW,cMO,cMC].filter(Boolean).length;confTxt=[cPL?"Levels":null,cFR?"Fractal":null,cSD?"S&D":null,cVW?"VWAP":null,cMO?"Open":null,cMC?"Projection":null].filter(Boolean).join(" ");
   if(zoneConf>=1){
    const cand:number[]=[],lim=isSell?zoneLow-.1*atrRef:zoneHigh+.1*atrRef;
    const add=(v:number|null)=>{if(v!==null&&(isSell?v<lim:v>lim))cand.push(v);};
-   if(isSell){[plLvl,olLvl,t15.low,t60.low,Math.ceil(zoneLow/step)*step-step,Math.ceil(zoneLow/step)*step-2*step,mc.low].forEach(add);cand.sort((a,b)=>b-a);}
-   else{[phLvl,ohLvl,t15.high,t60.high,Math.floor(zoneHigh/step)*step+step,Math.floor(zoneHigh/step)*step+2*step,mc.high].forEach(add);cand.sort((a,b)=>a-b);}
-   if(cand.length>=2){tp1=cand[0];tp2=cand[1];const edgePx=isSell?mc.low:mc.high;final=edgePx!==null&&(isSell?edgePx<tp2:edgePx>tp2)?edgePx:cand[2]??null;const risk=Math.abs(stop-entry);rr=risk>0?Math.abs(entry-tp1)/risk:null;prob=mcProb(returns,entry,stop,tp1,tp2,isSell);planOK=true;}
+   const gridBelow=anchor+Math.floor((zoneLow-anchor)/step)*step,gridAbove=anchor+Math.ceil((zoneHigh-anchor)/step)*step;
+   if(isSell){[plLvl,olLvl,t15.low,t60.low,gridBelow-step,gridBelow-2*step,mc.low].forEach(add);cand.sort((a,b)=>b-a);}
+   else{[phLvl,ohLvl,t15.high,t60.high,gridAbove+step,gridAbove+2*step,mc.high].forEach(add);cand.sort((a,b)=>a-b);}
+   if(cand.length>=2){tp1=cand[0];tp2=cand[1];const edgePx=isSell?mc.low:mc.high;final=edgePx!==null&&(isSell?edgePx<tp2:edgePx>tp2)?edgePx:cand[2]??null;const risk=Math.abs(stop-entry);rr=risk>0?Math.abs(entry-tp1)/risk:null;prob={tp1:null,tp2:null,stop:null};planOK=true;}
   }
  }
  const trigWindow=24,zoneTouch=(zlo:number|null,zhi:number|null)=>zlo!==null&&zhi!==null&&m5.slice(-trigWindow).some(b=>b.high>=zlo&&b.low<=zhi);
- const previousM5Trend=trend(m5.slice(0,-1),3).trend;
+ const previousM5Trend=sourceStructure?.m5Previous?(sourceStructure.m5Previous.internalTrend==="BULLISH"?1:sourceStructure.m5Previous.internalTrend==="BEARISH"?-1:0):trend(m5.slice(0,-1),3).trend;
  const currentFlip=isSell?(t5.trend===-1&&previousM5Trend!==-1):(t5.trend===1&&previousM5Trend!==1);
  const trigger=planOK&&zoneTouch(zoneLow,zoneHigh)&&currentFlip;
  const state=trigger?(isSell?"SELL · M5 TRIGGER PRINTED":"BUY · M5 TRIGGER PRINTED"):"NO TRADE";
- const gridStep=12.5;
- return {available:true,currentPrice:last.close,time:last.datetime,trend:{h1:t60,m15:t15,m5:t5},midnightOpen:moPx,supplyDemand:{demand:t60.low===null?null:{bottom:t60.low-.25*atrRef,top:t60.low+.75*atrRef},supply:t60.high===null?null:{bottom:t60.high-.75*atrRef,top:t60.high+.25*atrRef},inDemand,inSupply},priorDay:{fairValue:fairLvl,probableHigh:phLvl,probableLow:plLvl,upperOvershoot:ohLvl,lowerOvershoot:olLvl},volume:{vwap:vw,delta12,deltaPercent:vol>0?barDelta/vol*100:0,sellAbsorbed,buyAbsorbed,absUp,absDn},fractal:{step:gridStep,below:(Math.ceil(last.close/gridStep)-1)*gridStep,above:(Math.floor(last.close/gridStep)+1)*gridStep},monteCarlo:{...mc,paths:200,horizon:12,probabilities:prob},votes:{valuation:vVal,midnightOpen:vMO,probableLevels:vPL,pathProjection:vMC,marketStructure:vStruct,supplyDemand:vSD,volume:vVol},bias:{score:biasSum,direction:dir,confirmations:nConf,minimum:3},zones:{buy:{low:buyZLo,high:buyZHi},sell:{low:sellZLo,high:sellZHi},selected:zone},tradePlan:{status:state,reason:why||(!planOK?"Zone confluence or target requirements not met":trigger?"M5 trigger confirmed":"Pullback and M5 trigger conditions not yet confirmed"),direction:dir,entryLow:planOK?zoneLow:null,entryHigh:planOK?zoneHigh:null,stop:planOK?stop:null,tp1:planOK?tp1:null,tp2:planOK?tp2:null,final:planOK?final:null,rewardRisk:planOK?rr:null,probabilities:planOK?prob:null,zoneConfluence:planOK?zoneConf:null,confluenceText:planOK?confTxt:null,planAvailable:planOK,triggerConfirmed:trigger},settings:{fibLow:fibLo,fibHigh:fibHi,stopBufferAtr:.15,confluenceToleranceAtr:.25,biasMinimum:3,confirmationMinimum:3,zoneConfluenceMinimum:1}};
+ const gridStep=fractal?.available?fractal.quarterSize:25,anchor=fractal?.rangeAnchor??0,gridBelow=fractal?.available?anchor+Math.floor((last.close-anchor)/gridStep)*gridStep:null,gridAbove=fractal?.available?anchor+Math.ceil((last.close-anchor)/gridStep)*gridStep:null;
+ return {available:true,currentPrice:last.close,time:last.datetime,trend:{h1:t60,m15:t15,m5:t5},midnightOpen:moPx,supplyDemand:{demand,supply,inDemand,inSupply},priorDay:{fairValue:fairLvl,probableHigh:phLvl,probableLow:plLvl,upperOvershoot:ohLvl,lowerOvershoot:olLvl},volume:{vwap:vw,delta12,deltaPercent,cvd:sessionProfile?.cvd??null,sellAbsorbed,buyAbsorbed,absUp,absDn,orderFlow:bookmap?.metrics?.orderFlow??"UNAVAILABLE",absorption},fractal:{step:gridStep,below:gridBelow,above:gridAbove},monteCarlo:{...mc,paths:monteCarlo?.simulations??300,horizon:monteCarlo?.horizon??40,probabilities:prob},votes:{valuation:vVal,midnightOpen:vMO,probableLevels:vPL,pathProjection:vMC,marketStructure:vStruct,supplyDemand:vSD,volume:vVol},bias:{score:biasSum,direction:dir,confirmations:nConf,minimum:3},zones:{buy:{low:buyZLo,high:buyZHi},sell:{low:sellZLo,high:sellZHi},selected:zone},tradePlan:{status:state,reason:why||(!planOK?"Zone confluence or target requirements not met":trigger?"M5 trigger confirmed":"Pullback and M5 trigger conditions not yet confirmed"),direction:dir,entryLow:planOK?zoneLow:null,entryHigh:planOK?zoneHigh:null,stop:planOK?stop:null,tp1:planOK?tp1:null,tp2:planOK?tp2:null,final:planOK?final:null,rewardRisk:planOK?rr:null,probabilities:planOK?prob:null,zoneConfluence:planOK?zoneConf:null,confluenceText:planOK?confTxt:null,planAvailable:planOK,triggerConfirmed:trigger},settings:{fibLow:fibLo,fibHigh:fibHi,stopBufferAtr:.15,confluenceToleranceAtr:.25,biasMinimum:3,confirmationMinimum:3,zoneConfluenceMinimum:1}};
 }
