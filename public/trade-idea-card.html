@@ -2,132 +2,13 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Trade-Idea Card Builder</title>
-<meta name="claude:search" content="A card builder that turns an Analyzer trade plan into a shareable trade-idea card: symbol, bias for the H1, M15 and M5 timeframes, entry zone, stop, two targets, a projected final target, rules and a risk disclaimer. Paste the Analyzer's alert data or type the levels, then save the card as an image. Similar to a daily gold trade-idea graphic.">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<style>
-:root{--bg:#f3f4f6;--fg:#161b22;--pn:#fff;--bd:#d5dae0;--mut:#5b6573;--btn:#161b22;--btf:#fff;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
-@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0a0e14;--fg:#e6edf3;--pn:#121821;--bd:#243040;--mut:#8b98a8;--btn:#f2b632;--btf:#10151c}}
-:root[data-theme="dark"]{--bg:#0a0e14;--fg:#e6edf3;--pn:#121821;--bd:#243040;--mut:#8b98a8;--btn:#f2b632;--btf:#10151c}
-*{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
-.wrap{display:grid;grid-template-columns:minmax(260px,340px) 1fr;gap:20px;padding:16px;max-width:1100px;margin:0 auto}
-@media(max-width:820px){.wrap{grid-template-columns:1fr}}
-.panel{background:var(--pn);border:1px solid var(--bd);border-radius:12px;padding:14px;align-self:start}
-h1{font-size:18px;margin:0 0 4px}.mut{color:var(--mut);font-size:13px;margin:4px 0 10px}
-textarea,input,select{width:100%;background:transparent;color:var(--fg);border:1px solid var(--bd);border-radius:8px;padding:7px 9px;font:inherit;font-size:14px}
-label{display:block;font-size:12px;color:var(--mut);margin:8px 0 2px}
-.row{display:flex;gap:8px;margin:10px 0}
-button{flex:1;background:var(--btn);color:var(--btf);border:0;border-radius:8px;padding:9px 10px;font:inherit;font-weight:600;cursor:pointer}
-button.ghost{background:transparent;color:var(--fg);border:1px solid var(--bd)}
-.g2{display:grid;grid-template-columns:1fr 1fr;gap:0 8px}
-.stage{display:flex;justify-content:center;overflow-x:auto}
-#card{width:100%;max-width:620px;background:#0c1118;color:#e8edf3;border-radius:14px;padding:20px;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
-.c-top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
-.brand{color:#f2b632;font-weight:700;letter-spacing:.08em;font-size:12px}
-.pill{border:1px solid #f2b632;color:#f2b632;border-radius:999px;padding:4px 10px;font-size:10px;font-weight:700;letter-spacing:.05em;white-space:nowrap}
-.sym{font-size:38px;font-weight:800;line-height:1.05;margin-top:12px}.sub{color:#8b98a8;font-size:13px}
-.head{text-align:right;font-weight:800;font-size:21px}.head small{display:block;font-weight:400;font-size:12px;color:#8b98a8}
-.box{background:#121923;border:1px solid #1f2a37;border-radius:12px;padding:12px;margin-top:14px}
-.tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:14px}
-.tile{background:#121923;border:1px solid #1f2a37;border-radius:12px;padding:10px}
-.tile b{font-size:14px;display:block}.tile span{font-size:11px;color:#9aa7b6;display:block;margin-top:4px}
-.plan{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:8px}
-.plan i{display:block;font-style:normal;font-size:10px;color:#8b98a8;letter-spacing:.06em}.plan b{font-size:19px}
-.foot{font-size:11px;color:#8b98a8;margin-top:10px;border-top:1px solid #1f2a37;padding-top:8px}
-.rules b{display:block}.rules p{margin:4px 0 0;font-size:12px;color:#9aa7b6}
-.disc{text-align:center;font-size:10px;color:#f2b632;font-weight:700;letter-spacing:.04em;margin-top:14px}.disc p{font-weight:400;color:#7c8896;margin:4px 0 0;letter-spacing:0}
-#ov{position:fixed;inset:0;background:rgba(0,0,0,.8);display:flex;align-items:center;justify-content:center;padding:16px;z-index:9}
-#ov[hidden]{display:none}#ov div{background:var(--pn);border-radius:12px;padding:12px;max-width:640px;max-height:92vh;overflow:auto}#ov img{width:100%;display:block;margin:8px 0}
-</style>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="refresh" content="0;url=/quant-analyzer">
+<title>VaultTrades Quant Analyzer</title>
+<link rel="canonical" href="https://vaulttradesve.com/quant-analyzer">
+<script>window.location.replace("/quant-analyzer");</script>
 </head>
 <body>
-<main class="wrap">
-<aside class="panel">
-<h1>Trade-idea card</h1>
-<p class="mut">Paste the Analyzer’s alert data or type the levels. The card updates as you type.</p>
-<textarea id="json" rows="4" placeholder="Paste the Analyzer alert JSON here"></textarea>
-<div class="row"><button id="bLoad">Apply data</button><button id="bLive" class="ghost">Load latest</button><button id="bSample" class="ghost">Sample</button></div>
-<div id="fields" class="g2"></div>
-<div class="row"><button id="bImg">Save as image</button><button id="bCopy" class="ghost">Copy text</button></div>
-<p id="msg" class="mut"></p>
-</aside>
-<section class="stage"><div id="card"></div></section>
-</main>
-<div id="ov" hidden><div><p class="mut">Press and hold (or right-click) the image to save it.</p><img id="out" alt="Trade-idea card image"><button id="bClose">Close</button></div></div>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
-<script>
-const $=s=>document.querySelector(s);
-const today=new Date().toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short',year:'numeric'});
-const SAMPLE={brand:'VAULTTRADES',sym:'XAUUSD',name:'Gold vs US Dollar',dateTxt:today,dir:-1,price:3548,hi:3599,lo:3531,zLo:3573,zHi:3584,stop:3600,tp1:3540,tp2:3531,final:3515,dec:0,h1:-1,h1d:'Lower highs, and the nearest support has broken',m15:'LOWER LOWS',m15d:'New low printed, bounce is capped',m5:'WAIT FOR TRIGGER',m5d:'Oversold near the low, no zone setup yet',trig:'Wait for momentum overbought at the zone + M5 turn down',avoid:'Avoid selling near the low while price is oversold.',extra:'Thin liquidity and wide spreads around holidays.',risk:'1–1.5%',asof:'sample data'};
-let S=Object.assign({},SAMPLE);
-try{const k=localStorage.getItem('vtcard');if(k)S=Object.assign(S,JSON.parse(k))}catch(e){}
-const FL=[['brand','Brand','t'],['sym','Symbol','t'],['name','Instrument','t'],['dateTxt','Date line','t'],['dir','Direction','d'],['dec','Decimals','t'],['price','Price now','t'],['hi','Swing high','t'],['lo','Swing low','t'],['zLo','Zone low','t'],['zHi','Zone high','t'],['stop','Stop','t'],['tp1','TP1','t'],['tp2','TP2','t'],['final','Final (projection)','t'],['h1','H1 trend (-1, 0, 1)','t'],['risk','Risk text','t'],['asof','Levels as of','t'],['h1d','H1 note','w'],['m15','M15 label','w'],['m15d','M15 note','w'],['m5','M5 label','w'],['m5d','M5 note','w'],['trig','Trigger text','w'],['avoid','Avoid text','w'],['extra','Extra warning','w']];
-$('#fields').innerHTML=FL.map(([k,l,t])=>`<div style="${t=='w'?'grid-column:1/3':''}"><label for="f_${k}">${l}</label>`+(t=='d'?`<select id="f_${k}"><option value="-1">Sell the pullback</option><option value="1">Buy the dip</option><option value="0">No trade</option></select>`:`<input id="f_${k}">`)+'</div>').join('');
-function sync(){FL.forEach(([k])=>{$('#f_'+k).value=S[k]??''})}
-FL.forEach(([k])=>$('#f_'+k).addEventListener('input',e=>{S[k]=e.target.value;draw()}));
-const num=v=>(v===''||v==null||isNaN(Number(v)))?NaN:Number(v);
-const fm=v=>{const x=num(v);if(isNaN(x))return '—';const d=Math.max(0,Math.min(5,parseInt(S.dec)||0));return x.toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d})};
-const GR='#2ecc71',RD='#e5484d',BL='#5b8def',GD='#f2b632';
-function chart(){
- const dir=Number(S.dir),sell=dir<0,P=num(S.price),H=num(S.hi),L=num(S.lo),zl=num(S.zLo),zh=num(S.zHi),st=num(S.stop),t1=num(S.tp1),t2=num(S.tp2),fn=isNaN(num(S.final))?t2:num(S.final);
- const v=[P,H,L,zl,zh,st,t1,t2,fn];if(dir==0||v.some(isNaN))return `<svg viewBox="0 0 560 120"><text x="280" y="64" fill="#8b98a8" font-size="14" text-anchor="middle">No trade plan: levels not available</text></svg>`;
- let mn=Math.min(...v),mx=Math.max(...v);const pd=(mx-mn)*.08;mn-=pd;mx+=pd;
- const W=560,HT=320,y=p=>(24+(mx-p)/(mx-mn)*(HT-40)).toFixed(1),R=H-L;
- const xs=[14,34,52,70,100,130,156,180,204,222],fr=[.40,.28,.36,.14,0,.30,.58,.78,1,.80];
- const hist=xs.map((x,i)=>[x,sell?H-fr[i]*R:L+fr[i]*R]).concat([[238,P]]);
- const zt=sell?zh-.2*(zh-zl):zl+.2*(zh-zl),tt=[0,.35,.22,.6,.5,1],px=[238,262,282,300,322,344];
- const pull=px.map((x,i)=>[x,P+(zt-P)*tt[i]]);
- const drop=[[344,zt],[372,zt+(t1-zt)*.35],[400,zt+(t1-zt)*.7],[426,t1],[452,t2],[486,fn]];
- const pts=a=>a.map(([x,p])=>x+','+y(p)).join(' ');
- const line=(p,c,t,up)=>`<line x1="250" x2="500" y1="${y(p)}" y2="${y(p)}" stroke="${c}" stroke-width="1.3"/><text x="252" y="${+y(p)+(up?-4:12)}" fill="${c}" font-size="11">${t} ${fm(p)}</text>`;
- const sw=sell?['Swing high',H,'Low',L]:['Swing low',L,'High',H];
- let s=`<svg viewBox="0 0 ${W} ${HT}" width="100%" role="img" aria-label="Illustrative trade plan schematic">`;
- for(let i=0;i<5;i++){const p=mx-(mx-mn)*i/4;s+=`<line x1="14" x2="548" y1="${y(p)}" y2="${y(p)}" stroke="#1a2430" stroke-width="1"/><text x="552" y="${+y(p)+4}" fill="#6f7c8b" font-size="10" text-anchor="end" dx="0">${fm(p)}</text>`}
- s=s.replace(/x="552"/g,'x="556"');
- s+=`<rect x="250" width="250" y="${y(zh)}" height="${Math.abs(y(zl)-y(zh))}" fill="${GD}" fill-opacity=".22" stroke="${GD}" stroke-opacity=".5"/>`;
- s+=`<text x="252" y="${+y(zh)-5}" fill="${GD}" font-size="11">FIB ${S.fl||'0.618–0.786'} PULLBACK ZONE ${fm(zl)}–${fm(zh)}</text>`;
- s+=line(st,RD,'STOP',sell)+line(t1,GR,'TP1',!sell)+line(t2,GR,'TP2',!sell)+line(fn,GR,'FINAL',!sell);
- s+=`<text x="252" y="${+y(st)+(sell?26:-16)}" fill="${BL}" font-size="11">${S.trig||''}</text>`;
- s+=`<polyline points="${pts(hist)}" fill="none" stroke="#fff" stroke-width="2.2" stroke-linejoin="round"/>`;
- s+=`<polyline points="${pts(pull)}" fill="none" stroke="${BL}" stroke-width="2" stroke-dasharray="5 4"/><polyline points="${pts(drop)}" fill="none" stroke="${sell?RD:GR}" stroke-width="2" stroke-dasharray="5 4"/>`;
- const dot=(x,p,t,dy)=>`<circle cx="${x}" cy="${y(p)}" r="4" fill="#fff"/><text x="${x}" y="${+y(p)+dy}" fill="#c9d3df" font-size="11" text-anchor="middle">${t} ${fm(p)}</text>`;
- s+=dot(100,sw[1],sw[0],sell?-9:16)+dot(204,sw[3],sw[2],sell?16:-9)+`<circle cx="238" cy="${y(P)}" r="4" fill="#fff"/><text x="238" y="${+y(P)+(sell?16:-9)}" fill="#c9d3df" font-size="11" text-anchor="middle">Price now ≈ ${fm(P)}</text>`;
- return s+`<text x="14" y="${HT-2}" fill="#6f7c8b" font-size="10" font-style="italic">Illustrative schematic of the plan, not exact price action.</text></svg>`}
-function draw(){
- const dir=Number(S.dir),sell=dir<0,col=dir<0?RD:dir>0?GR:'#8b98a8',h=dir<0?'SELL THE PULLBACK':dir>0?'BUY THE DIP':'NO TRADE';
- const t=Number(S.h1)||0,tc=t<0?RD:t>0?GR:'#8b98a8',tl=t<0?'BEARISH':t>0?'BULLISH':'NEUTRAL';
- const zl=num(S.zLo),zh=num(S.zHi),st=num(S.stop),add=sell?zh+(st-zh)/16:zl-(zl-st)/16,ok=dir!=0&&![zl,zh,st].some(isNaN);
- $('#card').innerHTML=`<div class="c-top"><div class="brand">${S.brand||''}</div><div class="pill">TRADE IDEA · NOT A SIGNAL</div></div>
- <div class="c-top"><div><div class="sym">${S.sym||''}</div><div class="sub">${S.name||''} · ${S.dateTxt||''}</div></div><div class="head" style="color:${col}">${h}<small>${dir?'(only if confirmed)':''}</small></div></div>
- <div class="box">${chart()}</div>
- <div class="tiles"><div class="tile"><i style="color:#9aa7b6;font-style:normal;font-size:11px">H1</i><b style="color:${tc}">${tl}</b><span>${S.h1d||''}</span></div><div class="tile"><i style="color:#9aa7b6;font-style:normal;font-size:11px">M15</i><b style="color:${GD}">${S.m15||''}</b><span>${S.m15d||''}</span></div><div class="tile"><i style="color:#9aa7b6;font-style:normal;font-size:11px">M5</i><b style="color:${BL}">${S.m5||''}</b><span>${S.m5d||''}</span></div></div>
- <div class="box"><div style="font-size:11px;color:${GD};font-weight:700;letter-spacing:.06em">THE PLAN (IF TRIGGERED)</div><div class="plan"><div><i>ENTRY ZONE</i><b>${fm(zl)} – ${fm(zh)}</b></div><div><i>STOP</i><b style="color:${RD}">${fm(S.stop)}</b></div><div><i>TP1</i><b style="color:${GR}">${fm(S.tp1)}</b></div><div><i>TP2</i><b style="color:${GR}">${fm(S.tp2)}</b></div></div>
- <div class="foot">Final = ${fm(S.final)} (projection) · Breakeven after TP1 · Trail behind M5 swings · Risk ${S.risk||''} max</div></div>
- <div class="box rules"><b>${ok?`No pullback into the zone = no trade. Not a ${sell?'sell':'buy'} at the market. M5 close ${sell?'above':'below'} ${fm(add)} = stop adding.`:'No qualified plan right now. Wait.'}</b><p>${[S.avoid,S.extra].filter(Boolean).join(' ')}</p></div>
- <div class="disc">TRADE IDEA FOR EDUCATIONAL PURPOSES ONLY · NOT A SIGNAL · NOT FINANCIAL ADVICE<p>Trading carries a high risk of loss. Do your own analysis and only risk what you can afford to lose.<br>Levels are from the ${S.asof||''} and change as price moves. Check your own chart.</p></div>`;
- try{localStorage.setItem('vtcard',JSON.stringify(S))}catch(e){}}
-function fromJ(j){const o={};const d=j.time?new Date(Number(j.time)||j.time):null;
- if(j.sym)o.sym=j.sym;if(d&&!isNaN(d)){o.dateTxt=d.toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short',year:'numeric'});o.asof=d.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'})+' charts'}
- [['price','price'],['zLo','zLo'],['zHi','zHi'],['stop','stop'],['tp1','tp1'],['tp2','tp2'],['final','final'],['hi15','hi'],['lo15','lo'],['dec','dec']].forEach(([a,b])=>{if(j[a]!==undefined)o[b]=j[a]===null?'':j[a]});
- const dir=Number(j.dir)||0,t15=Number(j.t15)||0;o.dir=dir;o.h1=Number(j.t60)||0;
- o.h1d=j.h1d||(o.h1<0?'Lower highs and lower lows on the hourly':o.h1>0?'Higher highs and higher lows on the hourly':'No clear hourly trend');
- o.m15=j.m15||(t15<0?'LOWER LOWS':t15>0?'HIGHER HIGHS':'RANGING');o.m15d=j.m15d||('Last swing range '+fm(j.lo15)+' – '+fm(j.hi15));
- const trg=/TRIGGER/.test(j.state||'');o.m5=j.m5||(trg?'TRIGGER PRINTED':'WAIT FOR TRIGGER');o.m5d=j.m5d||(trg?'M5 turned in the plan direction':dir<0?'Wait for the M5 turn down inside the zone':dir>0?'Wait for the M5 turn up inside the zone':(j.why||'No setup'));
- o.trig=j.trig||(dir<0?'Wait for the zone + M5 turn down':dir>0?'Wait for the zone + M5 turn up':'');
- ['brand','name','risk','asof','fl'].forEach(k=>{if(j[k]!==undefined)o[k]=j[k]});
- o.avoid=j.avoid||'';o.extra=j.extra||'';
- return Object.assign(S,o)}
-const msg=t=>{$('#msg').textContent=t};
-$('#bLoad').onclick=()=>{try{const payload=JSON.parse($('#json').value);fromJ(payload.analyzer_plan||payload);sync();draw();msg('Card updated from the data.')}catch(e){msg('That is not valid JSON. Copy the full alert text from the Analyzer.')}};
-async function loadLatest(){try{const r=await fetch('/api/market-data/tradingview?instrument=XAUUSD&timeframe=5m',{cache:'no-store'});const j=await r.json();if(!r.ok||!j.success||!j.plan){msg(j.error||'No Analyzer plan has reached the website yet.');return}fromJ(j.plan);sync();draw();msg('Latest Analyzer plan loaded · '+(j.capturedAt||j.barTime||'completed chart bar'));}catch(e){msg('The latest Analyzer plan could not be reached. You can still paste alert JSON.')}} 
-$('#bLive').onclick=loadLatest;
-$('#bSample').onclick=()=>{S=Object.assign({},SAMPLE);sync();draw();msg('Sample levels are illustrative only.')};
-$('#bClose').onclick=()=>{$('#ov').hidden=true};
-$('#bImg').onclick=async()=>{try{if(!window.html2canvas)throw 0;const c=await html2canvas($('#card'),{backgroundColor:null,scale:2});$('#out').src=c.toDataURL('image/png');$('#ov').hidden=false}catch(e){msg('Image export is not available here. Use the artifact’s Export → PDF instead.')}};
-$('#bCopy').onclick=async()=>{const d=Number(S.dir),tx=`${S.sym} ${d<0?'SELL THE PULLBACK':d>0?'BUY THE DIP':'NO TRADE'} (only if confirmed)\nEntry zone ${fm(S.zLo)} – ${fm(S.zHi)} | Stop ${fm(S.stop)} | TP1 ${fm(S.tp1)} | TP2 ${fm(S.tp2)} | Final ${fm(S.final)} (projection)\nEducational only. Not a signal. Not financial advice.`;
- try{await navigator.clipboard.writeText(tx);msg('Copied.')}catch(e){const a=document.createElement('textarea');a.value=tx;document.body.appendChild(a);a.select();try{document.execCommand('copy');msg('Copied.')}catch(x){msg('Copy is blocked here.')}a.remove()}};
-sync();draw();loadLatest();
-</script>
+<p>Opening the VaultTrades Quant Analyzer… <a href="/quant-analyzer">Continue to the trade card</a>.</p>
 </body>
 </html>
