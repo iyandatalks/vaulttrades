@@ -661,13 +661,13 @@ type StructurePivot={type:"H"|"L";price:number;index:number;time:string};
 type StructureState={hi:number|null;lo:number|null;hiLive:boolean;loLive:boolean;trend:number;lastHigh:number|null;lastLow:number|null;highLabel:string;lowLabel:string;event:StructureEvent|null;pivots:StructurePivot[]};
 function emptyStructure():StructureState{return {hi:null,lo:null,hiLive:false,loLive:false,trend:0,lastHigh:null,lastLow:null,highLabel:"—",lowLabel:"—",event:null,pivots:[]};}
 function coherentSwingRange(pivots:StructurePivot[]){
-  for(let i=pivots.length-1;i>0;i--){
-    const a=pivots[i-1],b=pivots[i];
-    if(a.type===b.type)continue;
-    const high=a.type==="H"?a:b,low=a.type==="L"?a:b;
-    if(high.price>low.price)return {high,low};
-  }
-  return {high:null,low:null};
+  // Only the latest two alternating confirmed pivots define the active range.
+  // Falling back to an older pair would silently publish stale structure.
+  if(pivots.length<2)return {high:null,low:null};
+  const a=pivots[pivots.length-2],b=pivots[pivots.length-1];
+  if(a.type===b.type)return {high:null,low:null};
+  const high=a.type==="H"?a:b,low=a.type==="L"?a:b;
+  return high.price>low.price?{high,low}:{high:null,low:null};
 }
 function updateStructure(state:StructureState,c:MarketDataCandle[],i:number,len:number,prefix=""){
   const center=i-len;
