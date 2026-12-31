@@ -124,7 +124,13 @@ export default function QuantAnalyzerPage(){
     <Value label="Simulated paths" value={prob.simulations}/><Value label="Projection horizon" value={prob.horizon}/>
     <Value label="Finish higher" value={percent(prob.finishHigherProbability)}/><Value label="Finish lower" value={percent(prob.finishLowerProbability)}/>
     <Value label="Projected 68% range" value={bands?money(bands.lower68)+" – "+money(bands.upper68):"—"}/>
-    <Value label="Mean expected price" value={prob.meanPrice}/><Value label="Projected direction" value={prob.meanDirection??"UNAVAILABLE"}/>
+    <Value label="Projected 90% range" value={bands?money(bands.lower90)+" – "+money(bands.upper90):"—"}/>
+    <Value label="Projected 95% range" value={bands?money(bands.lower95)+" – "+money(bands.upper95):"—"}/>
+    <Value label="Mean expected price" value={prob.meanPrice}/><Value label="Expected return" value={percent(prob.expectedReturnPct)}/>
+    <Value label="Touch 90% upper / lower" value={percent(prob.touch90UpperProbability)+" / "+percent(prob.touch90LowerProbability)}/>
+    <Value label="Touch 95% upper / lower" value={percent(prob.touch95UpperProbability)+" / "+percent(prob.touch95LowerProbability)}/>
+    <Value label="Finish beyond 95% upper / lower" value={percent(prob.finishBeyond95UpperProbability)+" / "+percent(prob.finishBelow95LowerProbability)}/>
+    <Value label="Projected direction" value={prob.meanDirection??"UNAVAILABLE"}/>
    </div>
    {prob.reason&&<div style={{fontSize:10,color:"#586170",marginTop:8,lineHeight:1.45}}>{prob.reason}</div>}
   </Section>
