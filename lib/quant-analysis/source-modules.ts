@@ -657,7 +657,7 @@ export type AdvancedMarketStructureReading = {
   fib:{top:number|null;bottom:number|null;equilibrium:number|null;premiumTop:number|null;premiumBottom:number|null;discountTop:number|null;discountBottom:number|null;goldenTop:number|null;goldenBottom:number|null;levels:Record<string,number|null>};
 };
 
-type StructurePivot={type:"H"|"L";price:number;index:number;time:string};
+type StructurePivot={type:"H"|"L";price:number;index:number;time:string;label:string};
 type StructureState={hi:number|null;lo:number|null;hiLive:boolean;loLive:boolean;trend:number;lastHigh:number|null;lastLow:number|null;highLabel:string;lowLabel:string;event:StructureEvent|null;pivots:StructurePivot[]};
 function emptyStructure():StructureState{return {hi:null,lo:null,hiLive:false,loLive:false,trend:0,lastHigh:null,lastLow:null,highLabel:"—",lowLabel:"—",event:null,pivots:[]};}
 function coherentSwingRange(pivots:StructurePivot[]){
@@ -677,7 +677,9 @@ function updateStructure(state:StructureState,c:MarketDataCandle[],i:number,len:
     // A single outside candle can satisfy both tests; its intrabar pivot order is unknowable,
     // so do not fabricate an H/L sequence from that bar.
     if(isHigh!==isLow){
-      const pivot:StructurePivot=isHigh?{type:"H",price:c[center].high,index:center,time:c[center].datetime}:{type:"L",price:c[center].low,index:center,time:c[center].datetime};
+      const pivot:StructurePivot=isHigh
+        ?{type:"H",price:c[center].high,index:center,time:c[center].datetime,label:prefix+(state.lastHigh==null?"H":c[center].high>state.lastHigh?"HH":c[center].high<state.lastHigh?"LH":"EH")}
+        :{type:"L",price:c[center].low,index:center,time:c[center].datetime,label:prefix+(state.lastLow==null?"L":c[center].low>state.lastLow?"HL":c[center].low<state.lastLow?"LL":"EL")};
       const previous=state.pivots.at(-1);
       if(previous?.type===pivot.type){
         if((pivot.type==="H"&&pivot.price>previous.price)||(pivot.type==="L"&&pivot.price<previous.price))state.pivots[state.pivots.length-1]=pivot;
@@ -758,7 +760,7 @@ export function calculateAdvancedMarketStructure(candles:MarketDataCandle[],inte
     swingHigh:top,swingLow:bottom,
     rangeHigh:top,rangeLow:bottom,
     internalHigh:internal.hi,internalLow:internal.lo,
-    swingHighLabel:swing.highLabel,swingLowLabel:swing.lowLabel,internalHighLabel:internal.highLabel,internalLowLabel:internal.lowLabel,
+    swingHighLabel:activeSwingRange.high?.label??"—",swingLowLabel:activeSwingRange.low?.label??"—",internalHighLabel:internal.highLabel,internalLowLabel:internal.lowLabel,
     swingEvent:swing.event,internalEvent:internal.event,lw123Status,lw123BreakLevel,lw123Invalidation,fib,
   };
 }
