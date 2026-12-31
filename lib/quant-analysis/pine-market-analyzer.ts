@@ -4,6 +4,7 @@ type TrendReading={trend:number;high:number|null;low:number|null};
 type PinePlanInput={
  m5:MarketDataCandle[];m15:MarketDataCandle[];h1:MarketDataCandle[];
  valuationScore:number|null; valuationAvailable:boolean;
+ priorDayProjection?:{fairValue:number|null;probableHigh:number|null;probableLow:number|null;upperOvershoot:number|null;lowerOvershoot:number|null};
 };
 const finite=(v:number|null|undefined):v is number=>typeof v==="number"&&Number.isFinite(v);
 const ts=(s:string)=>{const d=new Date(s.includes("T")?s:s.replace(" ","T")+"Z");return d.getTime();};
@@ -37,7 +38,7 @@ function mcProb(returns:number[],start:number,stop:number,tp1:number,tp2:number,
  for(let p=0;p<paths;p++){let cum=0,dead=false,h1=false,h2=false;for(let s=0;s<steps;s++){if(dead)break;seed=(seed*16807)%2147483647;const idx=Math.min(returns.length-1,Math.floor(seed/2147483647*returns.length));cum+=returns[idx];const px=start*Math.exp(cum);const hs=isSell?px>=stop:px<=stop,one=isSell?px<=tp1:px>=tp1,two=isSell?px<=tp2:px>=tp2;if(hs){dead=true;if(!h1)cs++;}else{if(one)h1=true;if(two)h2=true;}}if(h1)c1++;if(h2)c2++;}
  return {tp1:c1*100/paths,tp2:c2*100/paths,stop:cs*100/paths};
 }
-export function calculatePineMarketAnalyzer({m5,m15,h1,valuationScore,valuationAvailable}:PinePlanInput){
+export function calculatePineMarketAnalyzer({m5,m15,h1,valuationScore,valuationAvailable,priorDayProjection}:PinePlanInput){
  const last=m5.at(-1);if(!last)return {available:false,reason:"No M5 spot candles are available."};
  const t60=trend(h1,5),t15=trend(m15,5),t5=trend(m5,3);
  const atr15=atr(m15,14),atr5=atr(m5,14),atrRef=atr15??(atr5??0)*3;
