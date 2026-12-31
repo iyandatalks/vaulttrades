@@ -115,15 +115,17 @@ export async function GET(request: Request) {
           loadTradingViewBars("XAUUSD", "1H", 1500),
         ])
       : [[], [], [], [], [], []];
-    const data = isGold
-      ? {
-          provider: "tradingview" as const, symbol: "XAUUSD", exchange: "TradingView spot feed",
-          interval: timeframe, exchangeTimezone: "UTC", candles: bridgeGold,
-          currentPrice: bridgeGold.at(-1)?.close ?? null,
-          currentPriceTimestamp: bridgeGold.at(-1)?.datetime ?? null,
-          fetchedAt: new Date().toISOString(),
-        }
-      : await getTwelveDataTimeSeries({ symbol, timeframe, outputsize, timezone: "UTC" });
+    // Twelve Data is the primary spot-Gold OHLC/current-price source.
+    // TradingView remains an optional source-native indicator/macro bridge only;
+    // the Analyzer does not wait for a TradingView alert to populate market context.
+    const data = await getTwelveDataTimeSeries({
+      symbol: isGold ? "XAU/USD" : symbol,
+      timeframe,
+      outputsize,
+      normalizeToUtc: true,
+      includeLivePrice: true,
+      timezone: "UTC",
+    });
     const indicatorReadings = isGold && supportedBridgeTimeframes.includes(timeframe)
       ? await loadTradingViewIndicatorReadings("XAUUSD", timeframe as BridgeTimeframe)
       : {};
@@ -134,8 +136,11 @@ export async function GET(request: Request) {
     const fractalTheory = calculateFractalTheory(data.candles, INTERVAL_MS[timeframe] ?? 900_000, { baseRange: 100, rangeAnchor: 0, toleranceATR: 0.2, leftBars: 5, rightBars: 5, atrLen: 14 });
     const larryWilliams = calculateLarryWilliams(data.candles, INTERVAL_MS[timeframe] ?? 900_000);
     const monteCarlo = calculateMonteCarlo(data.candles, { lookback: 250, simulations: 300, horizon: 40, samplingMode: "Block Resampling", blockLength: 5, randomSeed: 42, mintick: 0.01 });
+    // The selected Twelve Data spot candles remain sufficient for baseline profile
+    // and candle-direction delta context when optional TradingView sub-timeframe
+    // exports have not been connected.
     const dailyProfileFeed = isGold ? bridgeDaily : [];
-    const lowerDeltaFeed = isGold ? bridgeLower : [];
+    const lowerDeltaFeed = isGold ? (bridgeLower.length ? bridgeLower : data.candles) : [];
     const mintick = new RegExp("^(XAUUSD|XAU/USD|GOLD)$", "i").test(symbol) ? 0.01 : /JPY/i.test(symbol) ? 0.001 : /^(EURUSD|GBPUSD)$/i.test(symbol) ? 0.00001 : 0.01;
     const calculatedSessionProfile = calculateSessionProfile(data.candles, dailyProfileFeed, { timezone: "America/New_York", sessionMode: "Daily (custom start)", dayStartHr: 0, customSession: "0800-1700", rowMode: "Auto", targetRows: 40, manualStep: 1, vaPct: 70, vwapMult: 1, mintick }, lowerDeltaFeed.length ? lowerDeltaFeed : (timeframe === "1m" ? data.candles : []));
     const sessionProfile = (indicatorReadings.session_profile?.values as typeof calculatedSessionProfile | undefined) ?? calculatedSessionProfile;
@@ -166,7 +171,43 @@ export async function GET(request: Request) {
         advancedMarketStructure: { status: advancedMarketStructure.available ? "connected" : "partial", source: advancedMarketStructure.reason },
       },
       sourceReadings: { advancedMarketStructure, bookmap, fractalTheory, iavm: { ...iavm, classification: iavmClassification }, iavmLayer3, larryWilliams, monteCarlo, sessionProfile, dataFeeds: { provider: isGold ? "TradingView" : "Twelve Data", requestedInstrument: symbol, gold: data.symbol, marketBasis: isGold ? "Spot Gold (XAU/USD) · TradingView primary feed · no futures substitution" : "Selected instrument · provider-native market", goldVolumeBars: data.candles.filter(c => c.volume != null && c.volume > 0).length, goldBars: data.candles.length, tradingViewBridge: { spotVolumeBars: bridgeGold.filter(c => c.volume != null && c.volume > 0).length, spotCapturedBars: bridgeGold.length, dailyBars: bridgeDaily.length, lowerTimeframeBars: bridgeLower.length, goldHourlyBars: bridgeGoldHourly.length, dxyHourlyBars: dxyFeed.length, us02yHourlyBars: yieldFeed.length, sourceIndicatorReadings: Object.fromEntries(Object.entries(indicatorReadings).map(([module, reading]) => [module, reading ? { barTime: reading.bar_time, capturedAt: reading.captured_at, sourceSymbol: reading.source_symbol } : null])) }, iavmDrivers: { dxy: dxyFeed.length ? "TVC:DXY" : null, us02y: yieldFeed.length ? "TVC:US02Y" : null } } },
-      tradePlan: { status: "no_validated_setup", reason: "The original setup-specific entry, confirmation, invalidation and target rules are not all active in this runtime. No trade levels are published." },
+      marketOverview: {
+        instrument: data.symbol,
+        currentPrice: data.currentPrice,
+        priceTimestamp: data.currentPriceTimestamp,
+        fetchedAt: data.fetchedAt,
+        provider: "Twelve Data · spot XAU/USD",
+        swingHigh: advancedMarketStructure.swingHigh,
+        swingLow: advancedMarketStructure.swingLow,
+        internalHigh: advancedMarketStructure.internalHigh,
+        internalLow: advancedMarketStructure.internalLow,
+        structure: advancedMarketStructure.swingTrend,
+        probableHigh: larryWilliams.available ? larryWilliams.probableHigh : null,
+        probableLow: larryWilliams.available ? larryWilliams.probableLow : null,
+        overshootHigh: larryWilliams.available ? larryWilliams.overshootHigh : null,
+        overshootLow: larryWilliams.available ? larryWilliams.overshootLow : null,
+        fairValueProjection: larryWilliams.available ? larryWilliams.fairValue : null,
+        fractalHigh: fractalTheory.lastFractalHigh,
+        fractalLow: fractalTheory.lastFractalLow,
+        valuation: { score: iavm.score, classification: iavmClassification, fairValue: iavm.fairValue, upperBand: iavm.upperBand, lowerBand: iavm.lowerBand },
+        probabilities: {
+          model: "Monte Carlo · source module",
+          simulations: monteCarlo.simulations,
+          horizon: monteCarlo.horizon,
+          finishHigher: monteCarlo.finishHigherProbability,
+          finishLower: monteCarlo.finishLowerProbability,
+          touch90Upper: monteCarlo.touch90UpperProbability,
+          touch90Lower: monteCarlo.touch90LowerProbability,
+          touch95Upper: monteCarlo.touch95UpperProbability,
+          touch95Lower: monteCarlo.touch95LowerProbability,
+          finalBands: monteCarlo.finalBands,
+          expectedReturnPct: monteCarlo.expectedReturnPct,
+          meanDirection: monteCarlo.meanDirection,
+          available: monteCarlo.available,
+          reason: monteCarlo.reason,
+        },
+      },
+      tradePlan: { status: "NO TRADE", reason: "No setup has passed the complete source-defined trade qualification. Market context, swing structure, valuation, expected zones and probability projections remain available; execution levels are withheld until the entry rules confirm." },
       fetchedAt: new Date().toISOString(),
     });
   } catch (error) {
