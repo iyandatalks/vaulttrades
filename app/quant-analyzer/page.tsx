@@ -101,10 +101,14 @@ export default function QuantAnalyzerPage(){
    </div>
    <div style={{fontSize:9,fontWeight:800,color:"#8a6415",letterSpacing:".06em",marginTop:10,marginBottom:6}}>IAVM VALUATION RANGE</div>
    <div style={{display:"grid",gridTemplateColumns:"repeat(2,minmax(0,1fr))",gap:7}}>
+    <Value label="IAVM fair value" value={valuation.fairValue} background="#efeee9" accent="#625d50"/>
+    <Value label="Valuation score" value={percent(valuation.score)} background="#efeee9" accent="#625d50"/>
     <Value label="Upper valuation band" value={valuation.upperBand} background="#e5f4e9" accent="#176b35"/>
     <Value label="Lower valuation band" value={valuation.lowerBand} background="#fae7e7" accent="#a52d32"/>
+    <Value label="Valuation state" value={valuation.classification??valuation.regime??"UNAVAILABLE"}/>
+    <Value label="Deviation from fair value" value={percent(valuation.relativeDeviationPct)}/>
+    <Value label="Valuation z-score" value={text(valuation.zScore)}/>
    </div>
-   <Value label="Valuation score" value={valuation.score} background="#efeee9" accent="#625d50"/>
    <div style={{fontSize:9,fontWeight:800,color:"#8a6415",letterSpacing:".06em",marginTop:10,marginBottom:6}}>SUPPLY & DEMAND · PARALLEL ZONES</div>
    <div style={{display:"grid",gridTemplateColumns:"repeat(2,minmax(0,1fr))",gap:7}}>
     <Value label="Demand zone" value={sd.demand?money(sd.demand.bottom)+" – "+money(sd.demand.top):"—"} background="#e5f4e9" accent="#176b35"/>
