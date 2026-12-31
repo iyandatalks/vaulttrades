@@ -21,36 +21,38 @@ export default function QuantAnalyzerPage(){
  const [timeframe,setTimeframe]=useState("5m"),[result,setResult]=useState<Payload|null>(null),[loading,setLoading]=useState(false),[error,setError]=useState(""),[updated,setUpdated]=useState<string|null>(null);
  const refresh=useCallback(async()=>{setLoading(true);try{const r=await fetch("/api/quant-analysis?symbol=XAUUSD&timeframe="+encodeURIComponent(timeframe)+"&outputsize=1800",{cache:"no-store"});const j=await r.json();if(!r.ok||!j.success)throw new Error(j.error||"Market analysis is unavailable.");setResult(j);setError("");setUpdated(new Date().toISOString());}catch(e){setError(e instanceof Error?e.message:"Unable to refresh market analysis.");}finally{setLoading(false);}},[timeframe]);
  useEffect(()=>{void refresh();const t=window.setInterval(()=>void refresh(),60000);return()=>window.clearInterval(t);},[refresh]);
- const o=result?.marketOverview,src=result?.sourceReadings??{},pine=src.pineSource??{},structure=pine.trend??{},valuation=src.iavm??{},prob=pine.monteCarlo??{},levels=pine.priorDay??{},fractal=pine.fractal??{},sd=pine.supplyDemand??{},volume=pine.volume??{},profile=src.sessionProfile??{},session=result?.goldSession??{},plan=pine.tradePlan??result?.tradePlan??{};
+ const o=result?.marketOverview,src=result?.sourceReadings??{},pine=src.pineSource??{},structure=pine.trend??{},valuation=src.iavm??{},prob=src.monteCarlo??{},larry=src.larryWilliams??{},fractal=src.fractalTheory??{},sd=pine.supplyDemand??{},volume=pine.volume??{},profile=src.sessionProfile??{},session=result?.goldSession??{},plan=pine.tradePlan??result?.tradePlan??{};
  const candles=result?.data?.candles??[];
  const last=candles.at(-1),current=o?.currentPrice??result?.data?.currentPrice??last?.close??null;
  const swingHigh=structure.h1?.high??o?.swingHigh,swingLow=structure.h1?.low??o?.swingLow;
- const bands=prob.low!=null&&prob.high!=null?{lower68:prob.low,upper68:prob.high}:null;
+ const bands=prob.finalBands??null;
+ const fractalGridBelow=fractal.available&&fractal.quarterSize>0?fractal.rangeAnchor+Math.floor((Number(current)-fractal.rangeAnchor)/fractal.quarterSize)*fractal.quarterSize:null;
+ const fractalGridAbove=fractal.available&&fractal.quarterSize>0?fractal.rangeAnchor+Math.ceil((Number(current)-fractal.rangeAnchor)/fractal.quarterSize)*fractal.quarterSize:null;
  const votes=pine.votes??{};
  const moduleVotes=[
   {name:"Asset valuation",value:votes.valuation===1?"BUY":votes.valuation===-1?"SELL":"NEUTRAL"},
   {name:"Midnight open",value:votes.midnightOpen===1?"BUY":votes.midnightOpen===-1?"SELL":"NEUTRAL"},
   {name:"Probable levels",value:votes.probableLevels===1?"BUY":votes.probableLevels===-1?"SELL":"NEUTRAL"},
-  {name:"Path projection",value:votes.pathProjection===1?"BUY":votes.pathProjection===-1?"SELL":"NEUTRAL"},
-  {name:"Fractal grid",value:pine.fractal?money(pine.fractal.below)+" / "+money(pine.fractal.above):"—"},
+  {name:"Path projection",value:prob.meanDirection??"UNAVAILABLE"},
+  {name:"Fractal grid",value:fractal.available?money(fractalGridBelow)+" / "+money(fractalGridAbove):"—"},
   {name:"Market structure",value:votes.marketStructure===1?"BUY":votes.marketStructure===-1?"SELL":"NEUTRAL"},
   {name:"Supply and demand",value:votes.supplyDemand===1?"BUY":votes.supplyDemand===-1?"SELL":"NEUTRAL"},
   {name:"Volume · VWAP and delta",value:votes.volume===1?"BUY":votes.volume===-1?"SELL":"NEUTRAL"},
  ];
- const zoneText={high:levels.probableHigh??o?.probableHigh,low:levels.probableLow??o?.probableLow,upper:levels.upperOvershoot??o?.overshootHigh,lower:levels.lowerOvershoot??o?.overshootLow};
+ const zoneText={high:larry.probableHigh,low:larry.probableLow,upper:larry.overshootHigh,lower:larry.overshootLow};
  const chartLevels=useMemo(()=>[
   ...(pine.midnightOpen==null?[]:[{label:"MIDNIGHT OPEN",price:pine.midnightOpen,color:"#e6a34a"}]),
   ...(pine.trend?.h1?.high==null?[]:[{label:"H1 SWING HIGH",price:pine.trend.h1.high,color:"#e58b65"}]),
   ...(pine.trend?.h1?.low==null?[]:[{label:"H1 SWING LOW",price:pine.trend.h1.low,color:"#58c9a5"}]),
-  ...(pine.priorDay?.fairValue==null?[]:[{label:"PRIOR-DAY FAIR VALUE",price:pine.priorDay.fairValue,color:"#424b59"}]),
-  ...(pine.priorDay?.probableHigh==null?[]:[{label:"PROBABLE HIGH",price:pine.priorDay.probableHigh,color:"#e58b65"}]),
-  ...(pine.priorDay?.probableLow==null?[]:[{label:"PROBABLE LOW",price:pine.priorDay.probableLow,color:"#58c9a5"}]),
-  ...(pine.priorDay?.upperOvershoot==null?[]:[{label:"UPPER OVERSHOOT",price:pine.priorDay.upperOvershoot,color:"#e58b65"}]),
-  ...(pine.priorDay?.lowerOvershoot==null?[]:[{label:"LOWER OVERSHOOT",price:pine.priorDay.lowerOvershoot,color:"#58c9a5"}]),
+  ...(larry.fairValue==null?[]:[{label:"LARRY WILLIAMS FAIR VALUE / PIVOT",price:larry.fairValue,color:"#424b59"}]),
+  ...(larry.probableHigh==null?[]:[{label:"LARRY WILLIAMS PROBABLE HIGH",price:larry.probableHigh,color:"#e58b65"}]),
+  ...(larry.probableLow==null?[]:[{label:"LARRY WILLIAMS PROBABLE LOW",price:larry.probableLow,color:"#58c9a5"}]),
+  ...(larry.overshootHigh==null?[]:[{label:"LARRY WILLIAMS UPPER OVERSHOOT",price:larry.overshootHigh,color:"#e58b65"}]),
+  ...(larry.overshootLow==null?[]:[{label:"LARRY WILLIAMS LOWER OVERSHOOT",price:larry.overshootLow,color:"#58c9a5"}]),
   ...(valuation.fairValue==null?[]:[{label:"IAVM FAIR VALUE",price:valuation.fairValue,color:"#c6a65b"}]),
   ...(valuation.upperBand==null?[]:[{label:"IAVM UPPER BAND",price:valuation.upperBand,color:"#d58a72"}]),
   ...(valuation.lowerBand==null?[]:[{label:"IAVM LOWER BAND",price:valuation.lowerBand,color:"#72bda5"}]),
- ],[pine,valuation]);
+ ],[pine,valuation,larry]);
  const chartZones=useMemo(()=>[
   ...(pine.zones?.buy?.low!=null&&pine.zones?.buy?.high!=null?[{label:"BUY PULLBACK · FIB 0.618–0.786",bottom:pine.zones.buy.low,top:pine.zones.buy.high,color:"#2ecc71"}]:[]),
   ...(pine.zones?.sell?.low!=null&&pine.zones?.sell?.high!=null?[{label:"SELL PULLBACK · FIB 0.618–0.786",bottom:pine.zones.sell.low,top:pine.zones.sell.high,color:"#e5484d"}]:[]),
@@ -89,7 +91,7 @@ export default function QuantAnalyzerPage(){
     <Value label="Lower overshoot" value={zoneText.lower} background="#fae7e7" accent="#a52d32"/>
    </div>
    <div style={{display:"flex",justifyContent:"center",marginTop:7}}>
-    <div style={{width:"50%",minWidth:0}}><Value label="Larry Williams fair value / pivot" value={o?.fairValueProjection??levels.fairValue} background="#efeee9" accent="#625d50"/></div>
+    <div style={{width:"50%",minWidth:0}}><Value label="Larry Williams fair value / pivot" value={larry.fairValue} background="#efeee9" accent="#625d50"/></div>
    </div>
    <div style={{marginTop:7}}>
     <Value label="Midnight open · standalone session reference" value={pine.midnightOpen} background={votes.midnightOpen===1?"#e5f4e9":votes.midnightOpen===-1?"#fae7e7":"#efeee9"} accent={votes.midnightOpen===1?"#176b35":votes.midnightOpen===-1?"#a52d32":"#625d50"}/>
@@ -107,7 +109,7 @@ export default function QuantAnalyzerPage(){
    </div>
    <div style={{fontSize:9,fontWeight:800,color:"#8a6415",letterSpacing:".06em",marginTop:10,marginBottom:6}}>FRACTAL GRID</div>
    <div style={{display:"grid",gridTemplateColumns:"repeat(2,minmax(0,1fr))",gap:7}}>
-    <Value label="Grid below" value={fractal.below}/><Value label="Grid above" value={fractal.above}/>
+    <Value label="Grid below" value={fractalGridBelow}/><Value label="Grid above" value={fractalGridAbove}/>
    </div>
    <div style={{display:"grid",gridTemplateColumns:"repeat(2,minmax(0,1fr))",gap:7,marginTop:7}}>
     <Value label="Session VWAP" value={volume.vwap}/>
@@ -117,10 +119,10 @@ export default function QuantAnalyzerPage(){
   </Section>
   <Section title="PROBABILITY & PATH PROJECTION">
    <div style={{display:"grid",gridTemplateColumns:"repeat(2,minmax(0,1fr))",gap:8}}>
-    <Value label="Simulated paths" value={prob.paths}/><Value label="Projection horizon" value={prob.horizon}/>
-    <Value label="Finish higher" value={percent(prob.finishHigher)}/><Value label="Finish lower" value={percent(prob.finishLower)}/>
+    <Value label="Simulated paths" value={prob.simulations}/><Value label="Projection horizon" value={prob.horizon}/>
+    <Value label="Finish higher" value={percent(prob.finishHigherProbability)}/><Value label="Finish lower" value={percent(prob.finishLowerProbability)}/>
     <Value label="Projected 68% range" value={bands?money(bands.lower68)+" – "+money(bands.upper68):"—"}/>
-    <Value label="Projected median" value={prob.median}/><Value label="Projected direction" value={prob.median==null?"—":prob.median>Number(current)?"BULLISH":prob.median<Number(current)?"BEARISH":"NEUTRAL"}/>
+    <Value label="Mean expected price" value={prob.meanPrice}/><Value label="Projected direction" value={prob.meanDirection??"UNAVAILABLE"}/>
    </div>
    {prob.reason&&<div style={{fontSize:10,color:"#586170",marginTop:8,lineHeight:1.45}}>{prob.reason}</div>}
   </Section>
