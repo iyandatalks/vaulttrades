@@ -650,20 +650,40 @@ export function calculateFractalTheory(
 export type StructureEvent = { kind:string; level:number; time:string; label:string };
 export type AdvancedMarketStructureReading = {
   available:boolean; reason:string; swingTrend:string; internalTrend:string;
-  swingHigh:number|null; swingLow:number|null; internalHigh:number|null; internalLow:number|null;
+  swingHigh:number|null; swingLow:number|null; rangeHigh:number|null; rangeLow:number|null; internalHigh:number|null; internalLow:number|null;
   swingHighLabel:string; swingLowLabel:string; internalHighLabel:string; internalLowLabel:string;
   swingEvent:StructureEvent|null; internalEvent:StructureEvent|null;
   lw123Status:string; lw123BreakLevel:number|null; lw123Invalidation:number|null;
   fib:{top:number|null;bottom:number|null;equilibrium:number|null;premiumTop:number|null;premiumBottom:number|null;discountTop:number|null;discountBottom:number|null;goldenTop:number|null;goldenBottom:number|null;levels:Record<string,number|null>};
 };
 
-type StructureState={hi:number|null;lo:number|null;hiLive:boolean;loLive:boolean;trend:number;lastHigh:number|null;lastLow:number|null;highLabel:string;lowLabel:string;event:StructureEvent|null};
-function emptyStructure():StructureState{return {hi:null,lo:null,hiLive:false,loLive:false,trend:0,lastHigh:null,lastLow:null,highLabel:"—",lowLabel:"—",event:null};}
+type StructurePivot={type:"H"|"L";price:number;index:number;time:string};
+type StructureState={hi:number|null;lo:number|null;hiLive:boolean;loLive:boolean;trend:number;lastHigh:number|null;lastLow:number|null;highLabel:string;lowLabel:string;event:StructureEvent|null;pivots:StructurePivot[]};
+function emptyStructure():StructureState{return {hi:null,lo:null,hiLive:false,loLive:false,trend:0,lastHigh:null,lastLow:null,highLabel:"—",lowLabel:"—",event:null,pivots:[]};}
+function coherentSwingRange(pivots:StructurePivot[]){
+  for(let i=pivots.length-1;i>0;i--){
+    const a=pivots[i-1],b=pivots[i];
+    if(a.type===b.type)continue;
+    const high=a.type==="H"?a:b,low=a.type==="L"?a:b;
+    if(high.price>low.price)return {high,low};
+  }
+  return {high:null,low:null};
+}
 function updateStructure(state:StructureState,c:MarketDataCandle[],i:number,len:number,prefix=""){
   const center=i-len;
   if(center>=len){
     let isHigh=true,isLow=true;
     for(let j=1;j<=len;j++){if(c[center].high<=c[center-j].high||c[center].high<=c[center+j].high)isHigh=false;if(c[center].low>=c[center-j].low||c[center].low>=c[center+j].low)isLow=false;}
+    // A single outside candle can satisfy both tests; its intrabar pivot order is unknowable,
+    // so do not fabricate an H/L sequence from that bar.
+    if(isHigh!==isLow){
+      const pivot:StructurePivot=isHigh?{type:"H",price:c[center].high,index:center,time:c[center].datetime}:{type:"L",price:c[center].low,index:center,time:c[center].datetime};
+      const previous=state.pivots.at(-1);
+      if(previous?.type===pivot.type){
+        if((pivot.type==="H"&&pivot.price>previous.price)||(pivot.type==="L"&&pivot.price<previous.price))state.pivots[state.pivots.length-1]=pivot;
+      }else state.pivots.push(pivot);
+      if(state.pivots.length>64)state.pivots.shift();
+    }
     if(isHigh){const value=c[center].high;state.highLabel=prefix+(state.lastHigh==null?"H":value>state.lastHigh?"HH":value<state.lastHigh?"LH":"EH");state.lastHigh=value;state.hi=value;state.hiLive=true;}
     if(isLow){const value=c[center].low;state.lowLabel=prefix+(state.lastLow==null?"L":value>state.lastLow?"HL":value<state.lastLow?"LL":"EL");state.lastLow=value;state.lo=value;state.loLive=true;}
   }
@@ -734,7 +754,10 @@ export function calculateAdvancedMarketStructure(candles:MarketDataCandle[],inte
   return {
     available:true,reason:"Source defaults: swing pivots 10×10, internal pivots 3×3 and LW 1-2-3 pivots 5×5. All updates run on confirmed bars. Each structure state updates pivots before checking close breaks; an opposite prior trend makes the break CHoCH, otherwise BOS. Fibonacci levels use the last swing high/low with the source direction-dependent formula.",
     swingTrend:trend(swing.trend),internalTrend:trend(internal.trend),
-    swingHigh:swing.hi,swingLow:swing.lo,internalHigh:internal.hi,internalLow:internal.lo,
+    swingHigh:swing.hi,swingLow:swing.lo,
+    rangeHigh:coherentSwingRange(swing.pivots).high?.price??null,
+    rangeLow:coherentSwingRange(swing.pivots).low?.price??null,
+    internalHigh:internal.hi,internalLow:internal.lo,
     swingHighLabel:swing.highLabel,swingLowLabel:swing.lowLabel,internalHighLabel:internal.highLabel,internalLowLabel:internal.lowLabel,
     swingEvent:swing.event,internalEvent:internal.event,lw123Status,lw123BreakLevel,lw123Invalidation,fib,
   };
