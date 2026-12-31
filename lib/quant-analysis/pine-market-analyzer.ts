@@ -5,7 +5,7 @@ type PinePlanInput={
  m5:MarketDataCandle[];m15:MarketDataCandle[];h1:MarketDataCandle[];
  valuationScore:number|null; valuationAvailable:boolean;
  priorDayProjection?:{fairValue:number|null;probableHigh:number|null;probableLow:number|null;upperOvershoot:number|null;lowerOvershoot:number|null};
- sourceStructure?:{h1?:{swingTrend:string;swingHigh:number|null;swingLow:number|null};m15?:{swingTrend:string;swingHigh:number|null;swingLow:number|null};m5?:{internalTrend:string;internalHigh:number|null;internalLow:number|null};m5Previous?:{internalTrend:string}};
+ sourceStructure?:{h1?:{swingTrend:string;swingHigh:number|null;swingLow:number|null;rangeHigh:number|null;rangeLow:number|null};m15?:{swingTrend:string;swingHigh:number|null;swingLow:number|null;rangeHigh:number|null;rangeLow:number|null};m5?:{internalTrend:string;internalHigh:number|null;internalLow:number|null};m5Previous?:{internalTrend:string}};
  fractal?:{available:boolean;quarterSize:number;rangeAnchor:number;nearestLevel:number|null};
  monteCarlo?:{available:boolean;simulations:number;horizon:number;meanPrice:number|null;finalBands:{lower68:number;upper68:number;lower90:number;upper90:number;lower95:number;upper95:number}|null};
  bookmap?:{available:boolean;metrics:{estimatedDelta:number;deltaPercent:number;absorption:string;orderFlow:string}|null};
@@ -33,8 +33,8 @@ function nyHourMinute(s:string){const d=new Date(ts(s));const p=new Intl.DateTim
 export function calculatePineMarketAnalyzer({m5,m15,h1,valuationScore,valuationAvailable,priorDayProjection,sourceStructure,fractal,monteCarlo,bookmap,sessionProfile,iavmZones}:PinePlanInput){
  const last=m5.at(-1);if(!last)return {available:false,reason:"No M5 spot candles are available."};
  const mapTrend=(v:string,high:number|null,low:number|null):TrendReading=>({trend:v==="BULLISH"?1:v==="BEARISH"?-1:0,high,low});
- const t60=sourceStructure?.h1?mapTrend(sourceStructure.h1.swingTrend,sourceStructure.h1.swingHigh,sourceStructure.h1.swingLow):trend(h1,5);
- const t15=sourceStructure?.m15?mapTrend(sourceStructure.m15.swingTrend,sourceStructure.m15.swingHigh,sourceStructure.m15.swingLow):trend(m15,5);
+ const t60=sourceStructure?.h1?mapTrend(sourceStructure.h1.swingTrend,sourceStructure.h1.rangeHigh,sourceStructure.h1.rangeLow):trend(h1,5);
+ const t15=sourceStructure?.m15?mapTrend(sourceStructure.m15.swingTrend,sourceStructure.m15.rangeHigh,sourceStructure.m15.rangeLow):trend(m15,5);
  const t5=sourceStructure?.m5?mapTrend(sourceStructure.m5.internalTrend,sourceStructure.m5.internalHigh,sourceStructure.m5.internalLow):trend(m5,3);
  const atr15=atr(m15,14),atr5=atr(m5,14),atrRef=atr15??(atr5??0)*3;
  const todayKey=last?nyDate(last.datetime):"";const todayBars=m5.filter(b=>nyDate(b.datetime)===todayKey);
