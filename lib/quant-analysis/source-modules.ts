@@ -67,7 +67,10 @@ function regression(g:number[],d:number[],y:number[]) {
   vd/=n;vy/=n;cdy/=n;cgd/=n;cgy/=n;
   const det=vd*vy-cdy*cdy;
   if(!(vd>0&&vy>0&&det>vd*vy*1e-6))return null;
-  return {betaD:(cgd*vy-cgy*cdy)/det,betaY:(cgy*vd-cgd*cdy)/det};
+  const betaD=(cgd*vy-cgy*cdy)/det,betaY=(cgy*vd-cgd*cdy)/det;
+  // Match the supplied TradingView IAVM: retain the fitted OLS intercept.
+  const beta0=mg-betaD*md-betaY*my;
+  return {beta0,betaD,betaY};
 }
 function timeKey(v:string) { const d=new Date(v.includes("T")?v:v.replace(" ","T")+"Z"); return Number.isFinite(d.getTime())?d.getTime():NaN; }
 export function calculateIavm(gold:MarketDataCandle[], dxy:MarketDataCandle[], us02y:MarketDataCandle[], chartPrice?: number | null) {
@@ -78,14 +81,14 @@ export function calculateIavm(gold:MarketDataCandle[], dxy:MarketDataCandle[], u
   for(let i=1;i<aligned.length;i++){const p=aligned[i-1],q=aligned[i];if(p.g.close>0&&p.d!.close>0&&q.g.close>0&&q.d!.close>0)returns.push({t:q.t,g:Math.log(q.g.close/p.g.close),d:Math.log(q.d!.close/p.d!.close),y:q.y!.close-p.y!.close,price:q.g.close});}
   if(returns.length<298)return {available:false,reason:"IAVM needs 298 aligned hourly returns to build 100 rolling OLS residuals and the 100-observation deviation calibration.",score:null,regime:"UNAVAILABLE",fairValue:null,upperBand:null,lowerBand:null,zScore:null,relativeDeviationPct:null,thresholds:{under:30,over:70},driverBetas:null,observations:returns.length,scoreHistory:[] as Array<{timestamp:number;score:number}>};
   const residuals:number[]=[];
-  let latestFit:{betaD:number;betaY:number}|null=null;
+  let latestFit:{beta0:number;betaD:number;betaY:number}|null=null;
   for(let i=99;i<returns.length;i++){
     const window=returns.slice(i-99,i+1);
     const fit=regression(window.map(x=>x.g),window.map(x=>x.d),window.map(x=>x.y));
     if(!fit)continue;
     latestFit=fit;
     const current=returns[i];
-    residuals.push(current.g-(fit.betaD*current.d+fit.betaY*current.y));
+    residuals.push(current.g-(fit.beta0+fit.betaD*current.d+fit.betaY*current.y));
   }
   const deviations:number[]=[];
   for(let i=99;i<residuals.length;i++)deviations.push(residuals.slice(i-99,i+1).reduce((s,v)=>s+v,0));
