@@ -21,22 +21,23 @@ export default function QuantAnalyzerPage(){
  const [timeframe,setTimeframe]=useState("5m"),[result,setResult]=useState<Payload|null>(null),[loading,setLoading]=useState(false),[error,setError]=useState(""),[updated,setUpdated]=useState<string|null>(null);
  const refresh=useCallback(async()=>{setLoading(true);try{const r=await fetch("/api/quant-analysis?symbol=XAUUSD&timeframe="+encodeURIComponent(timeframe)+"&outputsize=1800",{cache:"no-store"});const j=await r.json();if(!r.ok||!j.success)throw new Error(j.error||"Market analysis is unavailable.");setResult(j);setError("");setUpdated(new Date().toISOString());}catch(e){setError(e instanceof Error?e.message:"Unable to refresh market analysis.");}finally{setLoading(false);}},[timeframe]);
  useEffect(()=>{void refresh();const t=window.setInterval(()=>void refresh(),60000);return()=>window.clearInterval(t);},[refresh]);
- const o=result?.marketOverview,src=result?.sourceReadings??{},structure=src.advancedMarketStructure??{},valuation=src.iavm??{},prob=src.monteCarlo??{},levels=src.larryWilliams??{},fractal=src.fractalTheory??{},sd=src.iavmLayer3??{},volume=src.bookmap??{},profile=src.sessionProfile??{},session=result?.goldSession??{};
+ const o=result?.marketOverview,src=result?.sourceReadings??{},pine=src.pineSource??{},structure=pine.trend??{},valuation=src.iavm??{},prob=pine.monteCarlo??{},levels=pine.priorDay??{},fractal=pine.fractal??{},sd=src.iavmLayer3??{},volume=pine.volume??{},profile=src.sessionProfile??{},session=result?.goldSession??{},plan=pine.tradePlan??result?.tradePlan??{};
  const candles=result?.data?.candles??[];
  const last=candles.at(-1),current=o?.currentPrice??result?.data?.currentPrice??last?.close??null;
- const swingHigh=structure.swingHigh??o?.swingHigh,swingLow=structure.swingLow??o?.swingLow;
- const bands=prob.finalBands??o?.probabilities?.finalBands;
+ const swingHigh=structure.h1?.high??o?.swingHigh,swingLow=structure.h1?.low??o?.swingLow;
+ const bands=prob.low!=null&&prob.high!=null?{lower68:prob.low,upper68:prob.high}:null;
+ const votes=pine.votes??{};
  const moduleVotes=[
-  {name:"Valuation",value:valuation.score==null?"AWAITING DRIVER DATA":valuation.classification??"—"},
-  {name:"Midnight open",value:session.bias??"WAITING"},
-  {name:"Probable levels",value:levels.state??"—"},
-  {name:"Path projection",value:prob.meanDirection??"—"},
-  {name:"Fractal grid",value:fractal.nearestLevel??"—"},
-  {name:"Market structure",value:structure.swingTrend??"—"},
-  {name:"Supply & demand",value:sd.demand||sd.supply?"ZONES CALCULATED":"AWAITING QUALIFIED ZONES"},
-  {name:"Volume",value:volume.metrics?.orderFlow??"—"},
+  {name:"Asset valuation",value:votes.valuation===1?"BUY":votes.valuation===-1?"SELL":"NEUTRAL"},
+  {name:"Midnight open",value:votes.midnightOpen===1?"BUY":votes.midnightOpen===-1?"SELL":"NEUTRAL"},
+  {name:"Probable levels",value:votes.probableLevels===1?"BUY":votes.probableLevels===-1?"SELL":"NEUTRAL"},
+  {name:"Path projection",value:votes.pathProjection===1?"BUY":votes.pathProjection===-1?"SELL":"NEUTRAL"},
+  {name:"Fractal grid",value:pine.fractal?money(pine.fractal.below)+" / "+money(pine.fractal.above):"—"},
+  {name:"Market structure",value:votes.marketStructure===1?"BUY":votes.marketStructure===-1?"SELL":"NEUTRAL"},
+  {name:"Supply and demand",value:votes.supplyDemand===1?"BUY":votes.supplyDemand===-1?"SELL":"NEUTRAL"},
+  {name:"Volume · VWAP and delta",value:votes.volume===1?"BUY":votes.volume===-1?"SELL":"NEUTRAL"},
  ];
- const zoneText=levels.available?{high:levels.probableHigh,low:levels.probableLow,upper:levels.overshootHigh,lower:levels.overshootLow}:{high:o?.probableHigh,low:o?.probableLow,upper:o?.overshootHigh,lower:o?.overshootLow};
+ const zoneText={high:levels.probableHigh??o?.probableHigh,low:levels.probableLow??o?.probableLow,upper:levels.upperOvershoot??o?.overshootHigh,lower:levels.lowerOvershoot??o?.overshootLow};
  const chartLevels=useMemo(()=>({buySide:null,sellSide:null}),[]);
  return <main style={{maxWidth:900,margin:"0 auto",padding:"14px 12px 38px",color:"#e8edf3"}}>
   <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:10,flexWrap:"wrap"}}>
@@ -49,7 +50,7 @@ export default function QuantAnalyzerPage(){
    <div style={{textAlign:"right"}}><div style={{fontSize:10,color:"#8b98a8",letterSpacing:".07em"}}>CURRENT PRICE</div><div style={{fontSize:29,fontWeight:900}}>{money(current)}</div></div>
   </section>
   <section style={{marginTop:13,background:"#121923",border:"1px solid #344151",borderRadius:12,padding:14,display:"flex",justifyContent:"space-between",gap:12,alignItems:"center"}}>
-   <div><div style={{fontSize:10,color:"#8b98a8",letterSpacing:".08em"}}>COLLECTIVE MARKET VERDICT</div><div style={{fontSize:25,fontWeight:950,color:"#f2b632",marginTop:3}}>NO TRADE</div><div style={{fontSize:11,color:"#aab4c2",marginTop:4,maxWidth:550}}>{result?.tradePlan?.reason??"Market context remains available while the complete trade conditions are evaluated."}</div></div>
+   <div><div style={{fontSize:10,color:"#8b98a8",letterSpacing:".08em"}}>COLLECTIVE MARKET VERDICT</div><div style={{fontSize:25,fontWeight:950,color:plan.triggerConfirmed?"#2ecc71":"#f2b632",marginTop:3}}>{plan.status??"NO TRADE"}</div><div style={{fontSize:11,color:"#aab4c2",marginTop:4,maxWidth:550}}>{result?.tradePlan?.reason??"Market context remains available while the complete trade conditions are evaluated."}</div></div>
    <div style={{fontSize:10,color:"#8b98a8",textAlign:"right",whiteSpace:"nowrap"}}>H1 · M15 · M5<br/>Multi-timeframe</div>
   </section>
   <Section title="MARKET CHART · LIVE SPOT PRICE">
@@ -58,9 +59,9 @@ export default function QuantAnalyzerPage(){
   </Section>
   <Section title="MARKET STRUCTURE">
    <div style={{display:"grid",gridTemplateColumns:"repeat(3,minmax(0,1fr))",gap:8}}>
-    <Trend tf="H1" reading={structure.h1Trend??structure.swingTrend??"—"} note={"Swing high "+money(structure.h1SwingHigh??swingHigh)+" · low "+money(structure.h1SwingLow??swingLow)}/>
-    <Trend tf="M15" reading={structure.m15Trend??"—"} note={"Swing high "+money(structure.m15SwingHigh)+" · low "+money(structure.m15SwingLow)}/>
-    <Trend tf="M5" reading={structure.m5Trend??"—"} note={"Latest trigger context "+String(structure.m5Trigger??"WAIT")}/>
+    <Trend tf="H1" reading={structure.h1?.trend===1?"BULLISH":structure.h1?.trend===-1?"BEARISH":"NEUTRAL"} note={"Swing high "+money(structure.h1?.high)+" · low "+money(structure.h1?.low)}/>
+    <Trend tf="M15" reading={structure.m15?.trend===1?"BULLISH":structure.m15?.trend===-1?"BEARISH":"NEUTRAL"} note={"Swing high "+money(structure.m15?.high)+" · low "+money(structure.m15?.low)}/>
+    <Trend tf="M5" reading={structure.m5?.trend===1?"BULLISH":structure.m5?.trend===-1?"BEARISH":"NEUTRAL"} note={"M5 structure trigger · "+String(plan.triggerConfirmed?"CONFIRMED":"WAIT")}/>
    </div>
    <div style={{display:"grid",gridTemplateColumns:"repeat(2,minmax(0,1fr))",gap:8,marginTop:8}}><Value label="Confirmed swing high" value={swingHigh}/><Value label="Confirmed swing low" value={swingLow}/></div>
   </Section>
@@ -80,11 +81,10 @@ export default function QuantAnalyzerPage(){
   </Section>
   <Section title="PROBABILITY & PATH PROJECTION">
    <div style={{display:"grid",gridTemplateColumns:"repeat(2,minmax(0,1fr))",gap:8}}>
-    <Value label="Simulated paths" value={prob.simulations}/><Value label="Projection horizon" value={prob.horizon}/>
-    <Value label="Finish higher" value={percent(prob.finishHigherProbability)}/><Value label="Finish lower" value={percent(prob.finishLowerProbability)}/>
+    <Value label="Simulated paths" value={prob.paths}/><Value label="Projection horizon" value={prob.horizon}/>
+    <Value label="Finish higher" value={percent(prob.finishHigher)}/><Value label="Finish lower" value={percent(prob.finishLower)}/>
     <Value label="Projected 68% range" value={bands?money(bands.lower68)+" – "+money(bands.upper68):"—"}/>
-    <Value label="Projected 90% range" value={bands?money(bands.lower90)+" – "+money(bands.upper90):"—"}/>
-    <Value label="Expected return" value={percent(prob.expectedReturnPct)}/><Value label="Projected direction" value={prob.meanDirection}/>
+    <Value label="Projected median" value={prob.median}/><Value label="Projected direction" value={prob.median==null?"—":prob.median>Number(current)?"BULLISH":prob.median<Number(current)?"BEARISH":"NEUTRAL"}/>
    </div>
    {prob.reason&&<div style={{fontSize:10,color:"#8b98a8",marginTop:8,lineHeight:1.45}}>{prob.reason}</div>}
   </Section>
@@ -93,11 +93,17 @@ export default function QuantAnalyzerPage(){
     {moduleVotes.map((x,i)=><div key={x.name} style={{background:"#121923",border:"1px solid #1f2a37",borderRadius:9,padding:9,display:"flex",gap:8,alignItems:"center"}}><div style={{fontSize:11,color:"#f2b632",fontWeight:850,width:20}}>{i+1}</div><div style={{minWidth:0}}><div style={{fontSize:11,color:"#9aa7b6"}}>{x.name}</div><div style={{fontSize:12,fontWeight:750,marginTop:3,overflowWrap:"anywhere"}}>{text(x.value)}</div></div></div>)}
    </div>
   </Section>
+  <Section title="POTENTIAL PULLBACK ZONES · SOURCE FIBONACCI RANGE">
+   <div style={{display:"grid",gridTemplateColumns:"repeat(2,minmax(0,1fr))",gap:8}}>
+    <Value label="Potential buy pullback zone" value={pine.zones?.buy?.low!=null?money(pine.zones.buy.low)+" – "+money(pine.zones.buy.high):"Awaiting M15 swing range"}/>
+    <Value label="Potential sell pullback zone" value={pine.zones?.sell?.low!=null?money(pine.zones.sell.low)+" – "+money(pine.zones.sell.high):"Awaiting M15 swing range"}/>
+   </div>
+  </Section>
   <Section title="TRADE PLAN · ONLY WHEN QUALIFIED">
    <div style={{display:"grid",gridTemplateColumns:"repeat(4,minmax(0,1fr))",gap:7}}>
-    <Value label="Entry zone" value="—"/><Value label="Invalidation" value="—"/><Value label="TP1" value="—"/><Value label="TP2" value="—"/>
+    <Value label="Entry zone" value={plan.planAvailable?money(plan.entryLow)+" – "+money(plan.entryHigh):"Not qualified"}/><Value label="Invalidation" value={plan.planAvailable?plan.stop:"—"}/><Value label="TP1" value={plan.planAvailable?plan.tp1:"—"}/><Value label="TP2" value={plan.planAvailable?plan.tp2:"—"}/>
    </div>
-   <div style={{fontSize:11,color:"#9aa7b6",marginTop:9}}>No entry, stop or target is published while the complete source-defined qualification rules remain unmet.</div>
+   <div style={{fontSize:11,color:"#9aa7b6",marginTop:9}}>{plan.reason??"The complete source-defined qualification rules have not been met."}</div>
   </Section>
   <footer style={{fontSize:10,color:"#778392",textAlign:"center",marginTop:14}}>Educational market analysis · Not a trade execution service · Last refreshed {updated?new Date(updated).toLocaleTimeString():"—"}</footer>
  </main>;
