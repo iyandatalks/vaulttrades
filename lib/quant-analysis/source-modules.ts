@@ -36,28 +36,53 @@ function pivotLevels(c: MarketDataCandle[], n: number) {
 export function calculateBookmap(candles: MarketDataCandle[], mintick = 0.01) {
   const c=confirmed(candles,0);
   const last=c.at(-1);
-  if(!last || c.length<100) return {available:false,reason:"At least 100 candles are required for the source volume-percentile lookback.",metrics:null,signals:[] as string[]};
-  if(c.slice(-100).some(x=>x.volume===null)) return {available:false,reason:"The source percentile calculation requires actual volume on each of the latest 100 candles. The feed has missing volume observations in that lookback, so estimated buy/sell volume, delta, imbalance and absorption are withheld rather than filled with zero or invented values.",metrics:null,signals:[] as string[]};
+  if(!last) return {available:false,reason:"No confirmed candle is available.",metrics:null,signals:[] as string[]};
+
+  // The supplied Pine formula makes delta percentage an OHLC-only result:
+  // buy=V*p, sell=V*(1-p), therefore (buy-sell)/(buy+sell)=2*p-1.
+  // It remains mathematically available even when the feed omits volume.
   const range=Math.max(last.high-last.low,mintick);
   const closePosition=Math.max(0,Math.min(1,(last.close-last.low)/range));
-  const buy= (last.volume??0)*closePosition, sell=(last.volume??0)*(1-closePosition);
-  const delta=buy-sell, total=buy+sell, deltaPercent=total>0?delta/total:0;
-  const volumes=c.slice(-100).map(x=>x.volume as number);
-  const spike=percentileNearest(volumes,85), extreme=percentileNearest(volumes,95);
-  const highVolume=last.volume!=null&&spike!=null&&last.volume>=spike;
-  const extremeVolume=last.volume!=null&&extreme!=null&&last.volume>=extreme;
-  const buyImbalance=highVolume&&(sell>0?buy/sell:999)>=1.8;
-  const sellImbalance=highVolume&&(buy>0?sell/buy:999)>=1.8;
-  const a=atr(c,14)??0, body=Math.abs(last.close-last.open), upper=last.high-Math.max(last.open,last.close), lower=Math.min(last.open,last.close)-last.low;
+  const deltaPercent=(2*closePosition)-1;
+  const currentVolume=last.volume;
+  const buy=currentVolume==null?null:currentVolume*closePosition;
+  const sell=currentVolume==null?null:currentVolume*(1-closePosition);
+  const delta=buy==null||sell==null?null:buy-sell;
+
+  const volumes=c.slice(-100).map(x=>x.volume).filter((v):v is number=>v!=null&&Number.isFinite(v));
+  const hasPercentileWindow=c.length>=100&&volumes.length===100;
+  const spike=hasPercentileWindow?percentileNearest(volumes,85):null;
+  const extreme=hasPercentileWindow?percentileNearest(volumes,95):null;
+  const highVolume=currentVolume!=null&&spike!=null&&currentVolume>=spike;
+  const extremeVolume=currentVolume!=null&&extreme!=null&&currentVolume>=extreme;
+
+  const buyImbalance=buy!=null&&sell!=null&&highVolume&&(sell>0?buy/sell:999)>=1.8;
+  const sellImbalance=buy!=null&&sell!=null&&highVolume&&(buy>0?sell/buy:999)>=1.8;
+  const a=atr(c,14)??0, upper=last.high-Math.max(last.open,last.close), lower=Math.min(last.open,last.close)-last.low;
   const limited=range<=a*.75, largeLower=lower>=range*.35, largeUpper=upper>=range*.35;
   const buyingAbsorption=highVolume&&deltaPercent<-.20&&limited&&largeLower&&closePosition>.50;
   const sellingAbsorption=highVolume&&deltaPercent>.20&&limited&&largeUpper&&closePosition<.50;
   const twoSided=highVolume&&Math.abs(deltaPercent)<.15&&limited;
-  const bullishContinuation=last.close>(c.at(-2)?.high??Infinity)&&deltaPercent>.15&&highVolume;
+  const bullishContinuation=closePosition!=null&&last.close>(c.at(-2)?.high??Infinity)&&deltaPercent>.15&&highVolume;
   const bearishContinuation=last.close<(c.at(-2)?.low??-Infinity)&&deltaPercent<-.15&&highVolume;
   const pivots=pivotLevels(c,5);
   const signals=[buyImbalance?"ESTIMATED BUY IMBALANCE":null,sellImbalance?"ESTIMATED SELL IMBALANCE":null,buyingAbsorption?"POTENTIAL BUYING ABSORPTION":null,sellingAbsorption?"POTENTIAL SELLING ABSORPTION":null,twoSided?"POSSIBLE TWO-SIDED ACCUMULATION":null,bullishContinuation?"BULLISH CONTINUATION":null,bearishContinuation?"BEARISH CONTINUATION":null].filter((x):x is string=>Boolean(x));
-  return {available:true,reason:"Source-faithful candle-location allocation proxy. Buy/sell volume and delta are estimates, not exchange-reported aggressor-side volume.",metrics:{estimatedBuyVolume:buy,estimatedSellVolume:sell,estimatedDelta:delta,deltaPercent:deltaPercent*100,volumeCondition:extremeVolume?"EXTREME":highVolume?"HIGH":"NORMAL",orderFlow:buyImbalance?"BUY IMBALANCE":sellImbalance?"SELL IMBALANCE":"NO IMBALANCE",absorption:buyingAbsorption?"BUYING":sellingAbsorption?"SELLING":twoSided?"TWO-SIDED":"NOT DETECTED",continuation:bullishContinuation?"BULLISH":bearishContinuation?"BEARISH":"NOT CONFIRMED",atr:a,liquiditySupport:pivots.support,liquidityResistance:pivots.resistance,volumeThreshold:spike,extremeThreshold:extreme},signals};
+  const fullVolumeReady=hasPercentileWindow&&currentVolume!=null;
+  return {
+    available:fullVolumeReady,
+    reason:fullVolumeReady
+      ?"Source-faithful candle-location allocation proxy. Buy/sell volume and delta are estimates, not exchange-reported aggressor-side volume."
+      :"OHLC-derived delta percentage is calculated. Absolute estimated volume, volume-percentile conditions and absorption require actual volume observations; no volume is fabricated.",
+    metrics:{
+      estimatedBuyVolume:buy,estimatedSellVolume:sell,estimatedDelta:delta,deltaPercent:deltaPercent*100,
+      volumeCondition:!hasPercentileWindow||currentVolume==null?"VOLUME DATA REQUIRED":extremeVolume?"EXTREME":highVolume?"HIGH":"NORMAL",
+      orderFlow:!fullVolumeReady?"VOLUME DATA REQUIRED":buyImbalance?"BUY IMBALANCE":sellImbalance?"SELL IMBALANCE":"NO IMBALANCE",
+      absorption:!fullVolumeReady?"VOLUME DATA REQUIRED":buyingAbsorption?"BUYING":sellingAbsorption?"SELLING":twoSided?"TWO-SIDED":"NOT DETECTED",
+      continuation:!fullVolumeReady?"VOLUME DATA REQUIRED":bullishContinuation?"BULLISH":bearishContinuation?"BEARISH":"NOT CONFIRMED",
+      atr:a,liquiditySupport:pivots.support,liquidityResistance:pivots.resistance,volumeThreshold:spike,extremeThreshold:extreme,
+    },
+    signals,
+  };
 }
 
 function regression(g:number[],d:number[],y:number[]) {
