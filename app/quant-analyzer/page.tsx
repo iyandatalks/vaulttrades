@@ -39,6 +39,9 @@ export default function QuantAnalyzerPage(){
  ];
  const zoneText={high:levels.probableHigh??o?.probableHigh,low:levels.probableLow??o?.probableLow,upper:levels.upperOvershoot??o?.overshootHigh,lower:levels.lowerOvershoot??o?.overshootLow};
  const chartLevels=useMemo(()=>[
+  ...(pine.midnightOpen==null?[]:[{label:"MIDNIGHT OPEN",price:pine.midnightOpen,color:"#e6a34a"}]),
+  ...(pine.trend?.h1?.high==null?[]:[{label:"H1 SWING HIGH",price:pine.trend.h1.high,color:"#e58b65"}]),
+  ...(pine.trend?.h1?.low==null?[]:[{label:"H1 SWING LOW",price:pine.trend.h1.low,color:"#58c9a5"}]),
   ...(pine.priorDay?.fairValue==null?[]:[{label:"PRIOR-DAY FAIR VALUE",price:pine.priorDay.fairValue,color:"#aab4c2"}]),
   ...(pine.priorDay?.probableHigh==null?[]:[{label:"PROBABLE HIGH",price:pine.priorDay.probableHigh,color:"#e58b65"}]),
   ...(pine.priorDay?.probableLow==null?[]:[{label:"PROBABLE LOW",price:pine.priorDay.probableLow,color:"#58c9a5"}]),
@@ -81,6 +84,7 @@ export default function QuantAnalyzerPage(){
   <Section title="EXPECTED PRICE ZONES · MODEL OUTPUT">
    <div style={{display:"grid",gridTemplateColumns:"repeat(2,minmax(0,1fr))",gap:8}}>
     <Value label="Probable high" value={zoneText.high}/><Value label="Probable low" value={zoneText.low}/>
+    <Value label="Midnight open" value={pine.midnightOpen}/>
     <Value label="Upper overshoot" value={zoneText.upper}/><Value label="Lower overshoot" value={zoneText.lower}/>
     <Value label="IAVM fair value" value={valuation.fairValue}/><Value label="IAVM valuation score" value={valuation.score}/>
     <Value label="Upper valuation band" value={valuation.upperBand}/><Value label="Lower valuation band" value={valuation.lowerBand}/>
