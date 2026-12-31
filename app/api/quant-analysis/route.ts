@@ -1,5 +1,5 @@
 import { getTwelveDataTimeSeries, searchTwelveDataSymbols } from "../../../lib/market-data/twelvedata";
-import { loadTradingViewBars } from "../../../lib/market-data/tradingview-bridge";
+import { loadTradingViewBars, loadTradingViewIndicatorReadings } from "../../../lib/market-data/tradingview-bridge";
 import { calculatePineMarketAnalyzer } from "../../../lib/quant-analysis/pine-market-analyzer";
 import { buildAnalyzerMarketContext } from "../../../lib/market-data/indicators";
 import { calculateAdvancedMarketStructure, calculateBookmap, calculateFractalTheory, calculateIavm, calculateIavmLayer3, calculateLarryWilliams, calculateMonteCarlo, calculateSessionProfile } from "../../../lib/quant-analysis/source-modules";
@@ -9,7 +9,44 @@ const INTERVAL_MS: Record<string, number> = {
   "1m": 60_000, "5m": 300_000, "15m": 900_000, "30m": 1_800_000,
   "1H": 3_600_000, "4H": 14_400_000, "1D": 86_400_000,
 };
+
 const asUtcDate = (value: string) => new Date(value.includes("T") ? value : value.replace(" ", "T") + "Z");
+type SourceValues = Record<string, unknown>;
+const sourceNumber = (values:SourceValues,key:string):number|null => {
+  const value=values[key];
+  if(value===null||value===undefined||value==="")return null;
+  const parsed=Number(value);
+  return Number.isFinite(parsed)?parsed:null;
+};
+const sourceBoolean = (values:SourceValues,key:string):boolean|null => {
+  const value=values[key];
+  return typeof value==="boolean"?value:null;
+};
+function applyBookmapSource(base:ReturnType<typeof calculateBookmap>,values?:SourceValues) {
+  if(!values)return base;
+  const metrics={
+    ...(base.metrics??{}),
+    estimatedBuyVolume:sourceNumber(values,"estimatedBuyVolume"),
+    estimatedSellVolume:sourceNumber(values,"estimatedSellVolume"),
+    estimatedDelta:sourceNumber(values,"estimatedDelta"),
+    deltaPercent:sourceNumber(values,"deltaPercent"),
+    volumeCondition:sourceBoolean(values,"extremeVolume")===true?"EXTREME":sourceBoolean(values,"highVolume")===true?"HIGH":"SOURCE READING",
+    orderFlow:sourceBoolean(values,"buyImbalance")===true?"BUY IMBALANCE":sourceBoolean(values,"sellImbalance")===true?"SELL IMBALANCE":"NO IMBALANCE",
+    absorption:sourceBoolean(values,"buyingAbsorption")===true?"BUYING":sourceBoolean(values,"sellingAbsorption")===true?"SELLING":sourceBoolean(values,"possibleTwoSidedAccumulation")===true?"TWO-SIDED":"NOT DETECTED",
+    continuation:sourceBoolean(values,"bullishContinuation")===true?"BULLISH":sourceBoolean(values,"bearishContinuation")===true?"BEARISH":"NOT CONFIRMED",
+    source:"TradingView · VaultTrades Bookmap Engine V1",
+  };
+  const hasCore=["estimatedBuyVolume","estimatedSellVolume","estimatedDelta","deltaPercent"].some(key=>sourceNumber(values,key)!==null);
+  return {...base,available:hasCore,reason:hasCore?"Source-native VaultTrades Bookmap Engine V1 readings received from TradingView.":base.reason,metrics};
+}
+function applySessionProfileSource(base:ReturnType<typeof calculateSessionProfile>,values?:SourceValues) {
+  if(!values)return base;
+  const map:Record<string,string>={poc:"developing_poc",vwap:"session_vwap",cvd:"session_cvd",sessionVolume:"session_volume",buyVolume:"session_buy_volume",sellVolume:"session_sell_volume",vah:"previous_vah",val:"previous_val"};
+  const patch:Record<string,number|null>={};
+  for(const [target,source] of Object.entries(map)){const value=sourceNumber(values,source);if(value!==null)patch[target]=value;}
+  const hasCore=Object.keys(patch).length>0;
+  return {...base,...patch,available:hasCore||base.available,reason:hasCore?"Source-native Session Volume Profile & VWAP readings received from TradingView.":base.reason,source:"TradingView · Session Volume Profile & VWAP"};
+}
 let macroSymbolsCache: {expiresAt:number;dxy:string|null;us02y:string|null}|null=null;
 async function resolveMacroSymbols(){
   if(macroSymbolsCache&&macroSymbolsCache.expiresAt>Date.now())return macroSymbolsCache;
@@ -143,6 +180,10 @@ export async function GET(request: Request) {
       loadTradingViewBars("TVC:DXY","1H",1500),
       loadTradingViewBars("TVC:US02Y","1H",1500),
     ]):[[],[],[]];
+    const [tvSourceReadings,tvSourceReadingsM5]=isGold?await Promise.all([
+      loadTradingViewIndicatorReadings("XAUUSD",timeframe),
+      loadTradingViewIndicatorReadings("XAUUSD","5m"),
+    ]):[{},{}];
     const tradingViewValuationReady=tvGoldH1.length>=299&&tvDxyH1.length>=299&&tvUs02yH1.length>=299;
     const valuationGold=tradingViewValuationReady?tvGoldH1:h1Data.candles;
     const valuationDxy=tradingViewValuationReady?tvDxyH1:(dxyData?.candles??[]);
@@ -152,7 +193,7 @@ export async function GET(request: Request) {
       :dxyData&&yieldData?"Twelve Data spot/macro fallback":"Unavailable";
     const analysis = buildAnalyzerMarketContext(data.candles, data.symbol, timeframe, ["SMA", "Moving Average Channel", "EMA", "ATR", "VWAP", "RSI", "MACD", "Bollinger Bands", "ADX", "Stochastic", "MFI", "RVOL", "SMI"]);
     const calculatedBookmap = calculateBookmap(data.candles, 0.01);
-    const bookmap = calculatedBookmap;
+    const bookmap = applyBookmapSource(calculatedBookmap,tvSourceReadings.bookmap?.values);
     const advancedMarketStructure = calculateAdvancedMarketStructure(data.candles, INTERVAL_MS[timeframe] ?? 900_000);
     const fractalTheory = calculateFractalTheory(data.candles, INTERVAL_MS[timeframe] ?? 900_000, { baseRange: 100, rangeAnchor: 0, toleranceATR: 0.2, leftBars: 5, rightBars: 5, atrLen: 14 });
     const fractalM15 = calculateFractalTheory(m15Data.candles, INTERVAL_MS["15m"], { baseRange: 100, rangeAnchor: 0, toleranceATR: 0.2, leftBars: 5, rightBars: 5, atrLen: 14 });
@@ -162,7 +203,7 @@ export async function GET(request: Request) {
       m5: calculateAdvancedMarketStructure(m5Data.candles, INTERVAL_MS["5m"]),
       m5Previous: calculateAdvancedMarketStructure(m5Data.candles.slice(0, -1), INTERVAL_MS["5m"]),
     };
-    const bookmapM5 = calculateBookmap(m5Data.candles, 0.01);
+    const bookmapM5 = applyBookmapSource(calculateBookmap(m5Data.candles, 0.01),tvSourceReadingsM5.bookmap?.values);
     const larryWilliams = calculateLarryWilliams(h1Data.candles, INTERVAL_MS["1H"], new Date(), { model: "Classic Pivot Projection", sourceTimeframe: "D", overshootHighMultiplier: 1, overshootLowMultiplier: 1 });
     const monteCarlo = calculateMonteCarlo(data.candles, { lookback: 250, simulations: 300, horizon: 40, samplingMode: "Block Resampling", blockLength: 5, randomSeed: 42, mintick: 0.01 });
     const monteCarloM5 = calculateMonteCarlo(m5Data.candles, { lookback: 250, simulations: 300, horizon: 40, samplingMode: "Block Resampling", blockLength: 5, randomSeed: 42, mintick: 0.01 });
@@ -171,8 +212,8 @@ export async function GET(request: Request) {
     const lowerDeltaFeed = timeframe === "1m" ? [] : m5Data.candles;
     const mintick = new RegExp("^(XAUUSD|XAU/USD|GOLD)$", "i").test(symbol) ? 0.01 : /JPY/i.test(symbol) ? 0.001 : /^(EURUSD|GBPUSD)$/i.test(symbol) ? 0.00001 : 0.01;
     const calculatedSessionProfile = calculateSessionProfile(data.candles, dailyProfileFeed, { timezone: "America/New_York", sessionMode: "Daily (custom start)", dayStartHr: 0, customSession: "0800-1700", rowMode: "Auto", targetRows: 40, manualStep: 1, vaPct: 70, vwapMult: 1, mintick }, lowerDeltaFeed.length ? lowerDeltaFeed : (timeframe === "1m" ? data.candles : []));
-    const sessionProfile = calculatedSessionProfile;
-    const sessionProfileM5 = calculateSessionProfile(m5Data.candles, dailyProfileFeed, { timezone: "America/New_York", sessionMode: "Daily (custom start)", dayStartHr: 0, customSession: "0800-1700", rowMode: "Auto", targetRows: 40, manualStep: 1, vaPct: 70, vwapMult: 1, mintick }, m5Data.candles);
+    const sessionProfile = applySessionProfileSource(calculatedSessionProfile,tvSourceReadings.session_profile?.values);
+    const sessionProfileM5 = applySessionProfileSource(calculateSessionProfile(m5Data.candles, dailyProfileFeed, { timezone: "America/New_York", sessionMode: "Daily (custom start)", dayStartHr: 0, customSession: "0800-1700", rowMode: "Auto", targetRows: 40, manualStep: 1, vaPct: 70, vwapMult: 1, mintick }, m5Data.candles),tvSourceReadingsM5.session_profile?.values);
     // IAVM uses the exact US Dollar Index and US 2-Year yield series resolved from Twelve Data.
     const calculatedIavm = isGold && ["1m","5m","15m","30m","1H"].includes(timeframe) && valuationDxy.length>0 && valuationUs02y.length>0
       ? calculateIavm(valuationGold,valuationDxy,valuationUs02y,data.currentPrice??data.candles.at(-1)?.close??null)
@@ -210,7 +251,7 @@ export async function GET(request: Request) {
         bookmap: { status: bookmap.available ? "connected" : "withheld", source: bookmap.reason },
         advancedMarketStructure: { status: advancedMarketStructure.available ? "connected" : "partial", source: advancedMarketStructure.reason },
       },
-      sourceReadings: { pineSource, advancedMarketStructure, bookmap, fractalTheory, iavm: { ...iavm, classification: iavmClassification }, iavmLayer3, larryWilliams, monteCarlo, sessionProfile, dataFeeds: { provider: "Twelve Data · spot XAU/USD", requestedInstrument: symbol, gold: data.symbol, marketBasis: isGold ? "Spot Gold (XAU/USD)" : "Selected instrument · Twelve Data", goldVolumeBars: data.candles.filter(c => c.volume != null && c.volume > 0).length, goldBars: data.candles.length, valuationFeedSource, tradingViewSpotH1Bars:tvGoldH1.length, tradingViewDxyH1Bars:tvDxyH1.length, tradingViewUs02yH1Bars:tvUs02yH1.length, macroDrivers: { dxy: tradingViewValuationReady?"TVC:DXY":dxySymbol, dxyBars: valuationDxy.length, us02y: tradingViewValuationReady?"TVC:US02Y":yieldSymbol, us02yBars: valuationUs02y.length } } },
+      sourceReadings: { pineSource, advancedMarketStructure, bookmap, fractalTheory, iavm: { ...iavm, classification: iavmClassification }, iavmLayer3, larryWilliams, monteCarlo, sessionProfile, dataFeeds: { provider: "Twelve Data · spot XAU/USD", requestedInstrument: symbol, gold: data.symbol, marketBasis: isGold ? "Spot Gold (XAU/USD)" : "Selected instrument · Twelve Data", goldVolumeBars: data.candles.filter(c => c.volume != null && c.volume > 0).length, goldBars: data.candles.length, valuationFeedSource, tradingViewIndicatorModules:Object.keys(tvSourceReadings), tradingViewIndicatorCapturedAt:Object.fromEntries(Object.entries(tvSourceReadings).map(([key,value])=>[key,value?.captured_at??null])), tradingViewSpotH1Bars:tvGoldH1.length, tradingViewDxyH1Bars:tvDxyH1.length, tradingViewUs02yH1Bars:tvUs02yH1.length, macroDrivers: { dxy: tradingViewValuationReady?"TVC:DXY":dxySymbol, dxyBars: valuationDxy.length, us02y: tradingViewValuationReady?"TVC:US02Y":yieldSymbol, us02yBars: valuationUs02y.length } } },
       marketOverview: {
         instrument: data.symbol,
         currentPrice: data.currentPrice,
