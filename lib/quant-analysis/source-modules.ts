@@ -33,12 +33,12 @@ function pivotLevels(c: MarketDataCandle[], n: number) {
   return {support:p==null?null:[...lows].reverse().find(x=>x<p)??lows.at(-1)??null,resistance:p==null?null:[...highs].reverse().find(x=>x>p)??highs.at(-1)??null};
 }
 
-export function calculateBookmap(candles: MarketDataCandle[]) {
+export function calculateBookmap(candles: MarketDataCandle[], mintick = 0.01) {
   const c=confirmed(candles,0);
   const last=c.at(-1);
   if(!last || c.length<100) return {available:false,reason:"At least 100 candles are required for the source volume-percentile lookback.",metrics:null,signals:[] as string[]};
   if(c.slice(-100).some(x=>x.volume===null)) return {available:false,reason:"The source percentile calculation requires actual volume on each of the latest 100 candles. The feed has missing volume observations in that lookback, so estimated buy/sell volume, delta, imbalance and absorption are withheld rather than filled with zero or invented values.",metrics:null,signals:[] as string[]};
-  const range=Math.max(last.high-last.low,Number.EPSILON);
+  const range=Math.max(last.high-last.low,mintick);
   const closePosition=Math.max(0,Math.min(1,(last.close-last.low)/range));
   const buy= (last.volume??0)*closePosition, sell=(last.volume??0)*(1-closePosition);
   const delta=buy-sell, total=buy+sell, deltaPercent=total>0?delta/total:0;
