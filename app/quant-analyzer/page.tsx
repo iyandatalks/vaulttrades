@@ -24,7 +24,7 @@ export default function QuantAnalyzerPage(){
  const o=result?.marketOverview,src=result?.sourceReadings??{},pine=src.pineSource??{},structure=pine.trend??{},valuation=src.iavm??{},prob=src.monteCarlo??{},larry=src.larryWilliams??{},fractal=src.fractalTheory??{},sd=pine.supplyDemand??{},bookmap=src.bookmap??{},volume=bookmap.metrics??{},profile=src.sessionProfile??{},session=result?.goldSession??{},plan=pine.tradePlan??result?.tradePlan??{};
  const candles=result?.data?.candles??[];
  const last=candles.at(-1),current=o?.currentPrice??result?.data?.currentPrice??last?.close??null;
- const rawSwingHigh=structure.h1?.high??o?.swingHigh,rawSwingLow=structure.h1?.low??o?.swingLow;
+ const rawSwingHigh=structure.h1?structure.h1.high:o?.swingHigh,rawSwingLow=structure.h1?structure.h1.low:o?.swingLow;
  const swingRangeValid=typeof rawSwingHigh==="number"&&typeof rawSwingLow==="number"&&rawSwingHigh>rawSwingLow;
  const swingHigh=swingRangeValid?rawSwingHigh:null,swingLow=swingRangeValid?rawSwingLow:null;
  const bands=prob.finalBands??null;
