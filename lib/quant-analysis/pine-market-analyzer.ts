@@ -14,7 +14,6 @@ type PinePlanInput={
 };
 const finite=(v:number|null|undefined):v is number=>typeof v==="number"&&Number.isFinite(v);
 const ts=(s:string)=>{const d=new Date(s.includes("T")?s:s.replace(" ","T")+"Z");return d.getTime();};
-function mean(a:number[]){return a.length?a.reduce((x,y)=>x+y,0)/a.length:null;}
 function rma(values:number[],length:number){let seed=0,count=0,out:number|null=null;for(const v of values){if(!Number.isFinite(v))continue;if(out===null){seed+=v;count++;if(count===length)out=seed/length;}else out=(out*(length-1)+v)/length;}return out;}
 function atr(c:MarketDataCandle[],length=14){if(c.length<length+1)return null;const tr=c.map((b,i)=>i===0?b.high-b.low:Math.max(b.high-b.low,Math.abs(b.high-c[i-1].close),Math.abs(b.low-c[i-1].close)));return rma(tr.slice(1),length);}
 function trend(c:MarketDataCandle[],length:number):TrendReading{
@@ -31,19 +30,6 @@ function trend(c:MarketDataCandle[],length:number):TrendReading{
 }
 function nyDate(s:string){const d=new Date(ts(s));const p=new Intl.DateTimeFormat("en-CA",{timeZone:"America/New_York",year:"numeric",month:"2-digit",day:"2-digit"}).format(d);return p;}
 function nyHourMinute(s:string){const d=new Date(ts(s));const p=new Intl.DateTimeFormat("en-GB",{timeZone:"America/New_York",hour:"2-digit",minute:"2-digit",hourCycle:"h23"}).formatToParts(d);return {h:p.find(x=>x.type==="hour")?.value,m:p.find(x=>x.type==="minute")?.value};}
-function mcBands(returns:number[],start:number,paths=200,steps=12){
- if(returns.length<50||!finite(start))return {low:null,median:null,high:null,finishHigher:null,finishLower:null};
- const finals:number[]=[];let seed=12345;
- for(let p=0;p<paths;p++){let cum=0;for(let s=0;s<steps;s++){seed=(seed*16807)%2147483647;const idx=Math.min(returns.length-1,Math.floor(seed/2147483647*returns.length));cum+=returns[idx];}finals.push(cum);}
- finals.sort((a,b)=>a-b);const q=(p:number)=>finals[Math.max(0,Math.min(finals.length-1,Math.ceil(p*finals.length)-1))];
- return {low:start*Math.exp(q(.16)),median:start*Math.exp(finals[Math.floor(finals.length/2)]),high:start*Math.exp(q(.84)),finishHigher:finals.filter(x=>x>0).length*100/finals.length,finishLower:finals.filter(x=>x<0).length*100/finals.length};
-}
-function mcProb(returns:number[],start:number,stop:number,tp1:number,tp2:number,isSell:boolean,paths=200,steps=12){
- if(returns.length<50)return {tp1:null,tp2:null,stop:null};
- let c1=0,c2=0,cs=0,seed=98765;
- for(let p=0;p<paths;p++){let cum=0,dead=false,h1=false,h2=false;for(let s=0;s<steps;s++){if(dead)break;seed=(seed*16807)%2147483647;const idx=Math.min(returns.length-1,Math.floor(seed/2147483647*returns.length));cum+=returns[idx];const px=start*Math.exp(cum);const hs=isSell?px>=stop:px<=stop,one=isSell?px<=tp1:px>=tp1,two=isSell?px<=tp2:px>=tp2;if(hs){dead=true;if(!h1)cs++;}else{if(one)h1=true;if(two)h2=true;}}if(h1)c1++;if(h2)c2++;}
- return {tp1:c1*100/paths,tp2:c2*100/paths,stop:cs*100/paths};
-}
 export function calculatePineMarketAnalyzer({m5,m15,h1,valuationScore,valuationAvailable,priorDayProjection,sourceStructure,fractal,monteCarlo,bookmap,sessionProfile,iavmZones}:PinePlanInput){
  const last=m5.at(-1);if(!last)return {available:false,reason:"No M5 spot candles are available."};
  const mapTrend=(v:string,high:number|null,low:number|null):TrendReading=>({trend:v==="BULLISH"?1:v==="BEARISH"?-1:0,high,low});
@@ -51,10 +37,7 @@ export function calculatePineMarketAnalyzer({m5,m15,h1,valuationScore,valuationA
  const t15=sourceStructure?.m15?mapTrend(sourceStructure.m15.swingTrend,sourceStructure.m15.swingHigh,sourceStructure.m15.swingLow):trend(m15,5);
  const t5=sourceStructure?.m5?mapTrend(sourceStructure.m5.internalTrend,sourceStructure.m5.internalHigh,sourceStructure.m5.internalLow):trend(m5,3);
  const atr15=atr(m15,14),atr5=atr(m5,14),atrRef=atr15??(atr5??0)*3;
- const daily=new Map<string,{h:number;l:number;c:number;open:number;first:string}>();
- for(const b of m5){const k=nyDate(b.datetime);const d=daily.get(k);if(!d)daily.set(k,{h:b.high,l:b.low,c:b.close,open:b.open,first:b.datetime});else{d.h=Math.max(d.h,b.high);d.l=Math.min(d.l,b.low);d.c=b.close;}}
- const days=[...daily.entries()].sort((a,b)=>ts(a[1].first)-ts(b[1].first));
- const prev=days.at(-2)?.[1];const todayKey=last?nyDate(last.datetime):"";const todayBars=m5.filter(b=>nyDate(b.datetime)===todayKey);
+ const todayKey=last?nyDate(last.datetime):"";const todayBars=m5.filter(b=>nyDate(b.datetime)===todayKey);
  const midnight=todayBars.find(b=>{const hm=nyHourMinute(b.datetime);return hm.h==="00"&&hm.m==="00";});
  const moPx=midnight?.open??null;
  // Larry Williams levels are supplied by the dedicated source module.
