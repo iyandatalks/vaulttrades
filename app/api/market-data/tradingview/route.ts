@@ -59,12 +59,15 @@ function validateAnalyzerPlan(value:unknown,sourceSymbol:string):IncomingAnalyze
 }
 
 export async function POST(request:Request) {
-  const expected=process.env.VAULTTRADES_TRADINGVIEW_WEBHOOK_SECRET;
-  if(!expected)return Response.json({success:false,error:"TradingView bridge secret is not configured."},{status:503});
+  const expectedSecrets=[
+    process.env.VAULTTRADES_TRADINGVIEW_WEBHOOK_SECRET,
+    process.env.VAULTTRADES_TRADINGVIEW_WEBHOOK_SECRET2,
+  ].filter((value):value is string=>typeof value==="string"&&value.length>0);
+  if(!expectedSecrets.length)return Response.json({success:false,error:"TradingView bridge secret is not configured."},{status:503});
   let payload:Payload;
   try { payload=await request.json() as Payload; }
   catch { return Response.json({success:false,error:"Invalid JSON payload."},{status:400}); }
-  if(typeof payload.secret!=="string"||payload.secret!==expected)return Response.json({success:false,error:"Unauthorized."},{status:401});
+  if(typeof payload.secret!=="string"||!expectedSecrets.includes(payload.secret))return Response.json({success:false,error:"Unauthorized."},{status:401});
   if(payload.schema!==1||typeof payload.source_symbol!=="string")return Response.json({success:false,error:"Unsupported bridge payload."},{status:400});
   const sourceSymbol=payload.source_symbol.slice(0,80);
   const bars=[...(Array.isArray(payload.gold)?payload.gold:[]),...(Array.isArray(payload.drivers)?payload.drivers:[])]
