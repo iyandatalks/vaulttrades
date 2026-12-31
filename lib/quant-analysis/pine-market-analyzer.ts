@@ -17,7 +17,7 @@ function trend(c:MarketDataCandle[],length:number):TrendReading{
   for(let j=1;j<=length;j++){if(b.high<=c[i-j].high||b.high<=c[i+j].high)ph=false;if(b.low>=c[i-j].low||b.low>=c[i+j].low)pl=false;}
   if(ph){hi=b.high;hiLive=true;}if(pl){lo=b.low;loLive=true;}
   const close=c[i+length]?.close??b.close;
-  if(hiLive&&close>hi){t=1;hiLive=false;}if(loLive&&close<lo){t=-1;loLive=false;}
+  if(hiLive&&hi!==null&&close>hi){t=1;hiLive=false;}if(loLive&&lo!==null&&close<lo){t=-1;loLive=false;}
  }
  const last=c.at(-1);if(last){if(hiLive&&last.close>hi!){t=1;hiLive=false;}if(loLive&&last.close<lo!){t=-1;loLive=false;}}
  return {trend:t,high:hi,low:lo};
