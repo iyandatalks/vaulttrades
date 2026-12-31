@@ -19,6 +19,7 @@ g1 = "01 · Session"
 tz = input.string("America/New_York", "Session timezone", group=g1)
 dayStartHr = input.int(0, "Midnight-open / VWAP reset hour", minval=0, maxval=23, group=g1)
 pivotSessionHr = input.int(17, "Larry Williams reference session starts at hour (New York default = 17)", minval=0, maxval=23, group=g1)
+levelModel = input.string("Classic Pivot", "Larry Williams projection model", options=["Classic Pivot", "Open Range"], group=g1)
 overshootHighMult = input.float(1.0, "Probable high overshoot multiplier", minval=0.0, maxval=5.0, step=0.1, group=g1)
 overshootLowMult = input.float(1.0, "Probable low overshoot multiplier", minval=0.0, maxval=5.0, step=0.1, group=g1)
 thinDay = input.bool(false, "Thin-liquidity day (holiday): force NO TRADE", group=g1)
@@ -329,6 +330,7 @@ int pivotDayKey = year(pivotShift, tz) * 10000 + month(pivotShift, tz) * 100 + d
 bool newPivotSession = pivotDayKey != nz(pivotDayKey[1])
 
 var float moPx = na
+var float curO = na
 var float curH = na
 var float curL = na
 var float curC = na
@@ -342,14 +344,24 @@ if newDay
     moPx := open
 
 if newPivotSession
-    if not na(curH) and not na(curL) and not na(curC)
-        // Larry Williams Classic Pivot: all levels derive from one completed session.
-        float pv = (curH + curL + curC) / 3.0
-        fairLvl := pv
-        phLvl := 2.0 * pv - curL
-        plLvl := 2.0 * pv - curH
-        ohLvl := phLvl + (phLvl - pv) * overshootHighMult
-        olLvl := plLvl - (pv - plLvl) * overshootLowMult
+    if not na(curO) and not na(curH) and not na(curL) and not na(curC)
+        // Both projection models use the same prior completed reference session.
+        float rg = curH - curL
+        if levelModel == "Classic Pivot"
+            float pv = (curH + curL + curC) / 3.0
+            fairLvl := pv
+            phLvl := 2.0 * pv - curL
+            plLvl := 2.0 * pv - curH
+            ohLvl := phLvl + (phLvl - pv) * overshootHighMult
+            olLvl := plLvl - (pv - plLvl) * overshootLowMult
+        else
+            // Open Range Expansion: open +/- half the completed session range.
+            fairLvl := curO
+            phLvl := curO + rg * 0.5
+            plLvl := curO - rg * 0.5
+            ohLvl := phLvl + rg * 0.5 * overshootHighMult
+            olLvl := plLvl - rg * 0.5 * overshootLowMult
+    curO := open
     curH := high
     curL := low
     curC := close
