@@ -1,0 +1,670 @@
+//@version=6
+indicator("VaultTrades · Market Analyzer", shorttitle="VT Analyzer", overlay=true, max_lines_count=100, max_labels_count=100, max_boxes_count=50)
+
+//====================================================================
+// MARKET ANALYZER - combines eight theories into one trade-idea plan
+//  1 Asset valuation          5 Fractal quarter levels
+//  2 Midnight-open (NY) model 6 Market structure (H1 / M15 / M5)
+//  3 Probable levels          7 Supply and demand
+//  4 Path projection (MC)     8 Volume: VWAP, delta, absorption
+// Attach to GOLD on the M5 chart. H1 sets bias, M15 gives context, M5 gives the trigger.
+// Each module is a lighter version of its dedicated indicator.
+// Educational tool. Not a signal. Levels change as price moves.
+//====================================================================
+
+//====================================================
+// 1. SETTINGS
+//====================================================
+g1 = "01 · Session"
+tz = input.string("America/New_York", "Session timezone", group=g1)
+dayStartHr = input.int(0, "Session starts at hour (midnight = 0)", minval=0, maxval=23, group=g1)
+thinDay = input.bool(false, "Thin-liquidity day (holiday): force NO TRADE", group=g1)
+
+g2 = "02 · Valuation"
+drv1Sym = input.symbol("TVC:DXY", "Driver 1 (US Dollar Index)", group=g2)
+drv2Sym = input.symbol("TVC:US02Y", "Driver 2 (US 2-Year yield)", group=g2)
+valTF = input.timeframe("60", "Valuation timeframe", group=g2)
+regLen = input.int(100, "Regression length (valuation bars)", minval=30, group=g2)
+scoreLen = input.int(100, "Deviation lookback (valuation bars)", minval=30, group=g2)
+sens = input.float(15.0, "Sensitivity (points per z-score)", minval=1, maxval=40, step=0.5, group=g2)
+underLvl = input.float(30, "Undervalued below", minval=1, maxval=49, group=g2)
+overLvl = input.float(70, "Overvalued above", minval=51, maxval=99, group=g2)
+
+g3 = "03 · Structure"
+h1Len = input.int(5, "H1 swing pivot length", minval=2, group=g3)
+m15Len = input.int(5, "M15 swing pivot length", minval=2, group=g3)
+m5Len = input.int(3, "M5 (chart) pivot length", minval=2, group=g3)
+
+g4 = "04 · Fractal Grid"
+fracPreset = input.string("Gold", "Asset preset", options=["Gold", "Index (Nasdaq)", "Crypto (BTC)", "FX majors", "Custom"], group=g4)
+fracCustom = input.float(25.0, "Custom base range (price units)", minval=0.0001, group=g4)
+fracDiv = input.string("2", "Subdivision of the base range", options=["1", "2", "4"], group=g4)
+
+g5 = "05 · Path Projection"
+mcLen = input.int(300, "Return history (valuation bars)", minval=100, maxval=1000, group=g5)
+mcPaths = input.int(200, "Simulated paths", minval=50, maxval=500, group=g5)
+mcSteps = input.int(12, "Horizon (valuation bars)", minval=3, maxval=48, group=g5)
+
+g6 = "06 · Plan"
+fibLo = input.float(0.618, "Pullback zone from (fib)", minval=0.3, maxval=0.9, step=0.01, group=g6)
+fibHi = input.float(0.786, "Pullback zone to (fib)", minval=0.4, maxval=0.95, step=0.01, group=g6)
+stopBuf = input.float(0.15, "Stop buffer (x M15 ATR)", minval=0.0, maxval=2.0, step=0.05, group=g6)
+tolAtr = input.float(0.25, "Confluence tolerance (x M15 ATR)", minval=0.05, maxval=2.0, step=0.05, group=g6)
+biasMin = input.int(3, "Minimum bias score", minval=1, maxval=8, group=g6)
+minConfirm = input.int(3, "Minimum independent confirmations", minval=1, maxval=7, group=g6)
+minZoneConf = input.int(1, "Minimum zone confluences", minval=0, maxval=6, group=g6)
+requireH1 = input.bool(true, "H1 structure must not oppose the idea", group=g6)
+trigBars = input.int(24, "Trigger window after zone touch (chart bars)", minval=3, maxval=200, group=g6)
+riskTxt = input.string("1 - 1.5 %", "Risk per trade (text on the card)", group=g6)
+
+g7 = "07 · Display"
+showTable = input.bool(true, "Show Analyzer card", group=g7)
+showPlan = input.bool(true, "Draw plan on chart", group=g7)
+showLevels = input.bool(true, "Show probable levels, midnight open and VWAP", group=g7)
+buyCol = input.color(color.rgb(15, 160, 85), "Buy colour", group=g7)
+sellCol = input.color(color.rgb(215, 50, 60), "Sell colour", group=g7)
+zoneCol = input.color(color.rgb(235, 190, 40), "Entry zone colour", group=g7)
+
+//====================================================
+// 2. HELPERS
+//====================================================
+f_push(array<float> a, float v, int cap) =>
+    array.push(a, v)
+    if array.size(a) > cap
+        array.shift(a)
+    true
+
+f_pushI(array<int> a, int v, int cap) =>
+    array.push(a, v)
+    if array.size(a) > cap
+        array.shift(a)
+    true
+
+f_sumLast(array<float> a, int n) =>
+    float s = 0.0
+    int sz = array.size(a)
+    for i = sz - n to sz - 1
+        s += array.get(a, i)
+    s
+
+f_meanStd(array<float> a) =>
+    int n = array.size(a)
+    float m = array.avg(a)
+    float acc = 0.0
+    for i = 0 to n - 1
+        float d = array.get(a, i) - m
+        acc += d * d
+    float sd = math.sqrt(acc / n)
+    [m, sd]
+
+f_fit(array<float> g, array<float> d, array<float> y, int n) =>
+    float bD = na
+    float bY = na
+    int sz = array.size(g)
+    if sz >= n
+        float sg = 0.0
+        float sd = 0.0
+        float sy = 0.0
+        float sdd = 0.0
+        float syy = 0.0
+        float sdy = 0.0
+        float sgd = 0.0
+        float sgy = 0.0
+        for i = sz - n to sz - 1
+            float gv = array.get(g, i)
+            float dv = array.get(d, i)
+            float yv = array.get(y, i)
+            sg += gv
+            sd += dv
+            sy += yv
+            sdd += dv * dv
+            syy += yv * yv
+            sdy += dv * yv
+            sgd += gv * dv
+            sgy += gv * yv
+        float nn = n
+        float mg = sg / nn
+        float md = sd / nn
+        float my = sy / nn
+        float varD = sdd / nn - md * md
+        float varY = syy / nn - my * my
+        float covDY = sdy / nn - md * my
+        float covGD = sgd / nn - mg * md
+        float covGY = sgy / nn - mg * my
+        float det = varD * varY - covDY * covDY
+        if varD > 0 and varY > 0 and det > varD * varY * 1e-6
+            bD := (covGD * varY - covGY * covDY) / det
+            bY := (covGY * varD - covGD * covDY) / det
+    [bD, bY]
+
+f_score(float z) =>
+    math.max(0.0, math.min(100.0, 50.0 + z * sens))
+
+// Swing structure state for whichever timeframe it is evaluated on
+f_trend(int len) =>
+    float ph = ta.pivothigh(high, len, len)
+    float pl = ta.pivotlow(low, len, len)
+    var float hi = na
+    var float lo = na
+    var int tr = 0
+    var bool hiLive = false
+    var bool loLive = false
+    if not na(ph)
+        hi := ph
+        hiLive := true
+    if not na(pl)
+        lo := pl
+        loLive := true
+    if hiLive and close > hi
+        tr := 1
+        hiLive := false
+    if loLive and close < lo
+        tr := -1
+        loLive := false
+    [tr, hi, lo]
+
+f_gridBelow(float x, float stp) =>
+    (math.ceil(x / stp) - 1) * stp
+
+f_gridAbove(float x, float stp) =>
+    (math.floor(x / stp) + 1) * stp
+
+f_addBelow(array<float> a, float v, float lim) =>
+    if not na(v) and v < lim
+        array.push(a, v)
+    true
+
+f_addAbove(array<float> a, float v, float lim) =>
+    if not na(v) and v > lim
+        array.push(a, v)
+    true
+
+// Resampled path bands from a start price: [16th percentile, median, 84th percentile]
+f_mcBands(array<float> r, float start, int paths, int steps) =>
+    float bLo = na
+    float bMed = na
+    float bHi = na
+    int n = array.size(r)
+    if n >= 50 and not na(start)
+        array<float> fin = array.new<float>()
+        float st = 12345.0
+        for p = 1 to paths
+            float cum = 0.0
+            for s = 1 to steps
+                st := (st * 16807.0) % 2147483647.0
+                int idx = math.min(n - 1, int(st / 2147483647.0 * n))
+                cum += array.get(r, idx)
+            array.push(fin, cum)
+        bLo := start * math.exp(array.percentile_nearest_rank(fin, 16))
+        bMed := start * math.exp(array.median(fin))
+        bHi := start * math.exp(array.percentile_nearest_rank(fin, 84))
+    [bLo, bMed, bHi]
+
+// Share of simulated paths reaching TP1 / TP2 before the stop, and hitting the stop first
+f_mcProb(array<float> r, float start, float stopPx, float tp1, float tp2, bool isSell, int paths, int steps) =>
+    float p1 = na
+    float p2 = na
+    float pS = na
+    int n = array.size(r)
+    if n >= 50 and not na(start) and not na(stopPx) and not na(tp1) and not na(tp2)
+        int c1 = 0
+        int c2 = 0
+        int cs = 0
+        float st = 98765.0
+        for p = 1 to paths
+            float cum = 0.0
+            bool dead = false
+            bool h1 = false
+            bool h2 = false
+            for s = 1 to steps
+                if not dead
+                    st := (st * 16807.0) % 2147483647.0
+                    int idx = math.min(n - 1, int(st / 2147483647.0 * n))
+                    cum += array.get(r, idx)
+                    float px = start * math.exp(cum)
+                    bool hitStop = isSell ? px >= stopPx : px <= stopPx
+                    bool hit1 = isSell ? px <= tp1 : px >= tp1
+                    bool hit2 = isSell ? px <= tp2 : px >= tp2
+                    if hitStop
+                        dead := true
+                        if not h1
+                            cs += 1
+                    else
+                        if hit1
+                            h1 := true
+                        if hit2
+                            h2 := true
+            if h1
+                c1 += 1
+            if h2
+                c2 += 1
+        p1 := c1 * 100.0 / paths
+        p2 := c2 * 100.0 / paths
+        pS := cs * 100.0 / paths
+    [p1, p2, pS]
+
+f_vote(int v) =>
+    v > 0 ? "▲ BUY" : v < 0 ? "▼ SELL" : "– neutral"
+
+f_voteCol(int v) =>
+    v > 0 ? buyCol : v < 0 ? sellCol : color.gray
+
+f_trendTxt(int t) =>
+    t > 0 ? "BULLISH" : t < 0 ? "BEARISH" : "NEUTRAL"
+
+f_regime(float s) =>
+    na(s) ? "n/a" : s < underLvl * 0.5 ? "Extreme fear · deeply undervalued" : s < underLvl ? "Undervalued" : s > 100 - (100 - overLvl) * 0.5 ? "Extreme greed · deeply overvalued" : s > overLvl ? "Overvalued" : "Fair value range"
+
+f_clear(array<line> ls, array<label> lb, array<box> bx) =>
+    while array.size(ls) > 0
+        line.delete(array.pop(ls))
+    while array.size(lb) > 0
+        label.delete(array.pop(lb))
+    while array.size(bx) > 0
+        box.delete(array.pop(bx))
+    true
+
+//====================================================
+// 3. SESSION, OPEN, PRIOR-DAY LEVELS, VWAP, DELTA
+//====================================================
+int tShift = time - dayStartHr * 3600000
+int dayKey = year(tShift, tz) * 10000 + month(tShift, tz) * 100 + dayofmonth(tShift, tz)
+bool newDay = dayKey != nz(dayKey[1])
+
+var float moPx = na
+var float curH = na
+var float curL = na
+var float curC = na
+var float fairLvl = na
+var float phLvl = na
+var float plLvl = na
+var float ohLvl = na
+var float olLvl = na
+var int dayIdx = 0
+
+if newDay
+    dayIdx += 1
+    if dayIdx >= 2 and not na(curH)
+        float pv = (curH + curL + curC) / 3
+        float rg = curH - curL
+        fairLvl := pv
+        phLvl := 2 * pv - curL
+        plLvl := 2 * pv - curH
+        ohLvl := pv + rg
+        olLvl := pv - rg
+    moPx := open
+    curH := high
+    curL := low
+    curC := close
+else
+    curH := math.max(curH, high)
+    curL := math.min(curL, low)
+    curC := close
+
+[vw, vwU, vwL] = ta.vwap(hlc3, newDay, 1.0)
+float vol = nz(volume)
+float barDelta = close > open ? vol : close < open ? -vol : 0.0
+float dSum = math.sum(barDelta, 12)
+float avgVol = ta.sma(vol, 20)
+float rngBar = high - low
+bool heavy = avgVol > 0 and vol > avgVol * 2.0
+bool sellAbsorbed = heavy and barDelta < -0.3 * vol and close > low + rngBar * 0.5
+bool buyAbsorbed = heavy and barDelta > 0.3 * vol and close < low + rngBar * 0.5
+bool absUp = ta.barssince(sellAbsorbed) <= 6
+bool absDn = ta.barssince(buyAbsorbed) <= 6
+
+float atr15 = request.security(syminfo.tickerid, "15", ta.atr(14), lookahead=barmerge.lookahead_off)
+float atr5 = ta.atr(14)
+float atrRef = nz(atr15, atr5 * 3)
+
+//====================================================
+// 4. STRUCTURE ON THREE TIMEFRAMES
+//====================================================
+[t60, hi60, lo60] = request.security(syminfo.tickerid, "60", f_trend(h1Len), lookahead=barmerge.lookahead_off)
+[t15, hi15, lo15] = request.security(syminfo.tickerid, "15", f_trend(m15Len), lookahead=barmerge.lookahead_off)
+[t5, hi5, lo5] = f_trend(m5Len)
+
+//====================================================
+// 5. VALUATION ENGINE (valuation timeframe, confirmed bars)
+//====================================================
+bool valTfOK = timeframe.in_seconds() <= timeframe.in_seconds(valTF)
+gC = request.security(syminfo.tickerid, valTF, math.log(close[1] / close[2]), gaps=barmerge.gaps_off, lookahead=barmerge.lookahead_on)
+dC = request.security(drv1Sym, valTF, math.log(close[1] / close[2]), gaps=barmerge.gaps_off, lookahead=barmerge.lookahead_on)
+yC = request.security(drv2Sym, valTF, close[1] - close[2], gaps=barmerge.gaps_off, lookahead=barmerge.lookahead_on)
+int htfTime = time(valTF)
+bool newHTF = not na(htfTime) and htfTime != nz(htfTime[1])
+
+var array<int> kA = array.new<int>()
+var array<float> gA = array.new<float>()
+var array<float> dA = array.new<float>()
+var array<float> yA = array.new<float>()
+var array<float> rrA = array.new<float>()
+var array<float> devA = array.new<float>()
+var array<float> mcRet = array.new<float>()
+var float scoreConf = na
+var float relDevConf = na
+var float meanConf = na
+
+if valTfOK and newHTF and not na(gC) and not na(dC) and not na(yC)
+    bool fresh = array.size(kA) == 0 ? true : array.get(kA, array.size(kA) - 1) != htfTime
+    if fresh
+        f_pushI(kA, htfTime, regLen)
+        f_push(gA, gC, regLen)
+        f_push(dA, dC, regLen)
+        f_push(yA, yC, regLen)
+        f_push(mcRet, gC, mcLen)
+    [bD, bY] = f_fit(gA, dA, yA, regLen)
+    if fresh and not na(bD)
+        float rr = gC - (bD * dC + bY * yC)
+        f_push(rrA, rr, scoreLen)
+        if array.size(rrA) >= scoreLen
+            f_push(devA, f_sumLast(rrA, scoreLen), scoreLen)
+    if array.size(devA) >= scoreLen
+        [mC, sC] = f_meanStd(devA)
+        relDevConf := array.get(devA, array.size(devA) - 1)
+        meanConf := mC
+        scoreConf := sC > 0 ? f_score((relDevConf - mC) / sC) : na
+
+float score = valTfOK ? scoreConf : na
+float fairPx = not na(relDevConf) and not na(meanConf) ? close * math.exp(meanConf - relDevConf) : na
+
+//====================================================
+// 6. FRACTAL GRID
+//====================================================
+float baseRange = fracPreset == "Gold" ? 25.0 : fracPreset == "Index (Nasdaq)" ? 250.0 : fracPreset == "Crypto (BTC)" ? 2500.0 : fracPreset == "FX majors" ? 0.0250 : fracCustom
+float gridStep = baseRange / str.tonumber(fracDiv)
+
+//====================================================
+// 7. BIAS VOTES (one per module, per bar)
+//====================================================
+int vVal = na(score) ? 0 : score > overLvl ? -1 : score < underLvl ? 1 : 0
+int vMO = na(moPx) ? 0 : close > moPx + 0.25 * atrRef ? 1 : close < moPx - 0.25 * atrRef ? -1 : 0
+int vPL = na(phLvl) ? 0 : close >= phLvl - tolAtr * atrRef ? -1 : close <= plLvl + tolAtr * atrRef ? 1 : 0
+bool inDemand = not na(lo60) and close >= lo60 - tolAtr * atrRef and close <= lo60 + 0.5 * atrRef + tolAtr * atrRef
+bool inSupply = not na(hi60) and close <= hi60 + tolAtr * atrRef and close >= hi60 - 0.5 * atrRef - tolAtr * atrRef
+int vSD = inDemand and not inSupply ? 1 : inSupply and not inDemand ? -1 : 0
+int vVW = na(vw) ? 0 : close > vw ? 1 : -1
+int vDL = dSum > 0 ? 1 : dSum < 0 ? -1 : 0
+int vVol = vVW + vDL > 0 ? 1 : vVW + vDL < 0 ? -1 : 0
+int vStruct = t60 + t15 > 0 ? 1 : t60 + t15 < 0 ? -1 : 0
+
+// Path projection (latest bar only)
+float mcLo = na
+float mcMed = na
+float mcHi = na
+if barstate.islast
+    [a1, a2, a3] = f_mcBands(mcRet, close, mcPaths, mcSteps)
+    mcLo := a1
+    mcMed := a2
+    mcHi := a3
+int vMC = na(mcMed) ? 0 : (mcMed - close) / atrRef > 0.25 ? 1 : (mcMed - close) / atrRef < -0.25 ? -1 : 0
+
+int biasSum = vVal * 2 + t60 * 2 + t15 + vMO + vVW + vDL + vPL + vSD + vMC
+int dir = biasSum >= biasMin ? 1 : biasSum <= -biasMin ? -1 : 0
+int nConf = (vVal == dir ? 1 : 0) + (vMO == dir ? 1 : 0) + (vPL == dir ? 1 : 0) + (vMC == dir ? 1 : 0) + (vStruct == dir ? 1 : 0) + (vSD == dir ? 1 : 0) + (vVol == dir ? 1 : 0)
+
+//====================================================
+// 8. PLAN: ENTRY ZONE, STOP, TARGETS
+//====================================================
+float rng15 = hi15 - lo15
+bool rangeOK = not na(rng15) and rng15 > 0
+float sellZLo = rangeOK ? lo15 + fibLo * rng15 : na
+float sellZHi = rangeOK ? lo15 + fibHi * rng15 : na
+float buyZLo = rangeOK ? hi15 - fibHi * rng15 : na
+float buyZHi = rangeOK ? hi15 - fibLo * rng15 : na
+
+bool touchSell = rangeOK and high >= sellZLo and low <= sellZHi
+bool touchBuy = rangeOK and high >= buyZLo and low <= buyZHi
+bool recentSell = ta.barssince(touchSell) <= trigBars
+bool recentBuy = ta.barssince(touchBuy) <= trigBars
+bool flipDown = t5 == -1 and nz(t5[1]) != -1
+bool flipUp = t5 == 1 and nz(t5[1]) != 1
+bool trigSell = dir == -1 and recentSell and flipDown and barstate.isconfirmed
+bool trigBuy = dir == 1 and recentBuy and flipUp and barstate.isconfirmed
+
+bool vetoVal = (dir == 1 and vVal == -1) or (dir == -1 and vVal == 1)
+bool vetoH1 = requireH1 and ((dir == 1 and t60 == -1) or (dir == -1 and t60 == 1))
+bool vetoAll = thinDay or not valTfOK or na(score) or vetoVal or vetoH1
+
+string state = "NO TRADE"
+color stateCol = color.gray
+string whyNot = ""
+float zLo = na
+float zHi = na
+float stopPx = na
+float tp1 = na
+float tp2 = na
+float finalPx = na
+float rr1 = na
+float pTP1 = na
+float pTP2 = na
+float pStop = na
+int zoneConf = 0
+string confTxt = ""
+bool planOK = false
+
+if barstate.islast
+    bool isSell = dir == -1
+    if thinDay
+        whyNot := "Thin-liquidity day"
+    else if not valTfOK
+        whyNot := "Chart timeframe must be at or below the valuation timeframe"
+    else if na(score)
+        whyNot := "Valuation inputs still warming up"
+    else if dir == 0
+        whyNot := "Bias score below minimum"
+    else if vetoVal
+        whyNot := "Valuation extreme opposes the idea"
+    else if vetoH1
+        whyNot := "H1 structure opposes the idea"
+    else if nConf < minConfirm
+        whyNot := "Not enough independent confirmations"
+    else if not rangeOK
+        whyNot := "No clean M15 swing range"
+
+    if whyNot == "" and dir != 0
+        zLo := isSell ? sellZLo : buyZLo
+        zHi := isSell ? sellZHi : buyZHi
+        float entryMid = (zLo + zHi) / 2
+        float tol = tolAtr * atrRef
+        stopPx := isSell ? hi15 + stopBuf * atrRef : lo15 - stopBuf * atrRef
+
+        // zone confluence
+        bool cPL = (not na(fairLvl)) and ((fairLvl >= zLo - tol and fairLvl <= zHi + tol) or (phLvl >= zLo - tol and phLvl <= zHi + tol) or (plLvl >= zLo - tol and plLvl <= zHi + tol) or (ohLvl >= zLo - tol and ohLvl <= zHi + tol) or (olLvl >= zLo - tol and olLvl <= zHi + tol))
+        float gNear = math.round(entryMid / gridStep) * gridStep
+        bool cFR = gNear >= zLo - tol and gNear <= zHi + tol
+        bool cSD = isSell ? ((hi15 >= zLo - tol and hi15 - 0.5 * atrRef <= zHi + tol) or (hi60 >= zLo - tol and hi60 - 0.5 * atrRef <= zHi + tol)) : ((lo15 <= zHi + tol and lo15 + 0.5 * atrRef >= zLo - tol) or (lo60 <= zHi + tol and lo60 + 0.5 * atrRef >= zLo - tol))
+        bool cVW = not na(vw) and vw >= zLo - tol and vw <= zHi + tol
+        bool cMO = not na(moPx) and moPx >= zLo - tol and moPx <= zHi + tol
+        float mcEdge = isSell ? mcHi : mcLo
+        bool cMC = not na(mcEdge) and mcEdge >= zLo - tol and mcEdge <= zHi + tol
+        zoneConf := (cPL ? 1 : 0) + (cFR ? 1 : 0) + (cSD ? 1 : 0) + (cVW ? 1 : 0) + (cMO ? 1 : 0) + (cMC ? 1 : 0)
+        confTxt := (cPL ? "Levels " : "") + (cFR ? "Fractal " : "") + (cSD ? "S&D " : "") + (cVW ? "VWAP " : "") + (cMO ? "Open " : "") + (cMC ? "Projection " : "")
+
+        if zoneConf < minZoneConf
+            whyNot := "Entry zone has too little confluence"
+        else
+            // targets
+            array<float> cand = array.new<float>()
+            if isSell
+                float lim = zLo - 0.1 * atrRef
+                f_addBelow(cand, plLvl, lim)
+                f_addBelow(cand, olLvl, lim)
+                f_addBelow(cand, lo15, lim)
+                f_addBelow(cand, lo60, lim)
+                f_addBelow(cand, f_gridBelow(zLo, gridStep), lim)
+                f_addBelow(cand, f_gridBelow(zLo, gridStep) - gridStep, lim)
+                f_addBelow(cand, mcLo, lim)
+                array.sort(cand, order.descending)
+            else
+                float lim = zHi + 0.1 * atrRef
+                f_addAbove(cand, phLvl, lim)
+                f_addAbove(cand, ohLvl, lim)
+                f_addAbove(cand, hi15, lim)
+                f_addAbove(cand, hi60, lim)
+                f_addAbove(cand, f_gridAbove(zHi, gridStep), lim)
+                f_addAbove(cand, f_gridAbove(zHi, gridStep) + gridStep, lim)
+                f_addAbove(cand, mcHi, lim)
+                array.sort(cand, order.ascending)
+            if array.size(cand) >= 2
+                tp1 := array.get(cand, 0)
+                tp2 := array.get(cand, 1)
+                float projEdge = isSell ? mcLo : mcHi
+                bool projBeyond = not na(projEdge) and (isSell ? projEdge < tp2 : projEdge > tp2)
+                finalPx := projBeyond ? projEdge : array.size(cand) > 2 ? array.get(cand, 2) : na
+                float risk = math.abs(stopPx - entryMid)
+                rr1 := risk > 0 ? math.abs(entryMid - tp1) / risk : na
+                [q1, q2, q3] = f_mcProb(mcRet, entryMid, stopPx, tp1, tp2, isSell, mcPaths, mcSteps)
+                pTP1 := q1
+                pTP2 := q2
+                pStop := q3
+                planOK := true
+            else
+                whyNot := "Not enough target levels beyond the zone"
+
+    if planOK
+        bool inZone = close >= zLo and close <= zHi
+        bool beyondStop = dir == -1 ? close > stopPx : close < stopPx
+        bool pastZone = dir == -1 ? close < zLo : close > zHi
+        bool trigNow = dir == -1 ? recentSell and flipDown : recentBuy and flipUp
+        if beyondStop
+            state := "INVALID · price through the stop level"
+            stateCol := color.gray
+        else if trigNow or (dir == -1 ? trigSell : trigBuy)
+            state := dir == -1 ? "SELL · M5 TRIGGER PRINTED" : "BUY · M5 TRIGGER PRINTED"
+            stateCol := dir == -1 ? sellCol : buyCol
+        else if inZone
+            state := dir == -1 ? "SELL · IN ZONE, WAIT FOR M5 TURN" : "BUY · IN ZONE, WAIT FOR M5 TURN"
+            stateCol := dir == -1 ? sellCol : buyCol
+        else if pastZone
+            state := "MISSED · price already left the zone"
+            stateCol := color.gray
+        else
+            state := dir == -1 ? "SELL THE PULLBACK (only if confirmed)" : "BUY THE DIP (only if confirmed)"
+            stateCol := dir == -1 ? sellCol : buyCol
+    else
+        state := "NO TRADE"
+        stateCol := color.gray
+
+//====================================================
+// 9. CHART PLOTS AND PLAN DRAWING
+//====================================================
+plot(showLevels ? moPx : na, "Midnight open", color=color.new(color.orange, 20), linewidth=1, style=plot.style_steplinebr)
+plot(showLevels ? vw : na, "Session VWAP", color=color.new(color.aqua, 20), linewidth=1, style=plot.style_linebr)
+plot(showLevels ? fairLvl : na, "Fair value", color=color.new(color.gray, 40), linewidth=1, style=plot.style_steplinebr)
+plot(showLevels ? phLvl : na, "Probable high", color=color.new(sellCol, 50), linewidth=1, style=plot.style_steplinebr)
+plot(showLevels ? plLvl : na, "Probable low", color=color.new(buyCol, 50), linewidth=1, style=plot.style_steplinebr)
+
+var array<line> pLines = array.new<line>()
+var array<label> pLabels = array.new<label>()
+var array<box> pBoxes = array.new<box>()
+
+f_planLine(float y, string txt, color c) =>
+    array.push(pLines, line.new(bar_index - 40, y, bar_index + 12, y, color=c, width=1, style=line.style_dashed))
+    array.push(pLabels, label.new(bar_index + 12, y, txt + "  " + str.tostring(y, format.mintick), style=label.style_label_left, color=color.new(c, 20), textcolor=color.white, size=size.tiny))
+    true
+
+if barstate.islast
+    f_clear(pLines, pLabels, pBoxes)
+    if showPlan and planOK
+        array.push(pBoxes, box.new(bar_index - 40, zHi, bar_index + 12, zLo, bgcolor=color.new(zoneCol, 80), border_color=color.new(zoneCol, 20)))
+        f_planLine(stopPx, "STOP", sellCol)
+        f_planLine(tp1, "TP1", buyCol)
+        f_planLine(tp2, "TP2", buyCol)
+        if not na(finalPx)
+            f_planLine(finalPx, "FINAL (projection)", color.new(buyCol, 40))
+
+//====================================================
+// 10. ANALYZER CARD
+//====================================================
+var table tbl = table.new(position.top_right, 2, 26, bgcolor=color.new(color.rgb(14, 20, 28), 6), frame_color=color.new(color.gray, 55), frame_width=1, border_color=color.new(color.gray, 85), border_width=1)
+
+f_row(int r, string k, string v, color vc) =>
+    table.cell(tbl, 0, r, k, text_color=color.new(color.white, 30), text_halign=text.align_left, text_size=size.small)
+    table.cell(tbl, 1, r, v, text_color=vc, text_halign=text.align_left, text_size=size.small)
+    true
+
+if barstate.islast and showTable
+    table.cell(tbl, 0, 0, "VT ANALYZER · " + syminfo.ticker, text_color=color.rgb(235, 190, 40), text_halign=text.align_left, text_size=size.normal)
+    table.cell(tbl, 1, 0, str.format_time(time, "EEE d MMM yyyy HH:mm", tz), text_color=color.new(color.white, 25), text_halign=text.align_left, text_size=size.small)
+    table.cell(tbl, 0, 1, "STATE", text_color=color.new(color.white, 30), text_halign=text.align_left, text_size=size.small)
+    table.cell(tbl, 1, 1, state, text_color=stateCol, text_halign=text.align_left, text_size=size.normal)
+    f_row(2, "Why not / note", whyNot == "" ? "Plan available" : whyNot, whyNot == "" ? color.white : color.orange)
+    f_row(3, "H1 structure", f_trendTxt(t60) + (na(hi60) ? "" : "  · H " + str.tostring(hi60, format.mintick) + " / L " + str.tostring(lo60, format.mintick)), f_voteCol(t60))
+    f_row(4, "M15 structure", f_trendTxt(t15) + (na(hi15) ? "" : "  · H " + str.tostring(hi15, format.mintick) + " / L " + str.tostring(lo15, format.mintick)), f_voteCol(t15))
+    f_row(5, "M5 trigger", t5 == dir and dir != 0 ? "Aligned: " + f_trendTxt(t5) : "Wait · M5 is " + f_trendTxt(t5), t5 == dir and dir != 0 ? f_voteCol(dir) : color.orange)
+    f_row(6, "Valuation", na(score) ? "n/a" : str.tostring(score, "#.0") + " · " + f_regime(score), f_voteCol(vVal))
+    f_row(7, "Bias score / confirmations", str.tostring(biasSum) + " (min " + str.tostring(biasMin) + ")  ·  " + str.tostring(nConf) + " of 7 (min " + str.tostring(minConfirm) + ")", f_voteCol(dir))
+    f_row(8, "Entry zone (fib " + str.tostring(fibLo) + "–" + str.tostring(fibHi) + ")", planOK ? str.tostring(zLo, format.mintick) + " – " + str.tostring(zHi, format.mintick) : "n/a", color.rgb(235, 190, 40))
+    f_row(9, "Stop (invalidation)", planOK ? str.tostring(stopPx, format.mintick) : "n/a", sellCol)
+    f_row(10, "TP1 / TP2", planOK ? str.tostring(tp1, format.mintick) + " / " + str.tostring(tp2, format.mintick) : "n/a", buyCol)
+    f_row(11, "Final (projection only)", planOK and not na(finalPx) ? str.tostring(finalPx, format.mintick) : "n/a", color.new(buyCol, 30))
+    f_row(12, "Reward : risk (to TP1)", planOK and not na(rr1) ? str.tostring(rr1, "#.0") + " : 1   ·   risk " + riskTxt : "n/a", color.white)
+    f_row(13, "Zone confluence", planOK ? str.tostring(zoneConf) + " · " + (confTxt == "" ? "none" : confTxt) : "n/a", color.white)
+    f_row(14, "Simulated odds (TP1 / TP2 / stop first)", planOK and not na(pTP1) ? str.tostring(pTP1, "#") + "% / " + str.tostring(pTP2, "#") + "% / " + str.tostring(pStop, "#") + "%" : "n/a", color.white)
+    f_row(15, "1 · Valuation", f_vote(vVal), f_voteCol(vVal))
+    f_row(16, "2 · Midnight open", f_vote(vMO), f_voteCol(vMO))
+    f_row(17, "3 · Probable levels", f_vote(vPL), f_voteCol(vPL))
+    f_row(18, "4 · Path projection", f_vote(vMC), f_voteCol(vMC))
+    f_row(19, "5 · Fractal grid", "Next " + str.tostring(f_gridBelow(close, gridStep), format.mintick) + " / " + str.tostring(f_gridAbove(close, gridStep), format.mintick), color.white)
+    f_row(20, "6 · Market structure", f_vote(vStruct), f_voteCol(vStruct))
+    f_row(21, "7 · Supply and demand", f_vote(vSD), f_voteCol(vSD))
+    f_row(22, "8 · Volume (VWAP, delta)", f_vote(vVol) + (absUp ? "  · sellers absorbed" : absDn ? "  · buyers absorbed" : ""), f_voteCol(vVol))
+    f_row(23, "Rules", "No pullback into the zone = no trade. Not a sell/buy at market.", color.new(color.white, 20))
+    f_row(24, "Data", "Levels update with price. Check your own chart.", color.new(color.white, 40))
+    table.cell(tbl, 0, 25, "EDUCATIONAL ONLY · NOT A SIGNAL · NOT FINANCIAL ADVICE", text_color=color.rgb(235, 190, 40), text_halign=text.align_left, text_size=size.tiny)
+    table.cell(tbl, 1, 25, "", text_size=size.tiny)
+
+//====================================================
+// 11. ALERTS
+//====================================================
+alertcondition(trigSell, "Analyzer: SELL trigger", "Sell idea: M5 turned down inside the entry zone with bias and confluence in place.")
+alertcondition(trigBuy, "Analyzer: BUY trigger", "Buy idea: M5 turned up inside the entry zone with bias and confluence in place.")
+alertcondition(dir == 1 and dir[1] != 1, "Analyzer: bias turned BUY", "Analyzer bias turned bullish.")
+alertcondition(dir == -1 and dir[1] != -1, "Analyzer: bias turned SELL", "Analyzer bias turned bearish.")
+
+//====================================================
+// 12. VAULTTRADES TRADE-IDEA CARD EXPORT
+// ADDITIVE ONLY — ORIGINAL ANALYZER CALCULATIONS UNCHANGED
+//====================================================
+g12 = "12 · Trade-Idea Card Export"
+vtExportEnabled = input.bool(true, "Enable trade-idea card export", group=g12)
+vtWebhookSecret = input.string("", "TradingView webhook secret", group=g12, tooltip="Paste the same value configured as VAULTTRADES_TRADINGVIEW_WEBHOOK_SECRET on Vercel.")
+
+f_vtJsonNum(float value) =>
+    na(value) ? "null" : str.tostring(value, format.mintick)
+f_vtJsonInt(int value) =>
+    str.tostring(value)
+f_vtJsonText(string value) =>
+    "\"" + str.replace_all(str.replace_all(value, "\\", "\\\\"), "\"", "\\\"") + "\""
+
+if vtExportEnabled and vtWebhookSecret != "" and barstate.islast and barstate.isconfirmed
+    int cardDir = planOK ? dir : 0
+    string cardM5 = t5 == cardDir and cardDir != 0 ? "ALIGNED" : "WAIT FOR TRIGGER"
+    string cardM5Note = t5 == cardDir and cardDir != 0 ? "M5 structure is aligned with the Analyzer bias." : "M5 is " + f_trendTxt(t5) + "; wait for the qualifying turn inside the zone."
+    string cardTrigger = cardDir < 0 ? "Wait for the zone + M5 turn down" : cardDir > 0 ? "Wait for the zone + M5 turn up" : "Wait for a qualified Analyzer plan."
+    string cardWhy = whyNot == "" ? "Plan available" : whyNot
+    string cardJson = "{\"secret\":" + f_vtJsonText(vtWebhookSecret) +
+      ",\"schema\":1,\"source_symbol\":" + f_vtJsonText(syminfo.tickerid) +
+      ",\"analyzer_plan\":{\"instrument\":\"XAUUSD\",\"timeframe\":\"5m\",\"time\":" + str.tostring(time) +
+      ",\"sym\":\"XAUUSD\",\"price\":" + f_vtJsonNum(close) +
+      ",\"dir\":" + f_vtJsonInt(cardDir) +
+      ",\"hi15\":" + f_vtJsonNum(hi15) + ",\"lo15\":" + f_vtJsonNum(lo15) +
+      ",\"zLo\":" + f_vtJsonNum(planOK ? zLo : na) + ",\"zHi\":" + f_vtJsonNum(planOK ? zHi : na) +
+      ",\"stop\":" + f_vtJsonNum(planOK ? stopPx : na) +
+      ",\"tp1\":" + f_vtJsonNum(planOK ? tp1 : na) + ",\"tp2\":" + f_vtJsonNum(planOK ? tp2 : na) +
+      ",\"final\":" + f_vtJsonNum(planOK ? finalPx : na) +
+      ",\"t60\":" + f_vtJsonInt(t60) + ",\"t15\":" + f_vtJsonInt(t15) + ",\"t5\":" + f_vtJsonInt(t5) +
+      ",\"state\":" + f_vtJsonText(state) + ",\"why\":" + f_vtJsonText(cardWhy) +
+      ",\"score\":" + f_vtJsonNum(score) + ",\"biasSum\":" + f_vtJsonInt(biasSum) +
+      ",\"nConf\":" + f_vtJsonInt(nConf) + ",\"zoneConf\":" + f_vtJsonInt(zoneConf) +
+      ",\"confTxt\":" + f_vtJsonText(confTxt) + ",\"rr\":" + f_vtJsonNum(rr1) +
+      ",\"pTP1\":" + f_vtJsonNum(pTP1) + ",\"pTP2\":" + f_vtJsonNum(pTP2) + ",\"pStop\":" + f_vtJsonNum(pStop) +
+      ",\"risk\":" + f_vtJsonText(riskTxt) +
+      ",\"fl\":" + f_vtJsonText(str.tostring(fibLo) + "–" + str.tostring(fibHi)) +
+      ",\"h1d\":" + f_vtJsonText("H1 structure: " + f_trendTxt(t60)) +
+      ",\"m15d\":" + f_vtJsonText("M15 structure: " + f_trendTxt(t15)) +
+      ",\"m5\":" + f_vtJsonText(cardM5) + ",\"m5d\":" + f_vtJsonText(cardM5Note) +
+      ",\"trig\":" + f_vtJsonText(cardTrigger) +
+      ",\"avoid\":\"No pullback into the zone = no trade. Not a buy or sell at market.\"}}"
+    alert(cardJson, alert.freq_once_per_bar_close)
