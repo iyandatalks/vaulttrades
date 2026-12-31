@@ -9,6 +9,8 @@ type Props = {
   symbol?: string;
   tradeLevels?: { direction: string; levels: TradeLevel[] } | null;
   candles: Candle[];
+  referenceLevels?: Array<{label:string;price:number;color?:string}>;
+  referenceZones?: Array<{label:string;top:number;bottom:number;color?:string}>;
   channel?: { upper: number | null; lower: number | null; middle?: number | null };
   liquidityTargets?: { buySide: { price: number; source: string; touches: number } | null; sellSide: { price: number; source: string; touches: number } | null; levels?: Array<{ timeframe: string; side: "BUY_SIDE" | "SELL_SIDE"; price: number; source: string; pivotTime: string }> };
   orderBlock?: { direction: string; top: number; bottom: number; createdAt?: string } | null;
@@ -23,7 +25,7 @@ function fmtPrice(value: number, symbol = ""): string {
   return value.toLocaleString(undefined, { minimumFractionDigits: digits, maximumFractionDigits: digits });
 }
 
-export function LiveMarketChart({ symbol = "", candles, channel, liquidityTargets, orderBlock, orderBlocks = [], tradeLevels = null }: Props) {
+export function LiveMarketChart({ symbol = "", candles, channel, liquidityTargets, orderBlock, orderBlocks = [], tradeLevels = null, referenceLevels = [], referenceZones = [] }: Props) {
   const data = useMemo(() => candles.slice(-80), [candles]);
   const visibleOrderBlocks = useMemo(() => {
     const supplied = orderBlocks
@@ -48,8 +50,8 @@ export function LiveMarketChart({ symbol = "", candles, channel, liquidityTarget
   const volumeBottom = 490;
   const chartWidth = width - left - right;
   const priceHeight = priceBottom - top;
-  const priceMin = Math.min(...data.map(c => c.low), channel?.lower ?? Infinity, liquidityTargets?.sellSide?.price ?? Infinity, ...(liquidityTargets?.levels?.map(level => level.price) ?? []), ...visibleOrderBlocks.map(block => block.bottom), ...(tradeLevels?.levels.map(level => level.price) ?? []));
-  const priceMax = Math.max(...data.map(c => c.high), channel?.upper ?? -Infinity, liquidityTargets?.buySide?.price ?? -Infinity, ...(liquidityTargets?.levels?.map(level => level.price) ?? []), ...visibleOrderBlocks.map(block => block.top), ...(tradeLevels?.levels.map(level => level.price) ?? []));
+  const priceMin = Math.min(...data.map(c => c.low), channel?.lower ?? Infinity, liquidityTargets?.sellSide?.price ?? Infinity, ...(liquidityTargets?.levels?.map(level => level.price) ?? []), ...visibleOrderBlocks.map(block => block.bottom), ...(tradeLevels?.levels.map(level => level.price) ?? []), ...referenceLevels.map(level=>level.price), ...referenceZones.map(zone=>zone.bottom));
+  const priceMax = Math.max(...data.map(c => c.high), channel?.upper ?? -Infinity, liquidityTargets?.buySide?.price ?? -Infinity, ...(liquidityTargets?.levels?.map(level => level.price) ?? []), ...visibleOrderBlocks.map(block => block.top), ...(tradeLevels?.levels.map(level => level.price) ?? []), ...referenceLevels.map(level=>level.price), ...referenceZones.map(zone=>zone.top));
   const priceRange = Math.max(priceMax - priceMin, Math.abs(priceMax) * 0.00001, 1e-9);
   const maxVolume = Math.max(...data.map(c => c.volume ?? 0), 1);
   const bodyWidth = Math.max(3, Math.min(11, chartWidth / data.length * 0.62));
@@ -84,6 +86,18 @@ export function LiveMarketChart({ symbol = "", candles, channel, liquidityTarget
         <line x1={left} x2={width - right} y1={volumeTop - 10} y2={volumeTop - 10} stroke="rgba(148,163,184,.16)" />
         <text x={left + 8} y={volumeTop + 14} fill="#64748b" fontSize="11">VOLUME</text>
 
+        {referenceZones.map((zone,index)=>(
+          <g key={`model-zone-${zone.label}-${index}`}>
+            <rect x={left} y={y(zone.top)} width={chartWidth} height={Math.max(1,y(zone.bottom)-y(zone.top))} fill={zone.color??"#d4a637"} fillOpacity="0.13" stroke={zone.color??"#d4a637"} strokeOpacity="0.65" strokeDasharray="5 4"/>
+            <text x={left+8} y={y(zone.top)+13} fill={zone.color??"#e6bd55"} fontSize="11" fontWeight="700">{zone.label}</text>
+          </g>
+        ))}
+        {referenceLevels.map((level,index)=>(
+          <g key={`model-level-${level.label}-${index}`}>
+            <line x1={left} x2={width-right} y1={y(level.price)} y2={y(level.price)} stroke={level.color??"#c6a65b"} strokeWidth="1.3" strokeDasharray="6 5" opacity="0.85"/>
+            <text x={left+8} y={y(level.price)+(index%2===0?-6:14)} fill={level.color??"#c6a65b"} fontSize="10" fontWeight="700">{level.label} · {fmtPrice(level.price,symbol)}</text>
+          </g>
+        ))}
         {visibleOrderBlocks.map((block, index) => {
           const bearish = block.direction.toUpperCase().includes("BEAR");
           const stroke = bearish ? "rgba(239,83,80,.85)" : "rgba(38,166,154,.85)";
