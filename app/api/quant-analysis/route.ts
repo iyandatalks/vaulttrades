@@ -125,7 +125,7 @@ export async function GET(request: Request) {
       timeframe==="5m"?Promise.resolve(data):getTwelveDataTimeSeries({symbol:isGold?"XAU/USD":symbol,timeframe:"5m",outputsize:1800,normalizeToUtc:true,includeLivePrice:false,timezone:"UTC"}),
       timeframe==="15m"?Promise.resolve(data):getTwelveDataTimeSeries({symbol:isGold?"XAU/USD":symbol,timeframe:"15m",outputsize:1800,normalizeToUtc:true,includeLivePrice:false,timezone:"UTC"}),
       timeframe==="1H"?Promise.resolve(data):getTwelveDataTimeSeries({symbol:isGold?"XAU/USD":symbol,timeframe:"1H",outputsize:1500,normalizeToUtc:true,includeLivePrice:false,timezone:"UTC"}),
-      getTwelveDataTimeSeries({symbol:isGold?"XAU/USD":symbol,timeframe:"1D",outputsize:1500,normalizeToUtc:true,includeLivePrice:false,timezone:"UTC"}),
+      getTwelveDataTimeSeries({symbol:isGold?"XAU/USD":symbol,timeframe:"1D",outputsize:100,normalizeToUtc:true,includeLivePrice:false,timezone:"UTC"}),
     ]);
     // Resolve exact economic drivers from Twelve Data by instrument identity.
     const macroSymbols=isGold?await resolveMacroSymbols():{dxy:null,us02y:null};
