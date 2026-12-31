@@ -24,7 +24,9 @@ export default function QuantAnalyzerPage(){
  const o=result?.marketOverview,src=result?.sourceReadings??{},pine=src.pineSource??{},structure=pine.trend??{},valuation=src.iavm??{},prob=src.monteCarlo??{},larry=src.larryWilliams??{},fractal=src.fractalTheory??{},sd=pine.supplyDemand??{},bookmap=src.bookmap??{},volume=bookmap.metrics??{},profile=src.sessionProfile??{},session=result?.goldSession??{},plan=pine.tradePlan??result?.tradePlan??{};
  const candles=result?.data?.candles??[];
  const last=candles.at(-1),current=o?.currentPrice??result?.data?.currentPrice??last?.close??null;
- const swingHigh=structure.h1?.high??o?.swingHigh,swingLow=structure.h1?.low??o?.swingLow;
+ const rawSwingHigh=structure.h1?.high??o?.swingHigh,rawSwingLow=structure.h1?.low??o?.swingLow;
+ const swingRangeValid=typeof rawSwingHigh==="number"&&typeof rawSwingLow==="number"&&rawSwingHigh>rawSwingLow;
+ const swingHigh=swingRangeValid?rawSwingHigh:null,swingLow=swingRangeValid?rawSwingLow:null;
  const bands=prob.finalBands??null;
  const fractalGridBelow=fractal.available&&fractal.quarterSize>0?fractal.rangeAnchor+Math.floor((Number(current)-fractal.rangeAnchor)/fractal.quarterSize)*fractal.quarterSize:null;
  const fractalGridAbove=fractal.available&&fractal.quarterSize>0?fractal.rangeAnchor+Math.ceil((Number(current)-fractal.rangeAnchor)/fractal.quarterSize)*fractal.quarterSize:null;
@@ -82,6 +84,7 @@ export default function QuantAnalyzerPage(){
     <Trend tf="M5" reading={structure.m5?.trend===1?"BULLISH":structure.m5?.trend===-1?"BEARISH":"NEUTRAL"} note={"M5 structure trigger · "+String(plan.triggerConfirmed?"CONFIRMED":"WAIT")}/>
    </div>
    <div style={{display:"grid",gridTemplateColumns:"repeat(2,minmax(0,1fr))",gap:8,marginTop:8}}><Value label="Confirmed swing high" value={swingHigh}/><Value label="Confirmed swing low" value={swingLow}/></div>
+   {!swingRangeValid&&<div style={{marginTop:6,fontSize:11,color:"#a52d32"}}>H1 swing levels are not an ordered range. Values withheld until a valid confirmed high/low pair is available.</div>}
   </Section>
   <Section title="EXPECTED PRICE ZONES · MODEL OUTPUT">
    <div style={{display:"grid",gridTemplateColumns:"repeat(2,minmax(0,1fr))",gap:7}}>
