@@ -12,12 +12,17 @@ const asUtcDate = (value: string) => new Date(value.includes("T") ? value : valu
 let macroSymbolsCache: {expiresAt:number;dxy:string|null;us02y:string|null}|null=null;
 async function resolveMacroSymbols(){
   if(macroSymbolsCache&&macroSymbolsCache.expiresAt>Date.now())return macroSymbolsCache;
-  const [dxyMatches,yieldMatches]=await Promise.all([
+  const [dxyByName,dxyByTicker,yieldByName,yieldByTicker,yieldByLongName]=await Promise.all([
     searchTwelveDataSymbols("US Dollar Index").catch(()=>[]),
+    searchTwelveDataSymbols("DXY").catch(()=>[]),
     searchTwelveDataSymbols("US 2 Year Treasury Yield").catch(()=>[]),
+    searchTwelveDataSymbols("US02Y").catch(()=>[]),
+    searchTwelveDataSymbols("United States 2 Year Government Bond Yield").catch(()=>[]),
   ]);
-  const dxy=dxyMatches.find(x=>/^DXY$/i.test(x.symbol.replace(/[^A-Z0-9]/gi,""))||/U\.?S\.? Dollar Index/i.test(x.name))?.symbol??null;
-  const us02y=yieldMatches.find(x=>/^US0?2Y$/i.test(x.symbol.replace(/[^A-Z0-9]/gi,""))||(/2.?Year/i.test(x.name)&&/yield/i.test(x.name)&&/(United States|U\.?S\.?|Treasury)/i.test(x.name)))?.symbol??null;
+  const dxyMatches=[...dxyByName,...dxyByTicker];
+  const yieldMatches=[...yieldByName,...yieldByTicker,...yieldByLongName];
+  const dxy=dxyMatches.find(x=>/^DXY$/i.test(x.symbol.replace(/[^A-Z0-9]/gi,""))||/U\\.?S\\.? Dollar Index/i.test(x.name))?.symbol??null;
+  const us02y=yieldMatches.find(x=>/^US0?2Y$/i.test(x.symbol.replace(/[^A-Z0-9]/gi,""))||(/2.?Year/i.test(x.name)&&/yield/i.test(x.name)&&/(United States|U\\.?S\\.?|Treasury|Government Bond)/i.test(x.name)))?.symbol??null;
   macroSymbolsCache={expiresAt:Date.now()+6*60*60*1000,dxy,us02y};
   return macroSymbolsCache;
 }
