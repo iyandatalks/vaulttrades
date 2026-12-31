@@ -72,7 +72,8 @@ export function calculatePineMarketAnalyzer({m5,m15,h1,valuationScore,valuationA
  const hourlyHistory=h1.slice(-301);
  // The supplied Pine source appends Gold returns to mcRet only when all
  // three confirmed valuation inputs (Gold, DXY, US02Y) are present.
- const returns=valuationAvailable?hourlyHistory.slice(1).map((b,i)=>Math.log(b.close/hourlyHistory[i].close)).filter(Number.isFinite):[];
+ const confirmedHourly=hourlyHistory.filter(b=>ts(b.datetime)+3_600_000<=Date.now());
+ const returns=valuationAvailable?confirmedHourly.slice(1).map((b,i)=>Math.log(b.close/confirmedHourly[i].close)).filter(Number.isFinite):[];
  const mc=mcBands(returns,last.close),vMC=mc.median===null?0:(mc.median-last.close)/Math.max(atrRef,1e-9)>.25?1:(mc.median-last.close)/Math.max(atrRef,1e-9)<-.25?-1:0;
  const biasSum=vVal*2+t60.trend*2+t15.trend+vMO+vVW+vDL+vPL+vSD+vMC;
  const dir=biasSum>=3?1:biasSum<=-3?-1:0;
@@ -87,7 +88,7 @@ export function calculatePineMarketAnalyzer({m5,m15,h1,valuationScore,valuationA
  let planOK=false,stop:number|null=null,tp1:number|null=null,tp2:number|null=null,final:number|null=null,rr:number|null=null,prob={tp1:null as number|null,tp2:null as number|null,stop:null as number|null},zoneConf=0,confTxt="";
  if(!why&&dir!==0&&zoneLow!==null&&zoneHigh!==null){
   const entry=(zoneLow+zoneHigh)/2,tol=.25*atrRef;stop=isSell?t15.high!+.15*atrRef:t15.low!-.15*atrRef;
-  const cPL=[fairLvl,phLvl,plLvl,ohLvl,olLvl].some(x=>x!==null&&x>=zoneLow-tol&&x<=zoneHigh+tol);
+  const cPL=fairLvl!==null&&[fairLvl,phLvl,plLvl,ohLvl,olLvl].some(x=>x!==null&&x>=zoneLow-tol&&x<=zoneHigh+tol);
   const step=12.5,grid=Math.round(entry/step)*step,cFR=grid>=zoneLow-tol&&grid<=zoneHigh+tol;
   const cSD=isSell?((t15.high!==null&&t15.high>=zoneLow-tol&&t15.high-.5*atrRef<=zoneHigh+tol)||(t60.high!==null&&t60.high>=zoneLow-tol&&t60.high-.5*atrRef<=zoneHigh+tol)):((t15.low!==null&&t15.low<=zoneHigh+tol&&t15.low+.5*atrRef>=zoneLow-tol)||(t60.low!==null&&t60.low<=zoneHigh+tol&&t60.low+.5*atrRef>=zoneLow-tol));
   const cVW=vw!==null&&vw>=zoneLow-tol&&vw<=zoneHigh+tol,cMO=moPx!==null&&moPx>=zoneLow-tol&&moPx<=zoneHigh+tol,edge=isSell?mc.high:mc.low,cMC=edge!==null&&edge>=zoneLow-tol&&edge<=zoneHigh+tol;
