@@ -149,19 +149,52 @@ f_trend(int len) =>
     var int tr = 0
     var bool hiLive = false
     var bool loLive = false
+    // Preserve independent break levels for BOS/CHoCH, but expose only the
+    // latest chronological, alternating and price-ordered pivot pair as range.
+    var array<float> rangePrices = array.new<float>()
+    var array<int> rangeTypes = array.new<int>()
     if not na(ph)
         hi := ph
         hiLive := true
     if not na(pl)
         lo := pl
         loLive := true
+    if (not na(ph)) != (not na(pl))
+        int pivotType = not na(ph) ? 1 : -1
+        float pivotPrice = not na(ph) ? ph : pl
+        int lastType = array.size(rangeTypes) > 0 ? array.get(rangeTypes, array.size(rangeTypes) - 1) : 0
+        if pivotType == lastType
+            int lastIndex = array.size(rangePrices) - 1
+            float lastPrice = array.get(rangePrices, lastIndex)
+            bool moreExtreme = pivotType == 1 ? pivotPrice > lastPrice : pivotPrice < lastPrice
+            if moreExtreme
+                array.set(rangePrices, lastIndex, pivotPrice)
+        else
+            array.push(rangeTypes, pivotType)
+            array.push(rangePrices, pivotPrice)
+            if array.size(rangePrices) > 64
+                array.shift(rangeTypes)
+                array.shift(rangePrices)
     if hiLive and close > hi
         tr := 1
         hiLive := false
     if loLive and close < lo
         tr := -1
         loLive := false
-    [tr, hi, lo]
+    float rangeHi = na
+    float rangeLo = na
+    int pivotCount = array.size(rangePrices)
+    if pivotCount >= 2
+        int previousType = array.get(rangeTypes, pivotCount - 2)
+        int latestType = array.get(rangeTypes, pivotCount - 1)
+        float previousPrice = array.get(rangePrices, pivotCount - 2)
+        float latestPrice = array.get(rangePrices, pivotCount - 1)
+        float candidateHigh = previousType == 1 ? previousPrice : latestPrice
+        float candidateLow = previousType == -1 ? previousPrice : latestPrice
+        if previousType != latestType and candidateHigh > candidateLow
+            rangeHi := candidateHigh
+            rangeLo := candidateLow
+    [tr, rangeHi, rangeLo]
 
 f_gridBelow(float x, float stp) =>
     (math.ceil(x / stp) - 1) * stp
