@@ -741,7 +741,8 @@ export function calculateAdvancedMarketStructure(candles:MarketDataCandle[],inte
       else if(bar.close<lw123BreakLevel){lw123Status="Bear break";}
     }
   }
-  const top=swing.hi,bottom=swing.lo;
+  const activeSwingRange=coherentSwingRange(swing.pivots);
+  const top=activeSwingRange.high?.price??null,bottom=activeSwingRange.low?.price??null;
   let fib=noFib;
   if(top!=null&&bottom!=null&&top>bottom){
     const bear=swing.trend===-1,span=top-bottom;
@@ -754,9 +755,8 @@ export function calculateAdvancedMarketStructure(candles:MarketDataCandle[],inte
   return {
     available:true,reason:"Source defaults: swing pivots 10×10, internal pivots 3×3 and LW 1-2-3 pivots 5×5. All updates run on confirmed bars. Each structure state updates pivots before checking close breaks; an opposite prior trend makes the break CHoCH, otherwise BOS. Fibonacci levels use the last swing high/low with the source direction-dependent formula.",
     swingTrend:trend(swing.trend),internalTrend:trend(internal.trend),
-    swingHigh:swing.hi,swingLow:swing.lo,
-    rangeHigh:coherentSwingRange(swing.pivots).high?.price??null,
-    rangeLow:coherentSwingRange(swing.pivots).low?.price??null,
+    swingHigh:top,swingLow:bottom,
+    rangeHigh:top,rangeLow:bottom,
     internalHigh:internal.hi,internalLow:internal.lo,
     swingHighLabel:swing.highLabel,swingLowLabel:swing.lowLabel,internalHighLabel:internal.highLabel,internalLowLabel:internal.lowLabel,
     swingEvent:swing.event,internalEvent:internal.event,lw123Status,lw123BreakLevel,lw123Invalidation,fib,
