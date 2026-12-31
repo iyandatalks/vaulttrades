@@ -1,4 +1,5 @@
 import { getTwelveDataTimeSeries, searchTwelveDataSymbols } from "../../../lib/market-data/twelvedata";
+import { loadTradingViewBars } from "../../../lib/market-data/tradingview-bridge";
 import { calculatePineMarketAnalyzer } from "../../../lib/quant-analysis/pine-market-analyzer";
 import { buildAnalyzerMarketContext } from "../../../lib/market-data/indicators";
 import { calculateAdvancedMarketStructure, calculateBookmap, calculateFractalTheory, calculateIavm, calculateIavmLayer3, calculateLarryWilliams, calculateMonteCarlo, calculateSessionProfile } from "../../../lib/quant-analysis/source-modules";
@@ -135,6 +136,20 @@ export async function GET(request: Request) {
       getTwelveDataTimeSeries({symbol:dxySymbol,timeframe:"1H",outputsize:1500,normalizeToUtc:true,includeLivePrice:false,timezone:"UTC"}).catch(()=>null),
       getTwelveDataTimeSeries({symbol:yieldSymbol,timeframe:"1H",outputsize:1500,normalizeToUtc:true,includeLivePrice:false,timezone:"UTC"}).catch(()=>null),
     ]):[null,null];
+    // Prefer the existing TradingView spot/macro bridge when its complete
+    // three-series history is present. Twelve Data remains a fallback.
+    const [tvGoldH1,tvDxyH1,tvUs02yH1]=isGold?await Promise.all([
+      loadTradingViewBars("XAUUSD","1H",1500),
+      loadTradingViewBars("TVC:DXY","1H",1500),
+      loadTradingViewBars("TVC:US02Y","1H",1500),
+    ]):[[],[],[]];
+    const tradingViewValuationReady=tvGoldH1.length>=299&&tvDxyH1.length>=299&&tvUs02yH1.length>=299;
+    const valuationGold=tradingViewValuationReady?tvGoldH1:h1Data.candles;
+    const valuationDxy=tradingViewValuationReady?tvDxyH1:(dxyData?.candles??[]);
+    const valuationUs02y=tradingViewValuationReady?tvUs02yH1:(yieldData?.candles??[]);
+    const valuationFeedSource=tradingViewValuationReady
+      ?"TradingView spot XAUUSD + TVC:DXY + TVC:US02Y"
+      :dxyData&&yieldData?"Twelve Data spot/macro fallback":"Unavailable";
     const analysis = buildAnalyzerMarketContext(data.candles, data.symbol, timeframe, ["SMA", "Moving Average Channel", "EMA", "ATR", "VWAP", "RSI", "MACD", "Bollinger Bands", "ADX", "Stochastic", "MFI", "RVOL", "SMI"]);
     const calculatedBookmap = calculateBookmap(data.candles, 0.01);
     const bookmap = calculatedBookmap;
@@ -159,9 +174,9 @@ export async function GET(request: Request) {
     const sessionProfile = calculatedSessionProfile;
     const sessionProfileM5 = calculateSessionProfile(m5Data.candles, dailyProfileFeed, { timezone: "America/New_York", sessionMode: "Daily (custom start)", dayStartHr: 0, customSession: "0800-1700", rowMode: "Auto", targetRows: 40, manualStep: 1, vaPct: 70, vwapMult: 1, mintick }, m5Data.candles);
     // IAVM uses the exact US Dollar Index and US 2-Year yield series resolved from Twelve Data.
-    const calculatedIavm = isGold && ["1m","5m","15m","30m","1H"].includes(timeframe) && dxyData && yieldData
-      ? calculateIavm(h1Data.candles,dxyData.candles,yieldData.candles,data.currentPrice??data.candles.at(-1)?.close??null)
-      : { available:false,reason:!isGold?"IAVM is defined for the Gold chart only.":!dxySymbol?"Twelve Data did not return an exact US Dollar Index instrument match.":!yieldSymbol?"Twelve Data did not return an exact US 2-Year Treasury Yield instrument match.":"Exact macro driver history is insufficient for the original rolling valuation calculation.",score:null,regime:"UNAVAILABLE",fairValue:null,upperBand:null,lowerBand:null,zScore:null,relativeDeviationPct:null,thresholds:{under:30,over:70},driverBetas:null,observations:0,scoreHistory:[] };
+    const calculatedIavm = isGold && ["1m","5m","15m","30m","1H"].includes(timeframe) && valuationDxy.length>0 && valuationUs02y.length>0
+      ? calculateIavm(valuationGold,valuationDxy,valuationUs02y,data.currentPrice??data.candles.at(-1)?.close??null)
+      : { available:false,reason:!isGold?"IAVM is defined for the Gold chart only.":!valuationDxy.length?"The existing TradingView bridge has not supplied TVC:DXY history and Twelve Data did not provide a usable fallback.":!valuationUs02y.length?"The existing TradingView bridge has not supplied TVC:US02Y history and Twelve Data did not provide a usable fallback.":"Exact macro driver history is insufficient for the original rolling valuation calculation.",score:null,regime:"UNAVAILABLE",fairValue:null,upperBand:null,lowerBand:null,zScore:null,relativeDeviationPct:null,thresholds:{under:30,over:70},driverBetas:null,observations:0,scoreHistory:[] };
     const iavm = calculatedIavm;
     const iavmClassification = !iavm.available || iavm.score == null ? "UNAVAILABLE" : iavm.score < 30 ? "UNDERVALUED" : iavm.score > 70 ? "OVERVALUED" : "FAIR VALUE";
     const calculatedIavmLayer3 = iavm.available
@@ -195,7 +210,7 @@ export async function GET(request: Request) {
         bookmap: { status: bookmap.available ? "connected" : "withheld", source: bookmap.reason },
         advancedMarketStructure: { status: advancedMarketStructure.available ? "connected" : "partial", source: advancedMarketStructure.reason },
       },
-      sourceReadings: { pineSource, advancedMarketStructure, bookmap, fractalTheory, iavm: { ...iavm, classification: iavmClassification }, iavmLayer3, larryWilliams, monteCarlo, sessionProfile, dataFeeds: { provider: "Twelve Data", requestedInstrument: symbol, gold: data.symbol, marketBasis: isGold ? "Spot Gold (XAU/USD) · Twelve Data" : "Selected instrument · Twelve Data", goldVolumeBars: data.candles.filter(c => c.volume != null && c.volume > 0).length, goldBars: data.candles.length, macroDrivers: { dxy: dxySymbol, dxyBars: dxyData?.candles.length??0, us02y: yieldSymbol, us02yBars: yieldData?.candles.length??0 } } },
+      sourceReadings: { pineSource, advancedMarketStructure, bookmap, fractalTheory, iavm: { ...iavm, classification: iavmClassification }, iavmLayer3, larryWilliams, monteCarlo, sessionProfile, dataFeeds: { provider: "Twelve Data · spot XAU/USD", requestedInstrument: symbol, gold: data.symbol, marketBasis: isGold ? "Spot Gold (XAU/USD)" : "Selected instrument · Twelve Data", goldVolumeBars: data.candles.filter(c => c.volume != null && c.volume > 0).length, goldBars: data.candles.length, valuationFeedSource, tradingViewSpotH1Bars:tvGoldH1.length, tradingViewDxyH1Bars:tvDxyH1.length, tradingViewUs02yH1Bars:tvUs02yH1.length, macroDrivers: { dxy: tradingViewValuationReady?"TVC:DXY":dxySymbol, dxyBars: valuationDxy.length, us02y: tradingViewValuationReady?"TVC:US02Y":yieldSymbol, us02yBars: valuationUs02y.length } } },
       marketOverview: {
         instrument: data.symbol,
         currentPrice: data.currentPrice,
