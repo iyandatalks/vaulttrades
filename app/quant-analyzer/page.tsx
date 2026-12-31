@@ -38,7 +38,20 @@ export default function QuantAnalyzerPage(){
   {name:"Volume · VWAP and delta",value:votes.volume===1?"BUY":votes.volume===-1?"SELL":"NEUTRAL"},
  ];
  const zoneText={high:levels.probableHigh??o?.probableHigh,low:levels.probableLow??o?.probableLow,upper:levels.upperOvershoot??o?.overshootHigh,lower:levels.lowerOvershoot??o?.overshootLow};
- const chartLevels=useMemo(()=>({buySide:null,sellSide:null}),[]);
+ const chartLevels=useMemo(()=>[
+  ...(pine.priorDay?.fairValue==null?[]:[{label:"PRIOR-DAY FAIR VALUE",price:pine.priorDay.fairValue,color:"#aab4c2"}]),
+  ...(pine.priorDay?.probableHigh==null?[]:[{label:"PROBABLE HIGH",price:pine.priorDay.probableHigh,color:"#e58b65"}]),
+  ...(pine.priorDay?.probableLow==null?[]:[{label:"PROBABLE LOW",price:pine.priorDay.probableLow,color:"#58c9a5"}]),
+  ...(pine.priorDay?.upperOvershoot==null?[]:[{label:"UPPER OVERSHOOT",price:pine.priorDay.upperOvershoot,color:"#e58b65"}]),
+  ...(pine.priorDay?.lowerOvershoot==null?[]:[{label:"LOWER OVERSHOOT",price:pine.priorDay.lowerOvershoot,color:"#58c9a5"}]),
+  ...(valuation.fairValue==null?[]:[{label:"IAVM FAIR VALUE",price:valuation.fairValue,color:"#c6a65b"}]),
+  ...(valuation.upperBand==null?[]:[{label:"IAVM UPPER BAND",price:valuation.upperBand,color:"#d58a72"}]),
+  ...(valuation.lowerBand==null?[]:[{label:"IAVM LOWER BAND",price:valuation.lowerBand,color:"#72bda5"}]),
+ ],[pine,valuation]);
+ const chartZones=useMemo(()=>[
+  ...(pine.zones?.buy?.low!=null&&pine.zones?.buy?.high!=null?[{label:"BUY PULLBACK · FIB 0.618–0.786",bottom:pine.zones.buy.low,top:pine.zones.buy.high,color:"#2ecc71"}]:[]),
+  ...(pine.zones?.sell?.low!=null&&pine.zones?.sell?.high!=null?[{label:"SELL PULLBACK · FIB 0.618–0.786",bottom:pine.zones.sell.low,top:pine.zones.sell.high,color:"#e5484d"}]:[]),
+ ],[pine]);
  return <main style={{maxWidth:900,margin:"0 auto",padding:"14px 12px 38px",color:"#e8edf3"}}>
   <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:10,flexWrap:"wrap"}}>
    <div><div style={{fontSize:12,fontWeight:850,letterSpacing:".09em",color:"#f2b632"}}>VAULTTRADES</div><div style={{fontSize:11,color:"#8b98a8"}}>QUANT ANALYZER · TRADE IDEA</div></div>
@@ -54,7 +67,7 @@ export default function QuantAnalyzerPage(){
    <div style={{fontSize:10,color:"#8b98a8",textAlign:"right",whiteSpace:"nowrap"}}>H1 · M15 · M5<br/>Multi-timeframe</div>
   </section>
   <Section title="MARKET CHART · LIVE SPOT PRICE">
-   {candles.length?<LiveMarketChart symbol="XAUUSD" candles={candles} liquidityTargets={chartLevels}/>:<div style={{padding:22,color:"#9aa7b6",textAlign:"center"}}>Waiting for spot candles…</div>}
+   {candles.length?<LiveMarketChart symbol="XAUUSD" candles={candles} referenceLevels={chartLevels} referenceZones={chartZones}/>:<div style={{padding:22,color:"#9aa7b6",textAlign:"center"}}>Waiting for spot candles…</div>}
    <div style={{fontSize:10,color:"#8b98a8",marginTop:7}}>Candles are market data. Model references are shown separately below.</div>
   </Section>
   <Section title="MARKET STRUCTURE">
