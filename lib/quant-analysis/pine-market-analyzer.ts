@@ -8,7 +8,7 @@ type PinePlanInput={
  sourceStructure?:{h1?:{swingTrend:string;swingHigh:number|null;swingLow:number|null;rangeHigh:number|null;rangeLow:number|null};m15?:{swingTrend:string;swingHigh:number|null;swingLow:number|null;rangeHigh:number|null;rangeLow:number|null};m5?:{internalTrend:string;internalHigh:number|null;internalLow:number|null};m5Previous?:{internalTrend:string}};
  fractal?:{available:boolean;quarterSize:number;rangeAnchor:number;nearestLevel:number|null};
  monteCarlo?:{available:boolean;simulations:number;horizon:number;meanPrice:number|null;finalBands:{lower68:number;upper68:number;lower90:number;upper90:number;lower95:number;upper95:number}|null};
- bookmap?:{available:boolean;metrics:{estimatedDelta:number;deltaPercent:number;absorption:string;orderFlow:string}|null};
+ bookmap?:{available:boolean;metrics:{estimatedDelta:number|null;deltaPercent:number;absorption:string;orderFlow:string}|null};
  sessionProfile?:{available:boolean;vwap:number|null;cvd:number|null};
  iavmZones?:{demand:{bottom:number;top:number}|null;supply:{bottom:number;top:number}|null};
 };
