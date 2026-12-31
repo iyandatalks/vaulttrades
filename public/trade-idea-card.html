@@ -115,7 +115,8 @@ function fromJ(j){const o={};const d=j.time?new Date(Number(j.time)||j.time):nul
  o.m15=j.m15||(t15<0?'LOWER LOWS':t15>0?'HIGHER HIGHS':'RANGING');o.m15d=j.m15d||('Last swing range '+fm(j.lo15)+' – '+fm(j.hi15));
  const trg=/TRIGGER/.test(j.state||'');o.m5=j.m5||(trg?'TRIGGER PRINTED':'WAIT FOR TRIGGER');o.m5d=j.m5d||(trg?'M5 turned in the plan direction':dir<0?'Wait for the M5 turn down inside the zone':dir>0?'Wait for the M5 turn up inside the zone':(j.why||'No setup'));
  o.trig=j.trig||(dir<0?'Wait for the zone + M5 turn down':dir>0?'Wait for the zone + M5 turn up':'');
- ['brand','name','risk','asof','avoid','extra','fl'].forEach(k=>{if(j[k]!==undefined)o[k]=j[k]});
+ ['brand','name','risk','asof','fl'].forEach(k=>{if(j[k]!==undefined)o[k]=j[k]});
+ o.avoid=j.avoid||'';o.extra=j.extra||'';
  return Object.assign(S,o)}
 const msg=t=>{$('#msg').textContent=t};
 $('#bLoad').onclick=()=>{try{const payload=JSON.parse($('#json').value);fromJ(payload.analyzer_plan||payload);sync();draw();msg('Card updated from the data.')}catch(e){msg('That is not valid JSON. Copy the full alert text from the Analyzer.')}};
