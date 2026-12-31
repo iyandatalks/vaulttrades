@@ -136,7 +136,7 @@ export async function GET(request: Request) {
       getTwelveDataTimeSeries({symbol:yieldSymbol,timeframe:"1H",outputsize:1500,normalizeToUtc:true,includeLivePrice:false,timezone:"UTC"}).catch(()=>null),
     ]):[null,null];
     const analysis = buildAnalyzerMarketContext(data.candles, data.symbol, timeframe, ["SMA", "Moving Average Channel", "EMA", "ATR", "VWAP", "RSI", "MACD", "Bollinger Bands", "ADX", "Stochastic", "MFI", "RVOL", "SMI"]);
-    const calculatedBookmap = calculateBookmap(data.candles);
+    const calculatedBookmap = calculateBookmap(data.candles, 0.01);
     const bookmap = calculatedBookmap;
     const advancedMarketStructure = calculateAdvancedMarketStructure(data.candles, INTERVAL_MS[timeframe] ?? 900_000);
     const fractalTheory = calculateFractalTheory(data.candles, INTERVAL_MS[timeframe] ?? 900_000, { baseRange: 100, rangeAnchor: 0, toleranceATR: 0.2, leftBars: 5, rightBars: 5, atrLen: 14 });
@@ -147,7 +147,7 @@ export async function GET(request: Request) {
       m5: calculateAdvancedMarketStructure(m5Data.candles, INTERVAL_MS["5m"]),
       m5Previous: calculateAdvancedMarketStructure(m5Data.candles.slice(0, -1), INTERVAL_MS["5m"]),
     };
-    const bookmapM5 = calculateBookmap(m5Data.candles);
+    const bookmapM5 = calculateBookmap(m5Data.candles, 0.01);
     const larryWilliams = calculateLarryWilliams(h1Data.candles, INTERVAL_MS["1H"], new Date(), { model: "Classic Pivot Projection", sourceTimeframe: "D", overshootHighMultiplier: 1, overshootLowMultiplier: 1 });
     const monteCarlo = calculateMonteCarlo(data.candles, { lookback: 250, simulations: 300, horizon: 40, samplingMode: "Block Resampling", blockLength: 5, randomSeed: 42, mintick: 0.01 });
     const monteCarloM5 = calculateMonteCarlo(m5Data.candles, { lookback: 250, simulations: 300, horizon: 40, samplingMode: "Block Resampling", blockLength: 5, randomSeed: 42, mintick: 0.01 });
