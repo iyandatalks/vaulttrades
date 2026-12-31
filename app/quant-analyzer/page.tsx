@@ -21,7 +21,7 @@ export default function QuantAnalyzerPage(){
  const [timeframe,setTimeframe]=useState("5m"),[result,setResult]=useState<Payload|null>(null),[loading,setLoading]=useState(false),[error,setError]=useState(""),[updated,setUpdated]=useState<string|null>(null);
  const refresh=useCallback(async()=>{setLoading(true);try{const r=await fetch("/api/quant-analysis?symbol=XAUUSD&timeframe="+encodeURIComponent(timeframe)+"&outputsize=1800",{cache:"no-store"});const j=await r.json();if(!r.ok||!j.success)throw new Error(j.error||"Market analysis is unavailable.");setResult(j);setError("");setUpdated(new Date().toISOString());}catch(e){setError(e instanceof Error?e.message:"Unable to refresh market analysis.");}finally{setLoading(false);}},[timeframe]);
  useEffect(()=>{void refresh();const t=window.setInterval(()=>void refresh(),60000);return()=>window.clearInterval(t);},[refresh]);
- const o=result?.marketOverview,src=result?.sourceReadings??{},pine=src.pineSource??{},structure=pine.trend??{},valuation=src.iavm??{},prob=src.monteCarlo??{},larry=src.larryWilliams??{},fractal=src.fractalTheory??{},sd=pine.supplyDemand??{},volume=pine.volume??{},profile=src.sessionProfile??{},session=result?.goldSession??{},plan=pine.tradePlan??result?.tradePlan??{};
+ const o=result?.marketOverview,src=result?.sourceReadings??{},pine=src.pineSource??{},structure=pine.trend??{},valuation=src.iavm??{},prob=src.monteCarlo??{},larry=src.larryWilliams??{},fractal=src.fractalTheory??{},sd=pine.supplyDemand??{},bookmap=src.bookmap??{},volume=bookmap.metrics??{},profile=src.sessionProfile??{},session=result?.goldSession??{},plan=pine.tradePlan??result?.tradePlan??{};
  const candles=result?.data?.candles??[];
  const last=candles.at(-1),current=o?.currentPrice??result?.data?.currentPrice??last?.close??null;
  const swingHigh=structure.h1?.high??o?.swingHigh,swingLow=structure.h1?.low??o?.swingLow;
@@ -37,7 +37,7 @@ export default function QuantAnalyzerPage(){
   {name:"Fractal grid",value:fractal.available?money(fractalGridBelow)+" / "+money(fractalGridAbove):"—"},
   {name:"Market structure",value:votes.marketStructure===1?"BUY":votes.marketStructure===-1?"SELL":"NEUTRAL"},
   {name:"Supply and demand",value:votes.supplyDemand===1?"BUY":votes.supplyDemand===-1?"SELL":"NEUTRAL"},
-  {name:"Volume · VWAP and delta",value:votes.volume===1?"BUY":votes.volume===-1?"SELL":"NEUTRAL"},
+  {name:"Volume · VWAP and delta",value:volume.orderFlow??"UNAVAILABLE"},
  ];
  const zoneText={high:larry.probableHigh,low:larry.probableLow,upper:larry.overshootHigh,lower:larry.overshootLow};
  const chartLevels=useMemo(()=>[
@@ -112,9 +112,11 @@ export default function QuantAnalyzerPage(){
     <Value label="Grid below" value={fractalGridBelow}/><Value label="Grid above" value={fractalGridAbove}/>
    </div>
    <div style={{display:"grid",gridTemplateColumns:"repeat(2,minmax(0,1fr))",gap:7,marginTop:7}}>
-    <Value label="Session VWAP" value={volume.vwap}/>
-    <Value label="12-bar volume delta" value={volume.delta12}/>
-    <Value label="Absorption context" value={volume.absUp?"SELLERS ABSORBED":volume.absDn?"BUYERS ABSORBED":"NOT DETECTED"}/>
+    <Value label="Session VWAP" value={profile.vwap}/>
+    <Value label="Bookmap estimated candle delta" value={volume.estimatedDelta}/>
+    <Value label="Estimated delta percentage" value={percent(volume.deltaPercent)}/>
+    <Value label="Bookmap absorption" value={volume.absorption??"UNAVAILABLE"}/>
+    <Value label="Session cumulative delta" value={profile.cvd}/>
    </div>
   </Section>
   <Section title="PROBABILITY & PATH PROJECTION">
