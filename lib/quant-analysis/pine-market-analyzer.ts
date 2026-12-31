@@ -48,8 +48,14 @@ export function calculatePineMarketAnalyzer({m5,m15,h1,valuationScore,valuationA
  const prev=days.at(-2)?.[1];const todayKey=last?nyDate(last.datetime):"";const todayBars=m5.filter(b=>nyDate(b.datetime)===todayKey);
  const midnight=todayBars.find(b=>{const hm=nyHourMinute(b.datetime);return hm.h==="00"&&hm.m==="00";});
  const moPx=midnight?.open??null;
- let fairLvl:number|null=null,phLvl:number|null=null,plLvl:number|null=null,ohLvl:number|null=null,olLvl:number|null=null;
- if(prev){const pv=(prev.h+prev.l+prev.c)/3,rg=prev.h-prev.l;fairLvl=pv;phLvl=2*pv-prev.l;plLvl=2*pv-prev.h;ohLvl=pv+rg;olLvl=pv-rg;}
+ // Larry Williams levels are supplied by the dedicated source module.
+ // Do not recalculate them from this analyzer's NY calendar-day aggregation:
+ // that creates a second, mathematically divergent projection.
+ const fairLvl=priorDayProjection?.fairValue??null;
+ const phLvl=priorDayProjection?.probableHigh??null;
+ const plLvl=priorDayProjection?.probableLow??null;
+ const ohLvl=priorDayProjection?.upperOvershoot??null;
+ const olLvl=priorDayProjection?.lowerOvershoot??null;
  const dayKey=(b:MarketDataCandle)=>nyDate(b.datetime);
  let cumPV=0,cumV=0,delta12=0;const recent=m5.slice(-12);
  for(const b of todayBars){const v=b.volume??0;cumPV+=((b.high+b.low+b.close)/3)*v;cumV+=v;}
