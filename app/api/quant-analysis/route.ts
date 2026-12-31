@@ -9,6 +9,19 @@ const INTERVAL_MS: Record<string, number> = {
   "1H": 3_600_000, "4H": 14_400_000, "1D": 86_400_000,
 };
 const asUtcDate = (value: string) => new Date(value.includes("T") ? value : value.replace(" ", "T") + "Z");
+let macroSymbolsCache: {expiresAt:number;dxy:string|null;us02y:string|null}|null=null;
+async function resolveMacroSymbols(){
+  if(macroSymbolsCache&&macroSymbolsCache.expiresAt>Date.now())return macroSymbolsCache;
+  const [dxyMatches,yieldMatches]=await Promise.all([
+    searchTwelveDataSymbols("US Dollar Index").catch(()=>[]),
+    searchTwelveDataSymbols("US 2 Year Treasury Yield").catch(()=>[]),
+  ]);
+  const dxy=dxyMatches.find(x=>/^DXY$/i.test(x.symbol.replace(/[^A-Z0-9]/gi,""))||/U\\.?S\\.? Dollar Index/i.test(x.name))?.symbol??null;
+  const us02y=yieldMatches.find(x=>/^US0?2Y$/i.test(x.symbol.replace(/[^A-Z0-9]/gi,""))||(/2.?Year/i.test(x.name)&&/yield/i.test(x.name)&&/(United States|U\\.?S\\.?|Treasury)/i.test(x.name)))?.symbol??null;
+  macroSymbolsCache={expiresAt:Date.now()+6*60*60*1000,dxy,us02y};
+  return macroSymbolsCache;
+}
+
 const nyParts = (date: Date) => Object.fromEntries(new Intl.DateTimeFormat("en-US", {
   timeZone: "America/New_York", year: "numeric", month: "2-digit", day: "2-digit",
   hour: "2-digit", minute: "2-digit", hourCycle: "h23",
@@ -109,12 +122,9 @@ export async function GET(request: Request) {
       timeframe==="1H"?Promise.resolve(data):getTwelveDataTimeSeries({symbol:isGold?"XAU/USD":symbol,timeframe:"1H",outputsize:1500,normalizeToUtc:true,includeLivePrice:false,timezone:"UTC"}),
     ]);
     // Resolve exact economic drivers from Twelve Data by instrument identity.
-    const [dxyMatches,yieldMatches]=isGold?await Promise.all([
-      searchTwelveDataSymbols("US Dollar Index").catch(()=>[]),
-      searchTwelveDataSymbols("US 2 Year Treasury Yield").catch(()=>[]),
-    ]):[[],[]];
-    const dxySymbol=dxyMatches.find(x=>/^DXY$/i.test(x.symbol.replace(/[^A-Z0-9]/gi,""))||/U\.?S\.? Dollar Index/i.test(x.name))?.symbol??null;
-    const yieldSymbol=yieldMatches.find(x=>/^US02Y$/i.test(x.symbol.replace(/[^A-Z0-9]/gi,""))||/2.?Year Treasury Yield/i.test(x.name))?.symbol??null;
+    const macroSymbols=isGold?await resolveMacroSymbols():{dxy:null,us02y:null};
+    const dxySymbol=macroSymbols.dxy;
+    const yieldSymbol=macroSymbols.us02y;
     const [dxyData,yieldData]=isGold&&dxySymbol&&yieldSymbol?await Promise.all([
       getTwelveDataTimeSeries({symbol:dxySymbol,timeframe:"1H",outputsize:1500,normalizeToUtc:true,includeLivePrice:false,timezone:"UTC"}).catch(()=>null),
       getTwelveDataTimeSeries({symbol:yieldSymbol,timeframe:"1H",outputsize:1500,normalizeToUtc:true,includeLivePrice:false,timezone:"UTC"}).catch(()=>null),
