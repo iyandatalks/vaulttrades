@@ -1,5 +1,5 @@
 import { getTwelveDataTimeSeries, searchTwelveDataSymbols } from "../../../lib/market-data/twelvedata";
-import { loadTradingViewBars, loadTradingViewIndicatorReadings } from "../../../lib/market-data/tradingview-bridge";
+import { loadTradingViewBars, loadTradingViewIndicatorReadings, type BridgeTimeframe } from "../../../lib/market-data/tradingview-bridge";
 import { calculatePineMarketAnalyzer } from "../../../lib/quant-analysis/pine-market-analyzer";
 import { buildAnalyzerMarketContext } from "../../../lib/market-data/indicators";
 import { calculateAdvancedMarketStructure, calculateBookmap, calculateFractalTheory, calculateIavm, calculateIavmLayer3, calculateLarryWilliams, calculateMonteCarlo, calculateSessionProfile } from "../../../lib/quant-analysis/source-modules";
@@ -181,7 +181,7 @@ export async function GET(request: Request) {
       loadTradingViewBars("TVC:US02Y","1H",1500),
     ]):[[],[],[]];
     const [tvSourceReadings,tvSourceReadingsM5]=isGold?await Promise.all([
-      loadTradingViewIndicatorReadings("XAUUSD",timeframe),
+      loadTradingViewIndicatorReadings("XAUUSD",timeframe as BridgeTimeframe),
       loadTradingViewIndicatorReadings("XAUUSD","5m"),
     ]):[{},{}];
     const tradingViewValuationReady=tvGoldH1.length>=299&&tvDxyH1.length>=299&&tvUs02yH1.length>=299;
